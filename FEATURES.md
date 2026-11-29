@@ -1,11 +1,31 @@
-# Features — Limo Chat 2.04.1
+# قابلیت‌های Limo Chat 2.05
 
-- Existing 2.03 chat, groups, channels, premium, admin and PWA code is retained as the base.
-- Feature module loader: one shared import promise, URL resolved against `document.baseURI`, API verification and diagnostic errors. The app must be served over HTTPS (GitHub Pages), not opened as `file://`.
-- Brand: flat lime/white vector logo, favicon and PWA icons; no black image matte.
-- Settings → Sessions: lists app-registered devices, device/browser label, IP when server Edge Function is deployed, created time and last activity. Users can revoke an app session; open app tabs/devices are notified over Supabase Realtime and sign out locally.
-- Device IP collection is optional and requires deploying `limo-session-manager.ts` as the Supabase Edge Function `limo-session-manager`. Without it, IP is shown as unavailable.
+- حفظ امکانات پایه 2.04.2 شامل احراز هویت Supabase، گفتگوها، گروه‌ها، کانال‌ها، پنل مدیریت، اشتراک ویژه، Storage و PWA.
+- تنظیمات گروه‌بندی‌شده با کارت‌ها و آیکون‌های رنگی.
+- کاتالوگ داخلی «برنامه‌ها» با جست‌وجو و فیلتر دسته‌ها.
+- منوی + برای شروع چت خصوصی، ساخت گروه، ساخت کانال و ورود به چت عمومی.
+- چیدمان گفتگو با سنجاق‌های مرتب‌شده در بالا، بایگانی، نشان تعداد پیام‌های نخوانده و نقطه آخرین خواندن ذخیره‌شده در دیتابیس.
+- حباب پیام عمومی با نام/آواتار فرستنده، پاسخ نقل‌قول‌شده، زمان و نوار ری‌اکشن.
+- منوی پیام با پاسخ، کپی، رشته، کپی لینک، فوروارد متن، گزارش و عملیات وابسته به دسترسی.
+- تنظیم اعلان مرورگر، پیش‌نمایش و صدا؛ اعلان محلی/Realtime با هویت فرستنده و فایل؛ منبع Web Push سمت سرور برای حالت پس‌زمینه.
+- سوئیچ فارسی/انگلیسی برای مجموعه گسترده‌ای از برچسب‌ها و منوهای UI با بازگردانی متن فارسی و چیدمان RTL/LTR.
+- انیمیشن‌های micro-interaction برای کلیک، بازشدن کارت، منوها، modal و انتقال صفحات.
+- مدیریت نشست دستگاه با منبع Edge Function اصلاح‌شده.
 
-## Explicit limitations
-- This is an app-level device registry, not a complete Supabase Auth session administration console. Revoking a row signs out the matching open app instance through Realtime; it does not revoke every Auth refresh token or block arbitrary direct API calls from a previously issued token.
-- Static tests do not prove the live Supabase schema, RLS, Realtime publication, Edge Function deployment, or browser runtime.
+## محدودیت‌های شناخته‌شده
+
+- فروشگاه برنامه‌ها، کاتالوگ ابزارهای داخلی است؛ نصب اپ‌های ثالث و APK فراهم نشده است.
+- اعلان Push در پس‌زمینه تا Deploy تابع `limo-push` و تنظیم VAPID Secrets فعال نمی‌شود.
+- ترجمه انگلیسی متن پیام‌های کاربران را تغییر نمی‌دهد و ممکن است تعدادی متن فرعی قدیمی نیازمند تکمیل دستی باشند.
+- فوروارد در رابط فعلی برای پیام متنی ارائه شده است؛ انتقال رسانه/فایل در این نسخه تأیید نشده است.
+- این بسته ادعای E2EE یا رمزنگاری سرتاسری ندارد.
+- وضعیت خوانده‌شده با آخرین زمان خواندن ذخیره می‌شود؛ این معادل رسید دقیق تحویل/خواندن در سطح هر پیام و همه دستگاه‌ها نیست.
+- هیچ تغییر دیتابیس یا Deploy عملیاتی روی پروژه Supabase کاربر در زمان ساخت بسته انجام نشده است.
+
+## اصلاحات Fix Pack 2.05
+
+- بارگذاری `limo-v2.js` با URL وابسته به مسیر اصلی، بررسی HTTP/MIME و تشخیص 404/HTML.
+- کش جدید Service Worker برای خروج از کش نسخه قبلی.
+- صفحه مستقل پروفایل با عکس بزرگ، اطلاعات حساب، Limo ID و وضعیت Premium.
+- انتخاب عکس دلخواه از دستگاه فقط برای Premium فعال؛ محدودیت نوع و حجم تصویر، تبدیل WebP در کلاینت و اعمال مجوز نهایی توسط Supabase RLS.
+- bucket مجزای `profile-avatars` و migration تکمیلی مستقل.

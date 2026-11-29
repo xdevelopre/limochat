@@ -1,21 +1,49 @@
-# Test report — Limo Chat 2.04.1
+# گزارش آزمون — Limo Chat 2.05 Stability & Profile Fix Pack
 
-## Static checks
-`node test-static.mjs` completed with **26 passed, 0 failed**. Checks cover duplicate HTML IDs, local file references, inline module syntax, `limo-v2.js` syntax, manifest JSON, module-loader and bridge ordering, session settings, per-user Realtime subscription, device heartbeat, SQL RPC/RLS markers, revoked-session non-resurrection, Edge Function JWT/IP/CORS handling, vector logo references, and additive migration safety.
+## نتیجه آزمون‌های قابل تکرار
 
-## Not tested against live services
-- SQL execution against the user's actual Supabase database.
-- Live Auth, RLS, Realtime publication and Storage behavior.
-- Edge Function deployment and IP header availability.
-- Two-device end-to-end session revocation on real browsers.
-- Full browser runtime against the live Supabase project.
+دستور اجراشده از ریشه پروژه:
 
-## Reproduce
-Extract the ZIP, run `node test-static.mjs` from its root. Apply the SQL only after backing up the existing project and confirming migrations 2.0–2.03 are already installed.
+```bash
+node test-static.mjs
+node --check limo-v2.js
+node --check test-static.mjs
+```
 
+**63 passed, 0 failed** در `test-static.mjs`.
 
-## 2.04.2 regression checks
-- JavaScript module syntax: passed (Node.js --check).
-- Apps navigation icon class replacement: passed (source inspection).
-- Database schema error diagnostic path: passed (source inspection).
-- Live Supabase message insertion: NOT TESTED; requires the project's authenticated session and live database.
+پوشش فعلی شامل شناسه‌های یکتای HTML، ارجاع فایل‌های محلی، نحو ماژول‌های inline، نحو `limo-v2.js` و Edge Functionها، JSON مانیفست، مسیر جدید و preflight بارگذاری ماژول، وجود فایل JS کنار HTML، منطق bridge، session manager، نشانگرهای SQL/RLS، تنظیمات، Apps، منوی ساخت گفتگو، بایگانی و unread counters، پیام‌ها و ری‌اکشن، اعلان و Push، Service Worker، ترجمه، صفحه پروفایل، کنترل Premium برای آپلود عکس، فشرده‌سازی تصویر، ذخیره‌سازی و RLS bucket آواتار است.
+
+## اصلاح بارگذاری limo-v2.js
+
+- مسیر ماژول اکنون نسبت به URL ماژول اصلی/صفحه محاسبه می‌شود، نه `document.baseURI` متغیر.
+- پیش از `import()`، پاسخ فایل از نظر HTTP status، MIME جاوااسکریپت و دریافت اشتباهی HTML/404 بررسی می‌شود.
+- اجرای مستقیم `file://` با پیام راهنمای HTTPS رد می‌شود.
+- نسخه کش Service Worker به `limo-chat-v2.05-fix1-shell` تغییر کرده تا نسخه قدیمی پوسته/ماژول باقی نماند.
+- ساختار ZIP در ریشه آرشیو قرار گرفته است؛ پس از استخراج، `index.html` و `limo-v2.js` هم‌سطح هستند.
+
+## قابلیت پروفایل
+
+- صفحه مستقل پروفایل با آواتار بزرگ، نام، آیدی، بیوگرافی، Limo ID و وضعیت Premium اضافه شده است.
+- تب «پروفایل» به نوار پایین اضافه شد و کارت پروفایل تنظیمات نیز صفحه پروفایل را باز می‌کند.
+- کاربر Free فقط می‌تواند از آواتارهای آماده استفاده کند؛ لمس تصویر برای Free صفحه Premium را نشان می‌دهد.
+- کاربر Premium فعال می‌تواند JPG/PNG/WebP را از دستگاه انتخاب کند. فایل حداکثر ۸ مگابایت ورودی دارد و در مرورگر به WebP با ضلع حداکثر ۵۱۲ پیکسل و حداکثر ۲ مگابایت تبدیل می‌شود.
+- تغییر avatar_url در `profiles` پس از آپلود موفق انجام می‌شود؛ در صورت شکست update، شیء جدید حذف می‌شود.
+- مجوز نهایی آپلود با RLS در `limochat-v2.05-profile-avatar-migration.sql` enforce می‌شود.
+
+## کارهایی که این آزمون اثبات نمی‌کند
+
+- اجرای migrationها روی Supabase زنده کاربر یا بررسی schema واقعی پروژه.
+- فعال‌بودن حساب Premium واقعی یا انجام آپلود در پروژه Supabase کاربر.
+- Deploy بودن Edge Functionها، تحویل Push واقعی، یا آزمون کامل دو حساب/دو دستگاه.
+- تست end-to-end بصری روی تمام مرورگرها و اندازه صفحه‌ها.
+- تست بار، تست نفوذ یا تأیید امنیت مستقل.
+
+## ترتیب استقرار
+
+1. از دیتابیس و فایل‌ها نسخه پشتیبان بگیرید.
+2. فایل‌های داخل ZIP را در ریشه هاست قرار دهید؛ `index.html` و `limo-v2.js` باید در یک پوشه باشند.
+3. migration اصلی 2.05 را فقط در صورت اجرا نشدن قبلی اجرا کنید.
+4. `limochat-v2.05-profile-avatar-migration.sql` را برای bucket و سیاست‌های تصویر پروفایل اجرا کنید.
+5. کش قدیمی سایت را پاک/رفرش سخت کنید و Service Worker جدید را نصب کنید.
+6. با حساب Free و Premium، صفحه پروفایل و کنترل مجوز آپلود را جداگانه آزمایش کنید.

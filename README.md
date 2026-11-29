@@ -1,32 +1,63 @@
-# Limo Chat 2.04.1
+# Limo Chat 2.05 — Stability & Profile Fix Pack
 
-GitHub Pages PWA backed by the existing Supabase Auth, PostgreSQL, Realtime and Storage project. This package is an additive update to the supplied 2.03 source. All files are at the ZIP root; the ZIP uses ZIP_STORED (no compression).
+پیام‌رسان وب/PWA مبتنی بر GitHub Pages و Supabase. این بسته یک ارتقای افزایشی از سورس موجود 2.04.2 است و تمام فایل‌های سایت در ریشه ZIP قرار دارند. فایل ZIP با روش `ZIP_STORED` ساخته می‌شود؛ یعنی فایل‌ها داخل ZIP فشرده نشده‌اند.
 
-## Files
+## محتوای نسخه 2.05
 
-- `index.html`: application shell and Supabase client.
-- `limo-v2.js`: feature module.
-- `logo.svg`, `favicon.svg`, `icon-192.png`, `icon-512.png`: new clean lime/white brand assets (no black JPEG background).
-- `limochat-v2.04-migration.sql`: additive session-registry migration.
-- `limo-session-manager.ts`: optional Supabase Edge Function source for trusted client-IP capture.
+- بازطراحی صفحه تنظیمات به کارت‌ها و گروه‌های مرتب با آیکون‌های رنگی و توضیح هر گزینه.
+- صفحه «برنامه‌ها» با جست‌وجو، دسته‌بندی، کارت معرفی و ابزارهای داخلی؛ این بخش فروشگاه اپلیکیشن‌های ثالث یا نصب‌کننده APK نیست.
+- منوی ساخت گفتگو برای چت خصوصی، گروه، کانال و ورود به چت عمومی؛ ایجاد گروه/کانال از مسیر RPC موجود انجام می‌شود.
+- فهرست گفتگو با فیلتر بایگانی، مرتب‌سازی سنجاق‌ها، شمارنده خوانده‌نشده و ذخیره نقطه آخرین بازدید هر گفتگو.
+- حباب‌های چت عمومی با نام، آواتار، نام کاربری، پاسخ نقل‌قول‌شده، زمان و ری‌اکشن.
+- منوی پیام و انتخابگر ری‌اکشن شامل پاسخ، کپی، رشته گفتگو، کپی لینک، فوروارد متن، گزارش و سنجاق/مدیریت پیام مطابق سطح دسترسی.
+- اعلان مرورگر با نام و تصویر فرستنده و پیش‌نمایش متن/نوع فایل؛ کنترل جداگانه برای اعلان داخل مرورگر و Web Push.
+- Web Push از طریق Service Worker و Edge Function محافظت‌شده؛ کلید خصوصی VAPID و کلید service-role فقط در Secrets سرور نگه داشته می‌شوند.
+- رابط انگلیسی برای مجموعه بزرگی از برچسب‌ها و منوهای اصلی، با امکان بازگشت به فارسی و پشتیبانی چیدمان RTL/LTR.
+- به‌روزرسانی کش PWA به نسخه 2.05 و اصلاح خطاهای منبع Edge Function مدیریت نشست دستگاه.
+- رفع مسیر بارگذاری `limo-v2.js`: مسیر نسبت به خود `index.html` محاسبه می‌شود و قبل از import، وضعیت HTTP، MIME و پاسخ HTML/404 بررسی می‌شود. اجرای مستقیم با `file://` نیز پیام راهنمای روشن می‌دهد.
+- افزودن صفحه پروفایل مستقل با تصویر بزرگ، نام، آیدی، بیوگرافی، شناسه Limo و وضعیت Premium؛ کارت پروفایل تنظیمات و تب پروفایل به این صفحه می‌روند.
+- امکان آپلود تصویر دلخواه دستگاه فقط برای Premium؛ تصویر در مرورگر به WebP با حداکثر ضلع 512px تبدیل می‌شود. RLS سمت Supabase نیز آپلود را به پوشه UUID صاحب حساب و Premium فعال محدود می‌کند.
+- افزودن bucket مجزای `profile-avatars` تا پاک‌سازی فایل‌های چت، عکس پروفایل را حذف نکند. برای این بخش migration جداگانه `limochat-v2.05-profile-avatar-migration.sql` لازم است.
 
-## Deploy
+## ساختار مهم
 
-1. Back up Supabase database and Storage configuration.
-2. Confirm migrations 2.0, 2.01, 2.02 and 2.03 are already applied.
-3. Review and run `limochat-v2.04-migration.sql` in the existing Supabase project's SQL Editor.
-4. (Recommended for IP display) Deploy `limo-session-manager.ts` as the Edge Function `limo-session-manager`; see `SETUP-SUPABASE.md`. Never put the service-role key in frontend files.
-5. Publish every ZIP-root file to the root of the GitHub Pages repository. Keep the exact filename `limo-v2.js` (case-sensitive).
-6. Clear the site's old service worker/cache once by reloading after deployment; the worker cache was version-bumped to 2.04.
+- `index.html`: پوسته اصلی و رابط کاربری.
+- `limo-v2.js`: ماژول قابلیت‌ها، تنظیم زبان و ارسال یادداشت صوتی.
+- `sw.js` و `manifest.json`: نصب و اعلان PWA.
+- `limochat-v2.05-migration.sql`: مهاجرت افزایشی دیتابیس برای بایگانی، وضعیت خواندن و اشتراک‌های Push.
+- `limo-push.ts` و `supabase/functions/limo-push/index.ts`: منبع Edge Function اعلان Push.
+- `limo-session-manager.ts` و `supabase/functions/limo-session-manager/index.ts`: منبع Edge Function مدیریت نشست دستگاه.
+- `test-static.mjs`, `TEST-REPORT.md`, `TEST-OUTPUT.txt`: آزمون‌های ایستا و خروجی آن‌ها.
 
-## Module loader fix
+## ارتقا و انتشار
 
-The main page now creates one shared `window.LimoV2Ready` promise after the Supabase bridge is initialized. Settings pages await the same import, use a URL relative to `index.html`, and show the precise import error and resolved module URL if loading fails. Confirm that `https://<owner>.github.io/<repo>/limo-v2.js` returns JavaScript with HTTP 200.
+1. از دیتابیس و تنظیمات Supabase نسخه پشتیبان بگیرید.
+2. پیش‌نیاز: اسکیمای پایه 2.0 و مهاجرت‌های 2.01، 2.02، 2.03 و 2.04 قبلاً اجرا شده باشند.
+3. فایل `limochat-v2.05-migration.sql` را در SQL Editor همان پروژه Supabase اجرا کنید.
+4. سورس Edge Functionهای پوشه `supabase/functions/` را در پروژه Supabase خود قرار دهید و طبق `SETUP-SUPABASE.md` آن‌ها را Deploy کنید.
+5. فایل‌های داخل ZIP در ریشه همان پوشه‌ای قرار بگیرند که `index.html` در آن است؛ همه فایل‌های همراه را منتشر کنید و به‌ویژه `limo-v2.js` را کنار `index.html` نگه دارید. ZIP جدید فایل‌ها را از ریشه آرشیو استخراج می‌کند و پوشه تو‌در‌توی `V2.05/` ندارد.
+6. migration اصلی 2.05 را اجرا کنید و سپس `limochat-v2.05-profile-avatar-migration.sql` را اجرا کنید. این migration دوم برای فعال‌شدن آپلود عکس Premium ضروری است.
+7. پس از انتشار، سایت را با HTTPS باز کنید، یک‌بار رفرش سخت انجام دهید و Service Worker جدید را ثبت کنید.
+8. از تنظیمات اعلان، مجوز مرورگر را بدهید و Web Push را روی هر دستگاه جداگانه فعال کنید.
 
-## Device sessions
+## اجرای آزمون‌ها
 
-The app stores a per-tab device-session registry row. The UI lists browser/OS label, IP when the Edge Function is deployed, created/last-seen timestamps, and app-level revoke status. A remote open app tab receives a Realtime revoke event and signs out locally. This is app-level session termination, not guaranteed immediate revocation of the Supabase Auth refresh token at the Auth server. The public Supabase JS API does not expose a safe per-device admin token-revocation operation. For strict token revocation, a separately reviewed server-side Auth session-management service is required.
+از ریشه پروژه:
 
-## Test status
+```bash
+node test-static.mjs
+```
 
-Static syntax, markup, asset, SQL-shape and package checks are documented in `TEST-REPORT.md`. No SQL was executed against the live Supabase project and no GitHub deployment was performed. Realtime and Edge Function behavior require deployment and two real signed-in devices to verify.
+خروجی آزمون‌های نسخهٔ Fix Pack در `TEST-REPORT.md` و `TEST-OUTPUT.txt` ثبت شده است. این‌ها آزمون‌های ایستا، بررسی ساختار، نحو جاوااسکریپت/تایپ‌اسکریپت، فایل‌های لازم، نشانگرهای SQL/RLS، و پوشش قابلیت‌ها هستند؛ آزمون ایستا به‌معنای تأیید سرویس زنده نیست.
+
+## مرزهای تست و قابلیت
+
+- مهاجرت‌های SQL روی دیتابیس واقعی کاربر اجرا نشده‌اند؛ migration آواتار Premium باید جداگانه اجرا شود.
+- بارگذاری تصویر پروفایل به bucket عمومی `profile-avatars` و RLS migration جدید نیاز دارد. عکس‌ها به‌صورت عمومی قابل مشاهده‌اند، چون تصویر آواتار یک فیلد عمومی پروفایل است؛ فقط بارگذاری برای Premium فعال است.
+- Edge Functionها در پروژه Supabase کاربر Deploy نشده‌اند و کلیدهای VAPID تولید/تنظیم نشده‌اند؛ بنابراین Push واقعی پس از بسته‌شدن کامل اپ تا انجام مراحل راه‌اندازی فعال نخواهد شد.
+- اعلان داخل مرورگر به تب/مرورگر فعال و اتصال Realtime نیاز دارد. اعلان Push در پس‌زمینه/پس از بسته شدن تب به Web Push، Service Worker، مجوز سیستم‌عامل، اشتراک Push و Edge Function فعال نیاز دارد.
+- انتقال پیام در رابط فعلی برای متن پیاده‌سازی شده است؛ انتقال رسانه/فایل به‌صورت کامل تأیید نشده است.
+- ترجمه انگلیسی برای رابط و برچسب‌های اصلی فراهم شده است؛ متن گفتگوها و داده‌های کاربران به‌صورت خودکار ترجمه نمی‌شوند و ممکن است بعضی متن‌های قدیمی/کم‌استفاده فارسی باقی بمانند.
+- «برنامه‌ها» کاتالوگ ابزارهای داخلی Limo Chat است، نه فروشگاه ثالث و نه تضمین اجرای برنامه‌های خارجی.
+- این بسته ادعای رمزنگاری سرتاسری (E2EE) یا آزمون نفوذ امنیتی ندارد.
+

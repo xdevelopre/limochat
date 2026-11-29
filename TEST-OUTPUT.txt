@@ -1,4 +1,4 @@
-Limo Chat 2.04 static checks: 26 passed, 0 failed
+Limo Chat 2.05 static checks: 63 passed, 0 failed
 PASS index.html: unique IDs
 PASS index.html: local references exist
 PASS index.html: inline module 1 syntax
@@ -6,22 +6,59 @@ PASS admin.html: unique IDs
 PASS admin.html: local references exist
 PASS admin.html: inline module 1 syntax
 PASS limo-v2.js syntax
+PASS limo-session-manager.ts syntax
+PASS limo-push.ts syntax
 PASS manifest parses
-PASS module loader uses document-relative absolute URL
+PASS version label is 2.05
+PASS module loader resolves the module next to index.html
+PASS module loader preflights HTTP status, MIME and HTML fallbacks
+PASS module loader gives a useful file protocol warning
+PASS module file exists beside index.html
 PASS module loader checks exposed API
 PASS module bridge initialized before import
 PASS feature module requires bridge
 PASS sessions setting visible
 PASS sessions realtime filter is per-user
 PASS session heartbeat called
-PASS session RPC exists
+PASS session SQL RPC exists
 PASS session RLS enabled
 PASS revoked session cannot be resurrected
 PASS session writes use owner checked RPC
-PASS IP only comes from edge headers
-PASS Edge CORS is origin-restricted
-PASS Edge function validates JWT
+PASS session Edge reads trusted IP headers only
+PASS session Edge validates JWT and uses fixed CORS
+PASS session Edge has no duplicate registration call
+PASS settings are grouped with colored icon rows
+PASS Apps uses searchable store catalogue
+PASS create menu includes group/channel/global actions
+PASS archive filter and persistent archive state exist
+PASS unread counters and read cursors exist
+PASS pinned chats sorted before other private chats
+PASS global messages include sender identity and avatar in bubbles
+PASS message actions include reply/copy/thread/link/forward/report
+PASS reaction palette matches server allowlist
+PASS notifications resolve sender profile and attachment labels
+PASS browser and Push notifications are separate controls
+PASS message sends request Push delivery
+PASS Push Edge restricts message table and validates author
+PASS Push Edge keeps secrets on server
+PASS Push Edge honors per-user preview preference and stale endpoint cleanup
+PASS Push database table has owner RLS policies
+PASS service worker handles Push and notification clicks with refreshed cache
+PASS English UI strings are reversible back to Persian
+PASS deep links validate membership before opening private chats
 PASS logo uses vector asset
 PASS no legacy logo reference
 PASS logo SVG has no black background
-PASS migration is additive
+PASS 2.05 migration is additive
+PASS 2.05 migration is repeat-safe
+PASS profile page is a dedicated tab with a large avatar
+PASS settings profile card opens the profile page
+PASS profile page renders current name, username, bio and Premium status
+PASS custom avatar picker is gated by active Premium status
+PASS custom avatar upload compresses and validates images
+PASS avatar upload updates profile row and rolls back failed objects
+PASS profile avatar bucket restricts uploads to Premium own UUID folder
+PASS profile avatar bucket is public-read but not public-write
+PASS profile avatar migration is repeat-safe and additive
+PASS profile custom image MIME types and size are restricted
+PASS archive/app v2.05 version remains unchanged after fix pack

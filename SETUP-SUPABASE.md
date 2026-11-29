@@ -1,56 +1,86 @@
-# Supabase setup — Limo Chat 2.04
+# راه‌اندازی Supabase — Limo Chat 2.05
 
-## Migration order
+## پیش‌نیاز و ترتیب مهاجرت
 
-Run only `limochat-v2.04-migration.sql` after confirming the existing 2.0 base schema and 2.01, 2.02, 2.03 migrations have already been applied. Back up first. The migration is additive and does not drop or truncate existing user/chat/message data.
+این مهاجرت برای یک پروژه موجود است، نه نصب صفر. ابتدا پشتیبان کامل بگیرید و مطمئن شوید اسکیمای پایه 2.0 و migrationهای 2.01 تا 2.04 اجرا شده‌اند. ابتدا `limochat-v2.05-migration.sql` را اجرا کنید. سپس برای قابلیت تصویر پروفایل دلخواه Premium، فایل `limochat-v2.05-profile-avatar-migration.sql` را نیز اجرا کنید. هر دو مهاجرت افزایشی هستند و جدول پیام‌ها یا کاربران را حذف/خالی نمی‌کنند.
 
-## Session registry
+در نسخه 2.05 این جداول/ستون‌ها اضافه می‌شوند:
 
-The migration creates `public.limo_device_sessions`, owner-only SELECT RLS, and two owner-checked RPCs:
+- `chat_states.archived`: وضعیت بایگانی برای هر گفتگو.
+- `chat_read_states`: آخرین زمان خواندن هر گفتگو برای هر کاربر؛ RLS مالک‌محور فعال است.
+- `push_subscriptions`: endpoint و کلیدهای رمزنگاری Web Push؛ RLS اجازه مدیریت فقط اشتراک‌های متعلق به همان کاربر را می‌دهد.
+- تابع `react_to_message` با allowlist ری‌اکشن‌های جدید؛ دسترسی عضویت/مجوز قبلی حفظ می‌شود.
 
-- `limo_register_device_session(uuid,text,text)` registers the current app tab/device.
-- `limo_revoke_device_session(uuid)` marks one of the current user's app sessions revoked.
+## انتشار Frontend
 
-The table is added to `supabase_realtime` where that publication exists. If your project reports that publication is unavailable, enable Realtime for `limo_device_sessions` in Supabase Dashboard.
+1. تمام فایل‌های ZIP را در ریشه مخزن GitHub Pages کپی کنید؛ در ZIP Fix Pack فایل‌ها مستقیماً در ریشه آرشیو هستند و پوشه اضافه `V2.05/` ندارند.
+2. نام و مسیر `index.html`, `limo-v2.js`, `sw.js`, `manifest.json`, `logo.svg`, `favicon.svg` و آیکون‌ها را حفظ کنید. `index.html` و `limo-v2.js` باید در یک پوشه باشند.
+3. مطمئن شوید GitHub Pages یا Cloudflare Pages با HTTPS ارائه می‌شود؛ اجرای مستقیم از `file://` برای ماژول‌ها و PWA پشتیبانی نمی‌شود.
+4. پس از Deploy، سایت را سخت‌رفرش کنید تا Service Worker با کش `limo-chat-v2.05-fix1-shell` نصب شود. بارگذار، پاسخ HTTP/MIME فایل `limo-v2.js` را بررسی می‌کند و در صورت دریافت صفحه 404 یا HTML، خطای تشخیصی نشان می‌دهد.
 
-## Trusted IP capture (recommended)
+## فعال‌سازی تصویر پروفایل دلخواه برای Premium
 
-The browser cannot reliably discover its public IP without a network service. Deploy the included Edge Function source:
+1. پس از اجرای `limochat-v2.05-profile-avatar-migration.sql`، bucket با نام `profile-avatars` ساخته می‌شود.
+2. ورود به صفحه پروفایل با تب «پروفایل» یا لمس کارت پروفایل در تنظیمات ممکن است. لمس عکس، انتخاب فایل را باز می‌کند.
+3. فقط حساب Premium فعال می‌تواند از دستگاه تصویر انتخاب کند؛ حساب Free به صفحه معرفی Premium هدایت می‌شود.
+4. فقط JPG/PNG/WebP پذیرفته می‌شود؛ فایل ورودی حداکثر ۸ مگابایت است و کلاینت آن را به WebP، ضلع ۵۱۲ پیکسل و حداکثر ۲ مگابایت تبدیل می‌کند.
+5. کنترل اصلی مجوز در RLS سمت Supabase انجام می‌شود؛ مخفی‌کردن دکمه در رابط به‌تنهایی مبنای امنیت نیست.
 
-1. In your Supabase project create a function named `limo-session-manager`.
-2. Put the contents of `limo-session-manager.ts` in `supabase/functions/limo-session-manager/index.ts` in a Supabase CLI project, then deploy it (`supabase functions deploy limo-session-manager`).
-3. Ensure the function environment has `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. Supabase supplies project secrets; if required, configure them in Edge Function secrets.
-4. Do not expose `SUPABASE_SERVICE_ROLE_KEY` to GitHub Pages or commit it into the repository.
-5. Test by signing in from two separate devices and check `ip_address` in `public.limo_device_sessions`.
+Bucket برای خواندن عمومی تنظیم شده چون URL آواتار در پروفایل عمومی و پیام‌ها استفاده می‌شود. فایل‌های قبلیِ دارای مسیر bucket `profile-avatars` پس از تغییر عکس، در صورت امکان پاک می‌شوند.
 
-The Edge Function CORS policy is restricted to `https://xdevelopre.github.io`; update the allowlist only if your published origin changes.
+## Deploy کردن Edge Function اعلان Push
 
-If the Edge Function is not deployed, the app falls back to the authenticated SQL RPC. Device names and timestamps work, but IP displays as unavailable.
+کد تابع در `supabase/functions/limo-push/index.ts` قرار دارد. یک جفت VAPID بسازید و Secretها را فقط در Supabase ذخیره کنید:
 
-## Security semantics / limitations
+```bash
+npx web-push generate-vapid-keys
+supabase link --project-ref YOUR_SUPABASE_PROJECT_REF
+supabase secrets set VAPID_PUBLIC_KEY="YOUR_VAPID_PUBLIC_KEY" VAPID_PRIVATE_KEY="YOUR_VAPID_PRIVATE_KEY" VAPID_SUBJECT="mailto:YOUR_ADMIN_EMAIL" LIMO_APP_URL="https://xdevelopre.github.io/limochat/"
+supabase functions deploy limo-push
+```
 
-The session list is an app-managed device registry. Revoking a row sends a Realtime event to other open app clients, which then call local sign-out. This does not revoke that device's Supabase Auth refresh token at the Auth server, and cannot force a fully offline browser to sign out until it reconnects. Do not describe it as complete Auth token revocation. Individual Auth token revocation requires a separately designed trusted backend and verified Supabase Auth session-management API.
+Supabase باید توابع زیر را در محیط Edge فراهم کند: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. اگر محیط شما آن‌ها را به‌طور خودکار ارائه نمی‌کند، مقدارها را در Secrets تنظیم کنید. هرگز کلید service-role یا VAPID private را در `index.html`, `limo-v2.js`, فایل پیکربندی عمومی یا GitHub قرار ندهید.
 
-## Verification
+در صورت تغییر دامنه GitHub Pages، مقدار `ALLOWED_ORIGIN` در `supabase/functions/limo-push/index.ts` و `supabase/functions/limo-session-manager/index.ts` را به Origin دقیق سایت خود تغییر داده و سپس Deploy کنید. از CORS با wildcard استفاده نکنید.
 
-Run these checks after migration:
+## Deploy کردن مدیریت نشست دستگاه
+
+اگر از قابلیت نشست دستگاه و IP استفاده می‌کنید، منبع اصلاح‌شده تابع `supabase/functions/limo-session-manager/index.ts` است:
+
+```bash
+supabase functions deploy limo-session-manager
+```
+
+این تابع JWT را اعتبارسنجی می‌کند و IP را از headerهای سمت پلتفرم می‌خواند؛ IP ارسالی دلخواه از بدنه درخواست پذیرفته نمی‌شود. این جدول و منطق همچنان یک registry مدیریتی داخل برنامه‌اند و معادل لغو کامل Refresh Token در Supabase Auth نیستند.
+
+## فعال‌سازی کاربر و دستگاه
+
+1. کاربر وارد Limo Chat شود و در تنظیمات، اعلان مرورگر را فعال کند.
+2. مجوز اعلان را در مرورگر/سیستم‌عامل قبول کند.
+3. گزینه «فعال‌سازی اعلان Push» را برای هر دستگاه فعال کند؛ اشتراک آن دستگاه در `push_subscriptions` ذخیره می‌شود.
+4. از یک حساب دیگر پیام آزمایشی بفرستید و بررسی کنید اعلان شامل نام، تصویر و متن/نوع فایل باشد.
+
+تنظیم «نمایش پیش‌نمایش» می‌تواند متن را پنهان کند؛ در این حالت اعلان فقط «پیام جدید دریافت شد» را نمایش می‌دهد. در اعلان فایل، عنوان یا نوع رسانه نمایش داده می‌شود.
+
+## محدودیت مهم اعلان
+
+این بسته شامل کد سمت کلاینت، Service Worker و منبع Edge Function است؛ اما تابع روی پروژه واقعی کاربر Deploy نشده و VAPID secrets نیز تولید/پیکربندی نشده‌اند. بنابراین دریافت اعلان پس از بسته‌شدن کامل تب/برنامه تا اجرای مراحل فوق تضمین‌شده نیست. پشتیبانی واقعی نیز به مرورگر، سیستم‌عامل، مجوز اعلان و سرویس Push دستگاه وابسته است. داخل مرورگر باز، اعلان به مجوز و اتصال زنده Realtime وابسته است.
+
+## بررسی پس از مهاجرت
 
 ```sql
 select version, applied_at from public.limo_schema_migrations order by applied_at;
-select id, device_label, ip_address, created_at, last_seen_at, revoked_at
-from public.limo_device_sessions where user_id = auth.uid();
+select user_id, chat_key, last_read_at, updated_at from public.chat_read_states;
+select user_id, created_at, updated_at from public.push_subscriptions;
 ```
 
-The second query is intended to run in an authenticated SQL context or through the app; SQL Editor usually runs as a privileged role and `auth.uid()` may be null.
+دسترسی داده‌ها با RLS محدود شده است؛ برای تست حریم خصوصی با حساب‌های عادی مجزا وارد شوید. اجرای Query به‌عنوان نقش privileged در SQL Editor لزوماً رفتار `auth.uid()` یک کاربر عادی را شبیه‌سازی نمی‌کند.
 
+## تست پیشنهادی
 
-## 2.04 device sessions
-1. Back up the existing Supabase project.
-2. Run `limochat-v2.04-migration.sql` only after migrations 2.0 through 2.03 have already been applied.
-3. For IP recording, deploy `limo-session-manager.ts` as `supabase/functions/limo-session-manager/index.ts` using the Supabase CLI. Configure Edge Function secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` in the Supabase dashboard/CLI. The service-role key must never be copied into GitHub files.
-4. Restrict the Edge Function CORS `Access-Control-Allow-Origin` to `https://xdevelopre.github.io` (and your own preview origin, if needed) before production.
-5. Confirm the `limo_device_sessions` table is enabled in the `supabase_realtime` publication. The migration attempts to add it; verify in Dashboard → Database → Publications.
-6. Publish all root files to the GitHub Pages root. Keep `index.html`, `limo-v2.js`, `logo.svg`, `favicon.svg`, `manifest.json`, and `sw.js` together at the same level.
-7. Open the app over HTTPS, sign in on two devices, inspect Settings → Sessions, and revoke one device. Test that its open app tab signs out.
-
-IP may remain unavailable when the hosting/proxy does not forward a trusted IP header. The session list is an app-level registry, not complete Supabase Auth session revocation.
+- دو حساب و دو دستگاه جداگانه بسازید.
+- در چت خصوصی و چت عمومی پیام و فایل بفرستید.
+- پیام‌های خوانده‌نشده، سنجاق و بایگانی را بررسی کنید.
+- پاسخ، ری‌اکشن، کپی لینک و گزارش را آزمایش کنید.
+- Push را فعال کنید، اپ را در پس‌زمینه بفرستید و سپس تب/برنامه را ببندید؛ این دو حالت را جداگانه بسنجید.
+- در تنظیمات زبان، فارسی و انگلیسی و سپس بازگشت به فارسی را بررسی کنید.

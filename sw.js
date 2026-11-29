@@ -1,4 +1,4 @@
-const CACHE_NAME = 'limo-chat-v2.04.1-shell';
+const CACHE_NAME = 'limo-chat-v2.05-fix1-shell';
 const APP_SHELL = [
   './',
   './index.html',
@@ -78,5 +78,42 @@ self.addEventListener('fetch', event => {
     } catch {
       return new Response('Offline', { status: 503, statusText: 'Offline' });
     }
+  })());
+});
+
+
+// Push events are delivered by the browser even when the app tab is closed.
+self.addEventListener('push', event => {
+  event.waitUntil((async () => {
+    let data = {};
+    try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data?.text?.() || 'پیام جدید دریافت شد' }; }
+    const title = String(data.title || 'Limo Chat').slice(0, 80);
+    const options = {
+      body: String(data.body || 'پیام جدید دریافت شد').slice(0, 180),
+      icon: data.icon || './icon-192.png',
+      badge: './icon-192.png',
+      tag: String(data.tag || 'limo-push'),
+      renotify: false,
+      data: { url: data.url || './' },
+    };
+    await self.registration.showNotification(title, options);
+  })());
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const raw = event.notification.data?.url || './';
+    let target;
+    try { target = new URL(raw, self.location.origin); } catch { target = new URL('./', self.location.origin); }
+    if (target.origin !== self.location.origin) target = new URL('./', self.location.origin);
+    const clientsList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clientsList) {
+      if (new URL(client.url).origin === self.location.origin) {
+        try { await client.navigate(target.href); } catch {}
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(target.href);
   })());
 });

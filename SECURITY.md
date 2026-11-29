@@ -1,8 +1,13 @@
-# Security notes — Limo Chat 2.04
+# نکات امنیتی — Limo Chat 2.05
 
-- No Supabase service-role key is embedded in frontend files. `SUPABASE_SERVICE_ROLE_KEY` is read only from Supabase Edge Function secrets.
-- The Edge Function validates the caller JWT with `auth.getUser()` before registering a device session. It derives IP from platform forwarding headers and ignores any client-supplied IP field.
-- The session table has RLS enabled; authenticated users can read only rows where `user_id = auth.uid()`. Inserts and updates are exposed through owner-checked SECURITY DEFINER RPCs.
-- Realtime is used to notify open app instances that their app session was revoked. This is not equivalent to revoking the Supabase Auth refresh token. A user with a still-valid token may continue making direct API requests until that token expires or is revoked by a separate Auth administration mechanism.
-- IP addresses are sensitive personal data. Disclose collection in the privacy notice, restrict access, define a retention period, and comply with applicable law. Do not use wildcard CORS in production without restricting allowed origins to the published app.
-- Keep database backups before applying the additive migration.
+- هیچ Supabase service-role key یا کلید خصوصی VAPID در Frontend قرار نگرفته است؛ آن‌ها فقط باید در Edge Function Secrets باشند.
+- `limo-push` توکن Bearer را با Supabase Auth اعتبارسنجی می‌کند، مالکیت پیام و مجاز بودن جدول را بررسی می‌کند، و گیرندگان پیام خصوصی را از اعضای همان گفتگو استخراج می‌کند. پیام عمومی فقط برای اشتراک‌های Push ثبت‌شده ارسال می‌شود.
+- `push_subscriptions` دارای RLS است و کاربر فقط اشتراک‌های خودش را مدیریت می‌کند. Endpointهای منقضی/نامعتبر در پاسخ‌های 404/410 پاک می‌شوند.
+- `chat_read_states` با سیاست‌های RLS مالک‌محور محافظت می‌شود. وضعیت بایگانی نیز در جدول وضعیت گفتگو نگه‌داری می‌شود.
+- CORS در Edge Functions به Origin رسمی GitHub Pages محدود شده است؛ در صورت تغییر دامنه فقط Origin دقیق خودتان را مجاز کنید.
+- تابع Push متن پیام/نام/تصویر فرستنده را در payload اعلان قرار می‌دهد. گزینه پیش‌نمایش می‌تواند متن را پنهان کند. محتوای اعلان در سیستم‌عامل ممکن است روی صفحه قفل دیده شود؛ کاربران باید از این رفتار آگاه باشند.
+- IP دستگاه داده حساس شخصی است؛ جمع‌آوری آن را در اطلاعیه حریم خصوصی افشا کنید، دسترسی را محدود کنید و مدت نگهداری تعریف کنید.
+- قابلیت Device Sessions یک فهرست نشست در سطح اپ است و تضمین نمی‌کند که Refresh Token در Auth server باطل شده باشد.
+- Web Push تنها پس از Deploy کردن Edge Function، تنظیم VAPID Secrets، مجوز دستگاه و subscription قابل استفاده است. کد موجود در ZIP به‌تنهایی به معنی فعال شدن Push روی پروژه زنده نیست.
+- آزمون‌های ایستا جایگزین تست نفوذ، بازبینی مستقل RLS یا ممیزی امنیتی حرفه‌ای نیستند.
+- پیش از اجرای SQL روی دیتابیس موجود نسخه پشتیبان بگیرید.
