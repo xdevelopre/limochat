@@ -1,4 +1,4 @@
-Limo Chat 2.05 static checks: 63 passed, 0 failed
+Limo Chat 2.10 static checks: 68 passed, 0 failed
 PASS index.html: unique IDs
 PASS index.html: local references exist
 PASS index.html: inline module 1 syntax
@@ -9,7 +9,7 @@ PASS limo-v2.js syntax
 PASS limo-session-manager.ts syntax
 PASS limo-push.ts syntax
 PASS manifest parses
-PASS version label is 2.05
+PASS version label is 2.10
 PASS module loader resolves the module next to index.html
 PASS module loader preflights HTTP status, MIME and HTML fallbacks
 PASS module loader gives a useful file protocol warning
@@ -30,7 +30,7 @@ PASS session Edge has no duplicate registration call
 PASS settings are grouped with colored icon rows
 PASS Apps uses searchable store catalogue
 PASS create menu includes group/channel/global actions
-PASS archive filter and persistent archive state exist
+PASS archive state and customizable inbox filters exist
 PASS unread counters and read cursors exist
 PASS pinned chats sorted before other private chats
 PASS global messages include sender identity and avatar in bubbles
@@ -54,11 +54,17 @@ PASS 2.05 migration is repeat-safe
 PASS profile page is a dedicated tab with a large avatar
 PASS settings profile card opens the profile page
 PASS profile page renders current name, username, bio and Premium status
-PASS custom avatar picker is gated by active Premium status
+PASS custom avatar upload is available to every authenticated user
 PASS custom avatar upload compresses and validates images
 PASS avatar upload updates profile row and rolls back failed objects
-PASS profile avatar bucket restricts uploads to Premium own UUID folder
-PASS profile avatar bucket is public-read but not public-write
+PASS profile avatar bucket restricts uploads to the authenticated owner folder
+PASS profile avatar bucket is public-read but owner-write
 PASS profile avatar migration is repeat-safe and additive
 PASS profile custom image MIME types and size are restricted
-PASS archive/app v2.05 version remains unchanged after fix pack
+PASS voice uploads in private, global and rooms no longer require Premium
+PASS 2.07 database migration avoids direct Storage table deletion
+PASS custom profile view and profile click action exist
+PASS Premium expiration is displayed
+PASS registration profile trigger handles duplicate usernames
+PASS archive and Push schema required by app are installed
+

@@ -84,3 +84,29 @@ select user_id, created_at, updated_at from public.push_subscriptions;
 - پاسخ، ری‌اکشن، کپی لینک و گزارش را آزمایش کنید.
 - Push را فعال کنید، اپ را در پس‌زمینه بفرستید و سپس تب/برنامه را ببندید؛ این دو حالت را جداگانه بسنجید.
 - در تنظیمات زبان، فارسی و انگلیسی و سپس بازگشت به فارسی را بررسی کنید.
+
+---
+
+## Limo Chat 2.10 — موارد تکمیلی
+
+در پروژهٔ زندهٔ متصل، مهاجرت‌های 2.05 تا 2.10 قبلاً اجرا شده‌اند. اگر این نسخه را روی پروژهٔ دیگری نصب می‌کنید، پس از مهاجرت‌های قبلی، `limochat-v2.05-migration.sql`، `limochat-v2.05-security-hardening.sql`، `limochat-v2.06-migration.sql`، `limochat-v2.07-migration.sql`، `limochat-v2.08-migration.sql`، `limochat-v2.09-migration.sql` و `limochat-v2.10-migration.sql` را به‌ترتیب اجرا کنید. روی پروژهٔ اصلی متصل، آن‌ها را دوباره اجرا نکنید.
+
+### Google OAuth
+
+در Supabase Dashboard → Authentication → Providers → Google، Provider را فعال و Client ID/Secret متعلق به پروژه را ثبت کنید. Redirect URI زیر را در Google Cloud Console مجاز کنید:
+
+`https://zvgpqakgaudtrxjgsrfk.supabase.co/auth/v1/callback`
+
+سپس در Authentication → URL Configuration، آدرس GitHub Pages و دامنهٔ Cloudflare Pages را به فهرست Redirect URLs اضافه کنید. کلید محرمانه Google و Service Role Key نباید در فایل‌های عمومی سایت قرار بگیرند.
+
+### Storage و ویس
+
+مهاجرت 2.07 مخزن `profile-avatars` را ایجاد می‌کند و آپلود را به پوشه UUID کاربر محدود می‌کند. همچنین سیاست مجزایی برای آپلود فایل صوتی در `chat-media` می‌سازد؛ فقط فایل صوتی با مالکیت و عضویت معتبر پذیرفته می‌شود. پاک‌سازی زمان‌دار پیام‌ها دیگر مستقیماً از `storage.objects` حذف نمی‌کند، چون تغییر metadata مخزن باید از Storage API عبور کند.
+
+### تماس صوتی
+
+تماس از WebRTC و Supabase Realtime برای signaling استفاده می‌کند. STUN برای کشف مسیر شبکه است و جای TURN را نمی‌گیرد. برای پوشش قابل‌اعتماد شبکه‌های موبایل و CGNAT، یک TURN Relay امن با اعتبارنامهٔ کوتاه‌عمر باید جداگانه فراهم شود.
+
+### بایگانی، نشانگر خواندن و Push
+
+مهاجرت 2.10 ستون `chat_states.archived` و جدول‌های `chat_read_states` و `push_subscriptions` را با RLS مبتنی بر `auth.uid()` می‌سازد. تابع/Edge Function ارسال Push هنوز باید در پروژه deploy و Secrets مربوط به VAPID برای آن تنظیم شوند.

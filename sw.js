@@ -1,4 +1,4 @@
-const CACHE_NAME = 'limo-chat-v2.05-fix1-shell';
+const CACHE_NAME = 'limo-chat-v2.10-release-shell';
 const APP_SHELL = [
   './',
   './index.html',

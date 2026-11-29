@@ -1,49 +1,32 @@
-# گزارش آزمون — Limo Chat 2.05 Stability & Profile Fix Pack
+# Limo Chat 2.10 — Test report
 
-## نتیجه آزمون‌های قابل تکرار
+## Static verification
 
-دستور اجراشده از ریشه پروژه:
+`node test-static.mjs`: **68 passed, 0 failed**.
 
-```bash
-node test-static.mjs
-node --check limo-v2.js
-node --check test-static.mjs
-```
+Checks include HTML and JavaScript syntax, TypeScript Edge Function syntax, duplicate IDs, local asset references, manifest JSON, module loader, RLS/migration markers, profile upload wiring, voice-note wiring, custom inbox tabs, official-account lookup, notification table use, Google OAuth entry points, Premium expiry text, and PWA cache version.
 
-**63 passed, 0 failed** در `test-static.mjs`.
+## Live Supabase checks completed
 
-پوشش فعلی شامل شناسه‌های یکتای HTML، ارجاع فایل‌های محلی، نحو ماژول‌های inline، نحو `limo-v2.js` و Edge Functionها، JSON مانیفست، مسیر جدید و preflight بارگذاری ماژول، وجود فایل JS کنار HTML، منطق bridge، session manager، نشانگرهای SQL/RLS، تنظیمات، Apps، منوی ساخت گفتگو، بایگانی و unread counters، پیام‌ها و ری‌اکشن، اعلان و Push، Service Worker، ترجمه، صفحه پروفایل، کنترل Premium برای آپلود عکس، فشرده‌سازی تصویر، ذخیره‌سازی و RLS bucket آواتار است.
+- Migration ledger contains 2.05, 2.06, 2.07, 2.08, 2.09 and 2.10.
+- `profile-avatars` bucket exists.
+- `chat_media_audio_insert_authenticated` policy exists.
+- Three official accounts were seeded for the existing `developer`, `admin` and `reports` profiles.
+- `limo_notifications` table exists with RLS and per-user access policies.
+- `limo_notifications` is in the `supabase_realtime` publication.
+- `limo_cleanup_expired_media()` no longer references `storage.objects`; cron continued invoking the function after the fix and the prior direct-storage-deletion log stopped appearing in the inspected later log window.
+- No user/chat/message rows were deleted by the migrations.
 
-## اصلاح بارگذاری limo-v2.js
+## Not verified end-to-end
 
-- مسیر ماژول اکنون نسبت به URL ماژول اصلی/صفحه محاسبه می‌شود، نه `document.baseURI` متغیر.
-- پیش از `import()`، پاسخ فایل از نظر HTTP status، MIME جاوااسکریپت و دریافت اشتباهی HTML/404 بررسی می‌شود.
-- اجرای مستقیم `file://` با پیام راهنمای HTTPS رد می‌شود.
-- نسخه کش Service Worker به `limo-chat-v2.05-fix1-shell` تغییر کرده تا نسخه قدیمی پوسته/ماژول باقی نماند.
-- ساختار ZIP در ریشه آرشیو قرار گرفته است؛ پس از استخراج، `index.html` و `limo-v2.js` هم‌سطح هستند.
+- Microphone permission, actual audio recording and playback on the user's Android device.
+- Real file upload and read under a logged-in browser session.
+- Profile save under the user's actual session and profile data.
+- Realtime notifications between two real accounts.
+- Google OAuth sign-in; the Google provider still requires the owner's Client ID/Secret and redirect configuration.
+- WebRTC call between two devices/networks. STUN-only calls can fail behind symmetric NAT/CGNAT/firewalls; TURN relay credentials are not configured.
+- Web Push delivery after the app is fully closed.
 
-## قابلیت پروفایل
+## Important limitations
 
-- صفحه مستقل پروفایل با آواتار بزرگ، نام، آیدی، بیوگرافی، Limo ID و وضعیت Premium اضافه شده است.
-- تب «پروفایل» به نوار پایین اضافه شد و کارت پروفایل تنظیمات نیز صفحه پروفایل را باز می‌کند.
-- کاربر Free فقط می‌تواند از آواتارهای آماده استفاده کند؛ لمس تصویر برای Free صفحه Premium را نشان می‌دهد.
-- کاربر Premium فعال می‌تواند JPG/PNG/WebP را از دستگاه انتخاب کند. فایل حداکثر ۸ مگابایت ورودی دارد و در مرورگر به WebP با ضلع حداکثر ۵۱۲ پیکسل و حداکثر ۲ مگابایت تبدیل می‌شود.
-- تغییر avatar_url در `profiles` پس از آپلود موفق انجام می‌شود؛ در صورت شکست update، شیء جدید حذف می‌شود.
-- مجوز نهایی آپلود با RLS در `limochat-v2.05-profile-avatar-migration.sql` enforce می‌شود.
-
-## کارهایی که این آزمون اثبات نمی‌کند
-
-- اجرای migrationها روی Supabase زنده کاربر یا بررسی schema واقعی پروژه.
-- فعال‌بودن حساب Premium واقعی یا انجام آپلود در پروژه Supabase کاربر.
-- Deploy بودن Edge Functionها، تحویل Push واقعی، یا آزمون کامل دو حساب/دو دستگاه.
-- تست end-to-end بصری روی تمام مرورگرها و اندازه صفحه‌ها.
-- تست بار، تست نفوذ یا تأیید امنیت مستقل.
-
-## ترتیب استقرار
-
-1. از دیتابیس و فایل‌ها نسخه پشتیبان بگیرید.
-2. فایل‌های داخل ZIP را در ریشه هاست قرار دهید؛ `index.html` و `limo-v2.js` باید در یک پوشه باشند.
-3. migration اصلی 2.05 را فقط در صورت اجرا نشدن قبلی اجرا کنید.
-4. `limochat-v2.05-profile-avatar-migration.sql` را برای bucket و سیاست‌های تصویر پروفایل اجرا کنید.
-5. کش قدیمی سایت را پاک/رفرش سخت کنید و Service Worker جدید را نصب کنید.
-6. با حساب Free و Premium، صفحه پروفایل و کنترل مجوز آپلود را جداگانه آزمایش کنید.
+A passing static test is not proof that the browser integration works on every device. The database changes are live, but browser-based two-account testing is still required. Expired message rows are cleaned by cron; expired/orphan Storage objects are not automatically removed until a Storage API cleanup worker is installed. No service-role key, Google secret, or TURN credential is included in the public ZIP.

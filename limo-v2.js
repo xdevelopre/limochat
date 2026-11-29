@@ -87,7 +87,7 @@
     if (uid === user()?.uid) { core.openSubMenu?.('account'); return; }
     // Always re-check with RLS. A cached profile must not survive a privacy change.
     const { data: profile, error } = await db.from('profiles')
-      .select('id,username,display_name,avatar_url,bio,public_profile')
+      .select('id,username,display_name,avatar_url,bio,public_profile,public_id,is_premium,premium_expires_at')
       .eq('id', uid).maybeSingle();
     if (error || !profile) return toast('این پروفایل خصوصی است یا در دسترس نیست.');
     featureHeader('پروفایل عمومی');
@@ -104,12 +104,17 @@
     }
     avatarWrap.append(avatar);
     const name = document.createElement('h2'); name.textContent = profile.display_name || profile.username || 'کاربر لیمو';
+    const {data:official}=await db.from('limo_official_accounts').select('badge_label').eq('user_id',uid).maybeSingle();
+    if(official?.badge_label){const tick=document.createElement('span');tick.className='official-check';tick.title=official.badge_label;tick.innerHTML='<i class="fa-solid fa-circle-check"></i>';name.append(tick);}
     const handle = document.createElement('p'); handle.className = 'limo-v2-muted'; handle.dir = 'ltr'; handle.textContent = '@' + (profile.username || 'user');
     const bio = document.createElement('p'); bio.textContent = profile.bio || 'بدون بیوگرافی';
+    const details = document.createElement('div'); details.className='limo-v2-note'; details.style.textAlign='right';
+    const publicId=document.createElement('div');publicId.textContent='شناسه لیمو: '+(profile.public_id||('limo_'+String(profile.id).replaceAll('-','').slice(0,12)));
+    const premium=document.createElement('div');const premiumActive=!!profile.is_premium&&(!profile.premium_expires_at||Date.parse(profile.premium_expires_at)>Date.now());premium.textContent=premiumActive?'اشتراک ویژه فعال':'حساب رایگان';details.append(publicId,premium);
     const action = document.createElement('button'); action.type = 'button'; action.className = 'limo-v2-btn'; action.style.width = '100%';
     const icon = document.createElement('i'); icon.className = 'fa-solid fa-message'; action.append(icon, document.createTextNode(' شروع گفتگوی خصوصی'));
     action.addEventListener('click', () => startPrivateChat(profile.id, profile.display_name || profile.username || 'کاربر', profile.avatar_url || ''));
-    card.append(avatarWrap, name, handle, bio, action);
+    card.append(avatarWrap, name, handle, bio, details, action);
     const note = document.createElement('div'); note.className = 'limo-v2-note';
     note.textContent = 'فقط اطلاعات عمومی این کاربر نمایش داده می‌شود؛ اطلاعات خصوصی حساب در دسترس نیست.';
     body.append(card, note);
@@ -225,7 +230,7 @@
         ${room.room_kind==='voice' ? '<div class="limo-v2-note">این اتاق در نسخه فعلی لابی متنی است. تماس صوتی چندنفره برای انتشار عمومی به SFU و سرویس TURN پایدار نیاز دارد.</div>' : ''}
       </div>
       <div id="room-polls"></div><button id="room-load-older" class="limo-v2-btn secondary" style="display:none;margin:8px auto" onclick="LimoV2.loadOlderRoomMessages()">نمایش پیام‌های قدیمی‌تر</button><div id="room-messages" class="limo-v2-card" style="min-height:180px;max-height:45vh;overflow:auto"></div>
-      ${mayPost ? `<div class="limo-v2-card"><textarea id="room-text" class="limo-v2-textarea" maxlength="10000" placeholder="پیام در اتاق عمومی..."></textarea><div class="room-expiry-popover" id="room-expiry-popover" hidden><div class="expiry-popover-head"><div><b>ماندگاری پیام</b><br><small>برای انتخاب مدت، دکمه ارسال را نگه دار</small></div><button class="icon-btn" type="button" onclick="LimoV2.closeRoomExpiryMenu()" aria-label="بستن"><i class="fa-solid fa-xmark"></i></button></div><div class="expiry-options" id="room-expiry-options"></div></div><div class="limo-v2-actions"><select id="room-expiry" class="limo-v2-select" aria-label="عمر پیام" hidden><option value="0">ماندگار</option><option value="5">۵ ثانیه</option><option value="10">۱۰ ثانیه</option><option value="30">۳۰ ثانیه</option><option value="60">۱ دقیقه</option><option value="300">۵ دقیقه</option><option value="3600">۱ ساعت</option><option value="86400">۱ روز</option><option value="604800">۷ روز</option><option value="2592000">۳۰ روز</option></select><button class="limo-v2-btn room-send-button" id="room-send-button" onclick="LimoV2.handleRoomSendClick(event)" onpointerdown="LimoV2.beginRoomExpiryHold(event)" onpointerup="LimoV2.endRoomExpiryHold(event)" onpointercancel="LimoV2.cancelRoomExpiryHold()" onpointerleave="LimoV2.cancelRoomExpiryHold()" oncontextmenu="return false"><i class="fa-solid fa-paper-plane"></i> ارسال متن <span class="room-expiry-label" id="room-expiry-label">ماندگار</span></button>${room.room_kind==='channel' ? '' : '<button class="limo-v2-btn secondary" onclick="LimoV2.toggleRoomVoice()"><i class="fa-solid fa-microphone"></i> ویس (Premium)</button>'}<button class="limo-v2-btn secondary" onclick="LimoV2.chooseRoomMedia('image')"><i class="fa-regular fa-image"></i> عکس (Premium)</button><button class="limo-v2-btn secondary" onclick="LimoV2.chooseRoomMedia('video')"><i class="fa-solid fa-video"></i> فیلم (Premium)</button><button class="limo-v2-btn secondary" onclick="LimoV2.createPoll()"><i class="fa-solid fa-square-poll-vertical"></i> نظرسنجی</button></div><input id="room-image-file" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="LimoV2.uploadRoomMedia(event,'image')"><input id="room-video-file" type="file" accept="video/mp4,video/webm,video/quicktime" hidden onchange="LimoV2.uploadRoomMedia(event,'video')"><div class="limo-v2-note">عمر پیام از گزینه ماندگار تا ۳۰ روز قابل انتخاب است؛ برای تغییر، دکمه ارسال متن را نگه دار. ارسال عکس، فیلم و ویس مخصوص Premium است.</div></div>` : '<div class="limo-v2-note">این کانال فقط برای مدیران قابل ارسال است. پیام‌ها برای اعضا قابل مشاهده‌اند.</div>'}
+      ${mayPost ? `<div class="limo-v2-card"><textarea id="room-text" class="limo-v2-textarea" maxlength="10000" placeholder="پیام در اتاق عمومی..."></textarea><div class="room-expiry-popover" id="room-expiry-popover" hidden><div class="expiry-popover-head"><div><b>ماندگاری پیام</b><br><small>برای انتخاب مدت، دکمه ارسال را نگه دار</small></div><button class="icon-btn" type="button" onclick="LimoV2.closeRoomExpiryMenu()" aria-label="بستن"><i class="fa-solid fa-xmark"></i></button></div><div class="expiry-options" id="room-expiry-options"></div></div><div class="limo-v2-actions"><select id="room-expiry" class="limo-v2-select" aria-label="عمر پیام" hidden><option value="0">ماندگار</option><option value="5">۵ ثانیه</option><option value="10">۱۰ ثانیه</option><option value="30">۳۰ ثانیه</option><option value="60">۱ دقیقه</option><option value="300">۵ دقیقه</option><option value="3600">۱ ساعت</option><option value="86400">۱ روز</option><option value="604800">۷ روز</option><option value="2592000">۳۰ روز</option></select><button class="limo-v2-btn room-send-button" id="room-send-button" onclick="LimoV2.handleRoomSendClick(event)" onpointerdown="LimoV2.beginRoomExpiryHold(event)" onpointerup="LimoV2.endRoomExpiryHold(event)" onpointercancel="LimoV2.cancelRoomExpiryHold()" onpointerleave="LimoV2.cancelRoomExpiryHold()" oncontextmenu="return false"><i class="fa-solid fa-paper-plane"></i> ارسال متن <span class="room-expiry-label" id="room-expiry-label">ماندگار</span></button>${room.room_kind==='channel' ? '' : '<button class="limo-v2-btn secondary" onclick="LimoV2.toggleRoomVoice()"><i class="fa-solid fa-microphone"></i> ارسال ویس</button>'}<button class="limo-v2-btn secondary" onclick="LimoV2.chooseRoomMedia('image')"><i class="fa-regular fa-image"></i> عکس (Premium)</button><button class="limo-v2-btn secondary" onclick="LimoV2.chooseRoomMedia('video')"><i class="fa-solid fa-video"></i> فیلم (Premium)</button><button class="limo-v2-btn secondary" onclick="LimoV2.createPoll()"><i class="fa-solid fa-square-poll-vertical"></i> نظرسنجی</button></div><input id="room-image-file" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="LimoV2.uploadRoomMedia(event,'image')"><input id="room-video-file" type="file" accept="video/mp4,video/webm,video/quicktime" hidden onchange="LimoV2.uploadRoomMedia(event,'video')"><div class="limo-v2-note">عمر پیام از گزینه ماندگار تا ۳۰ روز قابل انتخاب است؛ برای تغییر، دکمه ارسال متن را نگه دار. ارسال ویس برای همه کاربران فعال است؛ ارسال عکس و فیلم همچنان مخصوص اشتراک ویژه است.</div></div>` : '<div class="limo-v2-note">این کانال فقط برای مدیران قابل ارسال است. پیام‌ها برای اعضا قابل مشاهده‌اند.</div>'}
     `);
     await Promise.all([loadRoomMessages(),loadRoomPolls()]);
     roomChannel=db.channel(`limo-room-${room.id}-${Math.random().toString(36).slice(2,8)}`)
@@ -414,7 +419,6 @@
   async function toggleRoomVoice() {
     if(!activeRoom) return;
     if(roomRecorder?.state==='recording'){roomRecorder.stop();return;}
-    if(!await requirePremium('ارسال پیام صوتی')) return;
     if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('ضبط صدا در این مرورگر پشتیبانی نمی‌شود.');
     try {
       roomRecordingStream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -598,7 +602,6 @@
     const c=chat();if(!user()||!c.id||!['private','global'].includes(c.type))return toast('برای ضبط پیام صوتی، گفتگوی خصوصی یا عمومی را باز کن.');
     const button=$('voice-record-button');
     if(mainRecorder?.state==='recording'){mainRecorder.stop();button?.classList.remove('recording');button.innerHTML='<i class="fa-solid fa-microphone"></i>';return;}
-    if(!await requirePremium('ارسال پیام صوتی')) return;
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return toast('ضبط صدا در این مرورگر پشتیبانی نمی‌شود.');
     try{
       mainRecordingStream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -629,16 +632,16 @@
   }
 
   function renderPremium(){
-    featureHeader('Limo Premium');
-    setBody(`<div class="premium-hero"><i class="fa-solid fa-crown" style="font-size:42px;color:var(--primary-dark)"></i><h2 style="margin:8px 0">Limo Premium</h2><p class="limo-v2-muted">اشتراک ویژه لیموچت؛ پیام‌رسانی پایه و امنیت اصلی برای همه رایگان می‌ماند.</p><div id="premium-status" class="limo-v2-stat">در حال بررسی وضعیت حساب…</div></div><div class="limo-v2-card"><h3>امکانات Premium</h3><div class="premium-benefits"><div class="premium-benefit"><i class="fa-regular fa-image"></i> ارسال عکس</div><div class="premium-benefit"><i class="fa-solid fa-video"></i> ارسال ویدئو</div><div class="premium-benefit"><i class="fa-solid fa-microphone"></i> پیام صوتی</div><div class="premium-benefit"><i class="fa-solid fa-cloud-arrow-up"></i> سهمیه رسانه بیشتر</div></div><p class="limo-v2-muted">عکس، فیلم و ویس در گفتگوهای خصوصی، گفتگوی عمومی و اتاق‌های عمومی برای حساب‌های Premium فعال است. سقف حجم و فرمت فایل در برنامه و دیتابیس کنترل می‌شود.</p></div><div class="limo-v2-card"><h3>درخواست خرید یا فعال‌سازی</h3><label for="premium-plan">مدت اشتراک درخواستی</label><select id="premium-plan" class="limo-v2-select"><option value="۱ ماه">۱ ماه</option><option value="۳ ماه">۳ ماه</option><option value="۱۲ ماه">۱۲ ماه</option></select><p class="limo-v2-muted">برای خرید اشتراک، درخواست مستقیماً در گفتگوی داخلی با حساب رسمی @premium در لیموچت ارسال می‌شود.</p><button class="limo-v2-btn" style="width:100%;padding:13px" onclick="LimoV2.requestPremium()"><i class="fa-solid fa-paper-plane"></i> ارسال درخواست در لیموچت به @premium</button><button class="limo-v2-btn secondary" style="width:100%;margin-top:8px" onclick="LimoV2.copyPremiumRequest()">کپی متن درخواست</button></div><div class="limo-v2-note">پرداخت خودکار در سایت فعال نیست. پس از هماهنگی و بررسی پرداخت، مدیر حساب شما را از پنل مدیریت Premium می‌کند. ارسال درخواست به معنی پرداخت یا فعال‌شدن خودکار اشتراک نیست.</div>`);
+    featureHeader('اشتراک ویژه');
+    setBody(`<div class="premium-hero"><i class="fa-solid fa-crown" style="font-size:42px;color:var(--primary-dark)"></i><h2 style="margin:8px 0">اشتراک ویژه</h2><p class="limo-v2-muted">اشتراک ویژه لیموچت؛ پیام‌رسانی پایه و امنیت اصلی برای همه رایگان می‌ماند.</p><div id="premium-status" class="limo-v2-stat">در حال بررسی وضعیت حساب…</div></div><div class="limo-v2-card"><h3>امکانات اشتراک ویژه</h3><div class="premium-benefits"><div class="premium-benefit"><i class="fa-regular fa-image"></i> ارسال عکس</div><div class="premium-benefit"><i class="fa-solid fa-video"></i> ارسال ویدئو</div><div class="premium-benefit"><i class="fa-solid fa-microphone"></i> پیام صوتی</div><div class="premium-benefit"><i class="fa-solid fa-cloud-arrow-up"></i> سهمیه رسانه بیشتر</div></div><p class="limo-v2-muted">عکس، فیلم و ویس در گفتگوهای خصوصی، گفتگوی عمومی و اتاق‌های عمومی برای حساب‌های دارای اشتراک فعال است. سقف حجم و فرمت فایل در برنامه و دیتابیس کنترل می‌شود.</p></div><div class="limo-v2-card"><h3>درخواست خرید یا فعال‌سازی</h3><label for="premium-plan">مدت اشتراک درخواستی</label><select id="premium-plan" class="limo-v2-select"><option value="۱ ماه">۱ ماه</option><option value="۳ ماه">۳ ماه</option><option value="۱۲ ماه">۱۲ ماه</option></select><p class="limo-v2-muted">برای خرید اشتراک، درخواست مستقیماً در گفتگوی داخلی با حساب رسمی @premium در لیموچت ارسال می‌شود.</p><button class="limo-v2-btn" style="width:100%;padding:13px" onclick="LimoV2.requestPremium()"><i class="fa-solid fa-paper-plane"></i> ارسال درخواست در لیموچت به @premium</button><button class="limo-v2-btn secondary" style="width:100%;margin-top:8px" onclick="LimoV2.copyPremiumRequest()">کپی متن درخواست</button></div><div class="limo-v2-note">پرداخت خودکار در سایت فعال نیست. پس از هماهنگی و بررسی پرداخت، مدیر حساب شما را از پنل مدیریت Premium می‌کند. ارسال درخواست به معنی پرداخت یا فعال‌شدن خودکار اشتراک نیست.</div>`);
     refreshPremiumStatus();
   }
   async function refreshPremiumStatus(){
     const el=$('premium-status');if(!el)return;
-    try{premiumStatusCache=await isPremium(true);el.textContent=premiumStatusCache?'اشتراک Premium شما فعال است':'حساب شما در طرح رایگان است یا اعتبار Premium پایان یافته است';el.style.color=premiumStatusCache?'var(--primary-dark)':'var(--muted)';}
+    try{const {data,error}=await db.from('profiles').select('is_premium,premium_expires_at').eq('id',user().uid).single();if(error)throw error;premiumStatusCache=!!data?.is_premium&&(!data.premium_expires_at||Date.parse(data.premium_expires_at)>Date.now());if(premiumStatusCache&&data.premium_expires_at){const expiry=new Date(data.premium_expires_at);const days=Math.max(0,Math.ceil((expiry-Date.now())/86400000));el.textContent=`اشتراک فعال · تاریخ انقضا: ${expiry.toLocaleDateString('fa-IR')} · ${days} روز باقی‌مانده`;}else if(premiumStatusCache){el.textContent='اشتراک فعال · بدون تاریخ انقضای ثبت‌شده';}else if(data?.is_premium&&data?.premium_expires_at){el.textContent=`اشتراک منقضی شده · تاریخ انقضا: ${new Date(data.premium_expires_at).toLocaleDateString('fa-IR')}`;}else{el.textContent='حساب رایگان · اشتراک فعال نیست';}el.style.color=premiumStatusCache?'var(--primary-dark)':'var(--muted)';}
     catch(error){el.textContent='وضعیت اشتراک دریافت نشد';console.warn(error);}
   }
-  function premiumRequestText(){const me=user()||{};const plan=$('premium-plan')?.value||'۱ ماه';return `سلام، برای خرید یا فعال‌سازی اشتراک Limo Premium درخواست دارم.
+  function premiumRequestText(){const me=user()||{};const plan=$('premium-plan')?.value||'۱ ماه';return `سلام، برای خرید یا فعال‌سازی اشتراک ویژه درخواست دارم.
 مدت اشتراک درخواستی: ${plan}
 آیدی لیموچت: @${me.username||'نامشخص'}
 نام نمایشی: ${me.displayName||'نامشخص'}
@@ -657,10 +660,10 @@
       if(!input){toast('گفتگوی @premium باز شد؛ متن درخواست را کپی و ارسال کن.');await navigator.clipboard?.writeText(request);return;}
       input.value=request;input.dispatchEvent(new Event('input',{bubbles:true}));
       await window.sendMessage();
-      toast('درخواست Premium در گفتگوی داخلی @premium ارسال شد.');
+      toast('درخواست اشتراک ویژه در گفتگوی داخلی @premium ارسال شد.');
     } catch(error){console.error('Premium in-app request:',error);toast('بازکردن گفتگوی @premium ناموفق بود: '+(error.message||'خطای سرور'));}
   }
-  async function copyPremiumRequest(){try{await navigator.clipboard.writeText(premiumRequestText());toast('متن درخواست Premium کپی شد.');}catch{toast(premiumRequestText());}}
+  async function copyPremiumRequest(){try{await navigator.clipboard.writeText(premiumRequestText());toast('متن درخواست اشتراک ویژه کپی شد.');}catch{toast(premiumRequestText());}}
 
   function renderLanguage(){
     featureHeader('زبان و جهت نمایش');
