@@ -1,4 +1,4 @@
-const CACHE_NAME = 'limo-chat-v2.10-release-shell';
+const CACHE_NAME = 'limo-chat-v2.11-account-switch-oauth';
 const APP_SHELL = [
   './',
   './index.html',

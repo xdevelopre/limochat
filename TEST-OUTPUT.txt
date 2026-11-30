@@ -1,4 +1,4 @@
-Limo Chat 2.10 static checks: 68 passed, 0 failed
+Limo Chat 2.11 static checks: 75 passed, 0 failed
 PASS index.html: unique IDs
 PASS index.html: local references exist
 PASS index.html: inline module 1 syntax
@@ -9,7 +9,7 @@ PASS limo-v2.js syntax
 PASS limo-session-manager.ts syntax
 PASS limo-push.ts syntax
 PASS manifest parses
-PASS version label is 2.10
+PASS version label is 2.11
 PASS module loader resolves the module next to index.html
 PASS module loader preflights HTTP status, MIME and HTML fallbacks
 PASS module loader gives a useful file protocol warning
@@ -67,4 +67,10 @@ PASS custom profile view and profile click action exist
 PASS Premium expiration is displayed
 PASS registration profile trigger handles duplicate usernames
 PASS archive and Push schema required by app are installed
-
+PASS multi-account slots persist independent Supabase refresh sessions
+PASS each saved account has its own device-session ID
+PASS adding another account saves current session then opens sign-in
+PASS normal logout preserves other account sessions
+PASS Google OAuth never sends local file localhost as redirect
+PASS Google login uses account selection and useful provider errors
+PASS account switcher UI lists stored accounts

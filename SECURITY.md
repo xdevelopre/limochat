@@ -11,3 +11,8 @@
 - Web Push تنها پس از Deploy کردن Edge Function، تنظیم VAPID Secrets، مجوز دستگاه و subscription قابل استفاده است. کد موجود در ZIP به‌تنهایی به معنی فعال شدن Push روی پروژه زنده نیست.
 - آزمون‌های ایستا جایگزین تست نفوذ، بازبینی مستقل RLS یا ممیزی امنیتی حرفه‌ای نیستند.
 - پیش از اجرای SQL روی دیتابیس موجود نسخه پشتیبان بگیرید.
+
+
+## Multi-account local session storage (2.11)
+
+The account switcher stores each account's Supabase access/refresh session in browser local storage so that `auth.setSession` can switch without asking for the password again. It does not store passwords or service-role credentials. Anyone with access to an unlocked shared device/browser profile may be able to use its saved accounts. Use device screen lock, do not use this feature on public/shared devices, and clear site data when transferring the device. Normal logout is local-only to preserve other account slots; use Supabase account security/session controls to revoke sessions when a device is lost.

@@ -21,8 +21,8 @@ fileCheck('limo-session-manager.ts','limo-session-manager.ts syntax');
 fileCheck('limo-push.ts','limo-push.ts syntax');
 try{JSON.parse(read('manifest.json'));check('manifest parses',true);}catch(e){check('manifest parses',false,e.message);}
 const app=read('index.html'),mod=read('limo-v2.js'),sql204=read('limochat-v2.04-migration.sql'),sql205=read('limochat-v2.05-migration.sql'),sql207=read('limochat-v2.07-migration.sql'),sql209=read('limochat-v2.09-migration.sql'),sql210=read('limochat-v2.10-migration.sql'),sessionEdge=read('limo-session-manager.ts'),pushEdge=read('limo-push.ts'),sw=read('sw.js');
-check('version label is 2.10',app.includes('<title>Limo Chat 2.10</title>')&&app.includes('Limo Chat v2.10'));
-check('module loader resolves the module next to index.html',app.includes("new URL('./limo-v2.js?build=210-release1', import.meta.url)"));
+check('version label is 2.11',app.includes('<title>Limo Chat 2.11</title>')&&app.includes('Limo Chat v2.11'));
+check('module loader resolves the module next to index.html',app.includes("new URL('./limo-v2.js?build=211-account-switch-oauth1', import.meta.url)"));
 check('module loader preflights HTTP status, MIME and HTML fallbacks',app.includes('await fetch(moduleUrl')&&app.includes('probe.ok')&&app.includes("probe.headers.get('content-type')")&&app.includes("sample.startsWith('<html')"));
 check('module loader gives a useful file protocol warning',app.includes("location.protocol === 'file:'")&&app.includes('HTTPS'));
 check('module file exists beside index.html',fs.existsSync(path.join(root,'limo-v2.js')));
@@ -55,7 +55,7 @@ check('Push Edge restricts message table and validates author',pushEdge.includes
 check('Push Edge keeps secrets on server',pushEdge.includes('SUPABASE_SERVICE_ROLE_KEY')&&pushEdge.includes('VAPID_PRIVATE_KEY')&&!app.includes('VAPID_PRIVATE_KEY'));
 check('Push Edge honors per-user preview preference and stale endpoint cleanup',pushEdge.includes('notificationPreview')&&pushEdge.includes('statusCode === 410'));
 check('Push database table has owner RLS policies',sql205.includes('create table if not exists public.push_subscriptions')&&sql205.includes('limo_push_subscriptions_insert_self'));
-check('service worker handles Push and notification clicks with refreshed cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.10-release-shell'));
+check('service worker handles Push and notification clicks with refreshed cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.11-account-switch-oauth'));
 check('English UI strings are reversible back to Persian',mod.includes('localeOriginalText')&&mod.includes('localeOriginalAttrs')&&mod.includes('Object.assign(basicTranslations'));
 check('deep links validate membership before opening private chats',mod.includes("params.get('chat')")&&mod.includes("eq('user_id',user().uid)"));
 check('logo uses vector asset',app.includes('src="./logo.svg"')&&fs.existsSync(path.join(root,'logo.svg')));
@@ -83,5 +83,12 @@ check('custom profile view and profile click action exist',mod.includes('async f
 check('Premium expiration is displayed',mod.includes('premium_expires_at')&&mod.includes('روز باقی‌مانده'));
 check('registration profile trigger handles duplicate usernames',sql209.includes('where p.username=candidate and p.id<>new.id')&&sql209.includes('ensure_limo_profile'));
 check('archive and Push schema required by app are installed',sql210.includes('add column if not exists archived')&&sql210.includes('create table if not exists public.chat_read_states')&&sql210.includes('create table if not exists public.push_subscriptions'));
-const report=`Limo Chat 2.10 static checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
+check('multi-account slots persist independent Supabase refresh sessions',app.includes('LIMO_ACCOUNT_SLOTS_KEY')&&app.includes('rememberCurrentAccount')&&app.includes('switchToSavedAccount')&&app.includes('supabase.auth.setSession')&&app.includes('slice(0,5)'));
+check('each saved account has its own device-session ID',app.includes("const storageKey='limo_device_session_id_'+owner"));
+check('adding another account saves current session then opens sign-in',app.includes('window.addOrSwitchAccount')&&app.includes("signOut({scope:'local'})")&&app.includes('حساب فعلی ذخیره شد'));
+check('normal logout preserves other account sessions',app.includes('window.logout = async')&&app.includes("signOut({scope:'local'})"));
+check('Google OAuth never sends local file localhost as redirect',app.includes('LIMO_DEFAULT_OAUTH_REDIRECT')&&app.includes('getLimoOAuthRedirect')&&app.includes('https://xdevelopre.github.io/limochat/')&&!app.includes('redirectTo: location.origin + location.pathname'));
+check('Google login uses account selection and useful provider errors',app.includes("prompt:'select_account'")&&app.includes('Google Provider و Client ID/Secret'));
+check('account switcher UI lists stored accounts',app.includes('saved-account-list')&&app.includes('حساب‌های این دستگاه')&&app.includes('با یک لمس'));
+const report=`Limo Chat 2.11 static checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);

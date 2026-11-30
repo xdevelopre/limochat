@@ -87,7 +87,7 @@ select user_id, created_at, updated_at from public.push_subscriptions;
 
 ---
 
-## Limo Chat 2.10 — موارد تکمیلی
+## Limo Chat 2.11 — موارد تکمیلی
 
 در پروژهٔ زندهٔ متصل، مهاجرت‌های 2.05 تا 2.10 قبلاً اجرا شده‌اند. اگر این نسخه را روی پروژهٔ دیگری نصب می‌کنید، پس از مهاجرت‌های قبلی، `limochat-v2.05-migration.sql`، `limochat-v2.05-security-hardening.sql`، `limochat-v2.06-migration.sql`، `limochat-v2.07-migration.sql`، `limochat-v2.08-migration.sql`، `limochat-v2.09-migration.sql` و `limochat-v2.10-migration.sql` را به‌ترتیب اجرا کنید. روی پروژهٔ اصلی متصل، آن‌ها را دوباره اجرا نکنید.
 
@@ -97,7 +97,7 @@ select user_id, created_at, updated_at from public.push_subscriptions;
 
 `https://zvgpqakgaudtrxjgsrfk.supabase.co/auth/v1/callback`
 
-سپس در Authentication → URL Configuration، آدرس GitHub Pages و دامنهٔ Cloudflare Pages را به فهرست Redirect URLs اضافه کنید. کلید محرمانه Google و Service Role Key نباید در فایل‌های عمومی سایت قرار بگیرند.
+سپس در Authentication → URL Configuration، این آدرس دقیق را به فهرست Redirect URLs اضافه کنید: `https://xdevelopre.github.io/limochat/`. اگر روی دامنهٔ Cloudflare اجرا می‌کنید، آدرس HTTPS همان دامنه را نیز جداگانه اضافه کنید. نسخهٔ 2.11 در اجرای فایل محلی/localhost مقصد را به GitHub Pages برمی‌گرداند؛ در دامنهٔ HTTPS منتشرشده از همان origin استفاده می‌کند. کلید محرمانه Google و Service Role Key نباید در فایل‌های عمومی سایت قرار بگیرند.
 
 ### Storage و ویس
 
@@ -110,3 +110,7 @@ select user_id, created_at, updated_at from public.push_subscriptions;
 ### بایگانی، نشانگر خواندن و Push
 
 مهاجرت 2.10 ستون `chat_states.archived` و جدول‌های `chat_read_states` و `push_subscriptions` را با RLS مبتنی بر `auth.uid()` می‌سازد. تابع/Edge Function ارسال Push هنوز باید در پروژه deploy و Secrets مربوط به VAPID برای آن تنظیم شوند.
+
+### چند حساب روی یک گوشی (نسخه 2.11)
+
+در تنظیمات → حساب کاربری، «افزودن حساب دیگر» را بزنید. نشست حساب فعلی روی همان مرورگر ذخیره می‌شود؛ سپس با آیدی/رمز یا Google وارد حساب دوم شوید. از آن پس هر دو حساب در فهرست ظاهر می‌شوند و با یک لمس قابل تعویض‌اند. حداکثر ۵ حساب پشتیبانی می‌شود. رمز عبور ذخیره نمی‌شود؛ توکن نشست/Refresh Token در فضای ذخیره‌سازی محلی همان مرورگر نگهداری می‌شود، بنابراین روی گوشی مشترک از قفل صفحه استفاده کنید و در صورت واگذاری دستگاه، از همه حساب‌ها خارج شوید و داده‌های سایت را پاک کنید. پاک‌کردن داده‌های مرورگر یا نصب مجدد ممکن است حساب‌های ذخیره‌شده را حذف کند.

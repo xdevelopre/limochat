@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#a7ef45">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<title>Limo Chat 2.10</title>
+<title>Limo Chat 2.11</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -379,6 +379,8 @@ button:focus-visible,.setting-row:focus-visible{outline:2px solid var(--primary)
 .message-action-menu .action-row:last-child{border-bottom:0}
 @media(max-width:380px){.overlay .sheet.message-action-menu{width:min(86vw,390px)}}
 
+
+.account-switch-list{display:grid;gap:9px;margin-top:12px}.account-switch-item{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--border);border-radius:14px;background:var(--panel-solid)}.account-switch-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--text);font-weight:800}.account-switch-meta{min-width:0;flex:1}.account-switch-meta b,.account-switch-meta small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.account-switch-meta small{color:var(--muted);direction:ltr;text-align:right;margin-top:3px}.account-switch-item .btn{width:auto;min-width:76px;padding:8px 11px}.account-switch-current{font-size:11px;color:var(--accent);font-weight:800;margin-top:3px}
 </style>
 </head>
 <body>
@@ -437,7 +439,7 @@ button:focus-visible,.setting-row:focus-visible{outline:2px solid var(--primary)
       <div class="setting-row" style="--row-tone:#607d8b" onclick="openSubMenu('diagnostics')"><i class="fa-solid fa-stethoscope"></i><span><b>عیب‌یابی و وضعیت سرویس</b><small>اتصال و بررسی قابلیت‌ها</small></span><i class="fa-solid fa-chevron-left"></i></div>
       <div class="setting-row" style="--row-tone:#199c78" onclick="openSubMenu('about')"><i class="fa-solid fa-circle-info"></i><span><b>درباره لیمو چت</b><small>نسخه، اطلاعات و لینک رسمی</small></span><i class="fa-solid fa-chevron-left"></i></div>
     </div>
-    <button class="setting-row settings-logout" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i><span><b>خروج از حساب</b><small>پایان نشست فعلی</small></span></button><p class="tiny-note">Limo Chat v2.10</p>
+    <button class="setting-row settings-logout" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i><span><b>خروج از حساب</b><small>پایان نشست فعلی</small></span></button><p class="tiny-note">Limo Chat v2.11</p>
   </div></section>
   <section id="screen-profile" class="screen"><header class="topbar"><button class="icon-btn" onclick="switchTab('settings')" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title" style="color:var(--text);font-size:19px">پروفایل من</div><button class="icon-btn" onclick="openSubMenu('account')" aria-label="ویرایش پروفایل"><i class="fa-solid fa-pen"></i></button></header><div class="profile-page-scroll"><div class="profile-hero-card"><button type="button" class="profile-avatar-button" onclick="openProfileAvatarPicker()" aria-label="تغییر تصویر پروفایل"><div class="avatar profile-page-avatar" id="profile-page-avatar">ل</div><span class="profile-camera-badge"><i class="fa-solid fa-camera"></i></span></button><h1 class="profile-hero-name" id="profile-page-name">کاربر لیمو</h1><p class="profile-hero-username" id="profile-page-username">@user</p><p class="profile-hero-bio" id="profile-page-bio">برای معرفی خود، بیوگرافی اضافه کنید.</p><span class="profile-status-pill" id="profile-page-status"><i class="fa-solid fa-user-check"></i> حساب رایگان</span><div class="profile-action-grid"><button class="btn" onclick="openSubMenu('account')"><i class="fa-solid fa-user-pen"></i> ویرایش پروفایل</button><button class="btn outline" onclick="shareMyProfile()"><i class="fa-solid fa-share-nodes"></i> اشتراک‌گذاری</button></div></div><div class="profile-info-card"><div class="profile-info-row"><span>نام نمایشی</span><b id="profile-info-name">—</b></div><div class="profile-info-row"><span>آیدی کاربری</span><b id="profile-info-username" dir="ltr">—</b></div><div class="profile-info-row"><span>شناسه Limo</span><b id="profile-info-id" dir="ltr">—</b></div><div class="profile-info-row"><span>وضعیت اشتراک</span><b id="profile-info-premium">رایگان</b></div></div><div id="profile-avatar-access" class="profile-avatar-premium-note"></div><button class="btn outline full" onclick="openSubMenu('premium')"><i class="fa-solid fa-crown"></i> امکانات اشتراک ویژه</button></div></section>
   <section id="screen-chat-room" class="screen"><header class="chat-header"><button class="icon-btn" onclick="closeChatRoom()"><i class="fa-solid fa-arrow-right"></i></button><button type="button" class="avatar room-profile-avatar" id="room-avatar" onclick="openCurrentChatProfile()" aria-label="نمایش پروفایل کاربر گفتگو">ل</button><div class="chat-head-info"><div class="chat-head-name" id="room-name">گفتگو</div><div class="chat-head-status" id="room-status">پیام‌رسانی</div></div><div class="chat-header-actions"><button class="icon-btn" id="call-button" onclick="startVoiceCall()" title="تماس صوتی"><i class="fa-solid fa-phone"></i></button><button class="icon-btn" onclick="openChatActions()" title="گزینه‌ها"><i class="fa-solid fa-ellipsis-vertical"></i></button></div></header><button type="button" id="load-older-messages" class="load-older-messages" hidden onclick="loadOlderMessages()">نمایش پیام‌های قدیمی‌تر</button><div class="messages" id="messages"></div><div class="reply-preview" id="reply-preview"><span id="reply-preview-text"></span><button class="icon-btn" style="width:25px;height:25px" onclick="clearReply()"><i class="fa-solid fa-xmark"></i></button></div><div class="expiry-popover" id="expiry-popover" hidden><div class="expiry-popover-head"><div><b>زمان ماندگاری پیام</b><br><small>با انتخاب یک گزینه، پیام پس از این مدت حذف می‌شود</small></div><button class="icon-btn" type="button" onclick="closeExpiryMenu()" aria-label="بستن"><i class="fa-solid fa-xmark"></i></button></div><div class="expiry-options" id="expiry-options"></div></div><div class="input-area"><button class="attach-btn" onclick="document.getElementById('image-file').click()" title="ارسال عکس (Premium)"><i class="fa-regular fa-image"></i></button><button class="attach-btn" onclick="document.getElementById('video-file').click()" title="ارسال فیلم (Premium)"><i class="fa-solid fa-video"></i></button><button class="attach-btn" id="voice-record-button" onclick="startLimoVoiceNote()" title="ضبط و ارسال پیام صوتی"><i class="fa-solid fa-microphone"></i></button><select id="limo-expiry-select" class="limo-expiry-select" title="عمر پیام" aria-label="عمر پیام" hidden><option value="0">ماندگار</option><option value="5">۵ ثانیه</option><option value="10">۱۰ ثانیه</option><option value="30">۳۰ ثانیه</option><option value="60">۱ دقیقه</option><option value="300">۵ دقیقه</option><option value="3600">۱ ساعت</option><option value="86400">۱ روز</option><option value="604800">۷ روز</option><option value="2592000">۳۰ روز</option></select><input id="image-file" type="file" accept="image/*" hidden onchange="chooseImage(event)"><input id="video-file" type="file" accept="video/mp4,video/webm,video/quicktime" hidden onchange="chooseVideo(event)"><input class="message-input" id="message-input" placeholder="پیام بنویسید..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"><button class="send-btn" id="message-send-button" onclick="handleSendButtonClick(event)" onpointerdown="beginExpiryHold(event)" onpointerup="endExpiryHold(event)" onpointercancel="cancelExpiryHold()" onpointerleave="cancelExpiryHold()" oncontextmenu="return false" aria-label="ارسال؛ نگه دارید تا زمان ماندگاری را انتخاب کنید"><i class="fa-solid fa-paper-plane"></i><span class="expiry-dot"></span></button></div></section>
@@ -602,7 +604,7 @@ window.ensureLimoV2 = async () => {
     window.LimoV2Ready = (async () => {
       if (location.protocol === 'file:') throw new Error('اجرای مستقیم index.html با file:// پشتیبانی نمی‌شود؛ پروژه را روی HTTPS مانند GitHub Pages یا Cloudflare Pages منتشر کنید.');
       // Resolve beside this inline module, not against a possibly changed document base URL.
-      const moduleUrl = new URL('./limo-v2.js?build=210-release1', import.meta.url).href;
+      const moduleUrl = new URL('./limo-v2.js?build=211-account-switch-oauth1', import.meta.url).href;
       const probe = await fetch(moduleUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
       if (!probe.ok) throw new Error(`فایل ماژول از سرور دریافت نشد (HTTP ${probe.status}). مسیر مورد انتظار: ${moduleUrl}`);
       const mime = (probe.headers.get('content-type') || '').toLowerCase();
@@ -1077,13 +1079,17 @@ async function applySession(session) {
 
 // Per-browser app session registry. Supabase Auth tokens are not exposed to this UI.
 let limoDeviceSessionId = null;
+let limoDeviceSessionOwner = null;
 let limoDeviceChannel = null;
 const sessionDeviceId = () => {
-  if (limoDeviceSessionId) return limoDeviceSessionId;
-  try { limoDeviceSessionId = sessionStorage.getItem('limo_device_session_id'); } catch {}
+  const owner=currentUserData?.uid||'anonymous';
+  const storageKey='limo_device_session_id_'+owner;
+  if (limoDeviceSessionId && limoDeviceSessionOwner===owner) return limoDeviceSessionId;
+  limoDeviceSessionOwner=owner;
+  try { limoDeviceSessionId = sessionStorage.getItem(storageKey); } catch {}
   if (!limoDeviceSessionId) {
     limoDeviceSessionId = crypto.randomUUID();
-    try { sessionStorage.setItem('limo_device_session_id', limoDeviceSessionId); } catch {}
+    try { sessionStorage.setItem(storageKey, limoDeviceSessionId); } catch {}
   }
   return limoDeviceSessionId;
 };
@@ -1147,8 +1153,8 @@ window.loadDeviceSessions = async () => {
 async function initializeSession(session) {
   const user = session?.user || null;
   if (!user) {
-    try { sessionStorage.removeItem('limo_device_session_id'); } catch {}
-    limoDeviceSessionId = null;
+    try { if(limoDeviceSessionOwner) sessionStorage.removeItem('limo_device_session_id_'+limoDeviceSessionOwner); } catch {}
+    limoDeviceSessionId = null; limoDeviceSessionOwner=null;
     if (limoDeviceChannel) { supabase.removeChannel(limoDeviceChannel); limoDeviceChannel=null; }
     currentSessionUid = null; currentUserData = null; currentAuthUser = null;
     if (chatChannel) removeChannel(chatChannel); chatChannel = null;
@@ -1235,31 +1241,109 @@ async function initializeSession(session) {
   }
 }
 
+const LIMO_ACCOUNT_SLOTS_KEY = 'limo.saved.accounts.v1';
+const LIMO_DEFAULT_OAUTH_REDIRECT = 'https://xdevelopre.github.io/limochat/';
+function getSavedAccountSlots(){
+  try { const rows=JSON.parse(localStorage.getItem(LIMO_ACCOUNT_SLOTS_KEY)||'[]'); return Array.isArray(rows)?rows.filter(x=>x&&typeof x.uid==='string'&&typeof x.refresh_token==='string'):[]; }
+  catch { return []; }
+}
+function writeSavedAccountSlots(rows){
+  try { localStorage.setItem(LIMO_ACCOUNT_SLOTS_KEY,JSON.stringify(rows.slice(0,5))); return true; }
+  catch(error){ console.warn('Account switch storage unavailable:',error); showToast('ذخیره حساب روی این دستگاه ممکن نشد. فضای مرورگر را بررسی کنید.'); return false; }
+}
+async function rememberCurrentAccount(session){
+  if(!session?.user?.id||!session.refresh_token) return;
+  const uid=session.user.id;
+  const profile=currentUserData?.uid===uid?currentUserData:null;
+  const meta=session.user.user_metadata||{};
+  const rows=getSavedAccountSlots();
+  const slot={uid,email:session.user.email||'',username:profile?.username||meta.username||'',display_name:profile?.displayName||meta.display_name||meta.full_name||session.user.email||'حساب لیمو',access_token:session.access_token,refresh_token:session.refresh_token,expires_at:session.expires_at||0,token_type:session.token_type||'bearer',saved_at:new Date().toISOString()};
+  const index=rows.findIndex(x=>x.uid===uid);
+  if(index>=0) rows[index]={...rows[index],...slot}; else rows.unshift(slot);
+  writeSavedAccountSlots(rows);
+}
+window.renderSavedAccounts = async () => {
+  const root=$('saved-account-list'); if(!root)return;
+  root.replaceChildren();
+  const {data:{session}}=await supabase.auth.getSession();
+  if(session) await rememberCurrentAccount(session);
+  const rows=getSavedAccountSlots();
+  if(!rows.length){root.textContent='هنوز حساب ذخیره‌شده‌ای روی این دستگاه وجود ندارد.';return;}
+  rows.forEach(row=>{
+    const active=row.uid===currentUserData?.uid;
+    const item=document.createElement('div');item.className='account-switch-item';
+    const avatar=document.createElement('div');avatar.className='account-switch-avatar';avatar.textContent=(row.display_name||row.username||row.email||'L').trim().slice(0,1).toUpperCase();
+    const meta=document.createElement('div');meta.className='account-switch-meta';
+    const name=document.createElement('b');name.textContent=row.display_name||row.username||'حساب لیمو';
+    const detail=document.createElement('small');detail.textContent=row.username?'@'+row.username:(row.email||row.uid.slice(0,8));
+    meta.append(name,detail);
+    if(active){const current=document.createElement('div');current.className='account-switch-current';current.textContent='حساب فعال';meta.append(current);}
+    const action=document.createElement('button');action.type='button';action.className='btn '+(active?'outline':'');action.textContent=active?'فعال':'سوییچ';action.disabled=active;action.onclick=()=>window.switchToSavedAccount(row.uid);
+    item.append(avatar,meta,action);root.append(item);
+  });
+};
+window.switchToSavedAccount = async uid => {
+  const target=getSavedAccountSlots().find(x=>x.uid===uid);
+  if(!target)return showToast('اطلاعات این حساب روی دستگاه پیدا نشد.');
+  if(uid===currentUserData?.uid)return showToast('این حساب هم‌اکنون فعال است.');
+  try{
+    const {data:{session:current}}=await supabase.auth.getSession();
+    if(current) await rememberCurrentAccount(current);
+    showToast('در حال جابه‌جایی حساب…');
+    const {data,error}=await supabase.auth.setSession({access_token:target.access_token||'',refresh_token:target.refresh_token});
+    if(error)throw error;
+    if(!data?.session)throw new Error('نشست حساب مقصد بازیابی نشد.');
+    const ready=await applySession(data.session);
+    if(!ready)throw new Error('پروفایل حساب مقصد بارگذاری نشد؛ دوباره وارد آن حساب شوید.');
+    await rememberCurrentAccount(data.session);
+    showToast('حساب با موفقیت جابه‌جا شد.');
+    if($('submenu').classList.contains('open')){window.renderSubMenu('account');}
+  }catch(error){console.error('Account switch failed:',error);showToast('تعویض حساب ناموفق بود: '+(error.message||'نشست منقضی شده است.'));}
+};
+window.addOrSwitchAccount = async () => {
+  try{
+    const {data:{session}}=await supabase.auth.getSession();
+    if(session) await rememberCurrentAccount(session);
+    const {error}=await supabase.auth.signOut({scope:'local'});
+    if(error)throw error;
+    currentUserData=null;currentAuthUser=null;currentSessionUid=null;
+    openAuth();
+    showToast('حساب فعلی ذخیره شد؛ وارد حساب دوم شوید. بعد از ورود، هر دو حساب با یک لمس قابل انتخاب‌اند.');
+  }catch(error){console.error('Add account failed:',error);showToast('آماده‌سازی حساب دوم ناموفق بود: '+error.message);}
+};
+function getLimoOAuthRedirect(){
+  const host=String(location.hostname||'').toLowerCase();
+  if(host==='xdevelopre.github.io') return LIMO_DEFAULT_OAUTH_REDIRECT;
+  if(host.endsWith('.pages.dev')||host.endsWith('.workers.dev')) return location.origin+location.pathname;
+  if(host==='localhost'||host==='127.0.0.1') return LIMO_DEFAULT_OAUTH_REDIRECT;
+  if(location.protocol==='https:'&&host) return location.origin+location.pathname;
+  return LIMO_DEFAULT_OAUTH_REDIRECT;
+}
 supabase.auth.onAuthStateChange((event, session) => {
-  // فراخوانی API خارج از callback انجام می‌شود تا قفل داخلی Auth مسدود نشود.
+  // Persist each signed-in identity in a separate local account slot. Passwords are never stored.
+  if(session && ['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)) void rememberCurrentAccount(session);
   if (event === 'INITIAL_SESSION' && bootstrapPending) finishBootstrap(session);
-  else if (['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED', 'TOKEN_REFRESHED'].includes(event)) setTimeout(() => { void applySession(session).catch(error => console.error('Auth state update:', error)); }, 0);
+  else if (['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED', 'TOKEN_REFRESHED'].includes(event)) setTimeout(async () => {
+    try { const ready=await applySession(session); if(ready&&session) await rememberCurrentAccount(session); }
+    catch(error){console.error('Auth state update:',error);}
+  }, 0);
 });
 
 window.signInWithGoogle = async () => {
+  const button=$('google-auth-button'); if(button){button.disabled=true;button.dataset.oldText=button.textContent;button.textContent='در حال انتقال به Google…';}
   try {
-    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+    const redirectTo=getLimoOAuthRedirect();
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo, queryParams:{access_type:'offline',prompt:'select_account'} } });
     if (error) throw error;
   } catch (error) {
     console.error('Google OAuth:', error);
-    showToast('ورود Google انجام نشد: ' + (error.message || 'تنظیمات ارائه‌دهنده را بررسی کنید.'));
+    const msg=String(error.message||'');
+    showToast(/provider.*not.*enabled|unsupported provider/i.test(msg)?'ورود Google در Supabase فعال نشده است؛ Google Provider و Client ID/Secret را تنظیم کنید.':'ورود Google انجام نشد: '+(msg||'تنظیمات OAuth و نشانی بازگشت را بررسی کنید.'));
+    if(button){button.disabled=false;button.innerHTML='<i class="fa-brands fa-google"></i> ادامه با Google';}
   }
 };
 window.linkGoogleIdentity = async () => {
-  try {
-    const { error } = await supabase.auth.linkIdentity({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
-    if (error) throw error;
-  } catch (error) { console.error('Google identity link:', error); showToast('اتصال Google ناموفق بود: ' + (error.message || 'تنظیمات OAuth را بررسی کنید.')); }
-};
-window.addOrSwitchAccount = async () => {
-  if (!confirm('برای ورود به حساب دیگر، از حساب فعلی خارج می‌شوید. ادامه می‌دهید؟')) return;
-  try { await supabase.auth.signOut(); currentUserData = null; currentAuthUser = null; currentSessionUid = null; openAuth(); showToast('اکنون با حساب دیگر وارد شوید یا حساب تازه بسازید.'); }
-  catch (error) { showToast('خروج از حساب فعلی ناموفق بود: ' + error.message); }
+  showToast('اتصال Google به حساب موجود فعلاً غیرفعال است؛ ابتدا ورود مستقل Google را فعال کنید.');
 };
 
 window.handleAuth = async () => {
@@ -1305,7 +1389,7 @@ window.handleAuth = async () => {
 };
 window.logout = async () => {
   if (!confirm('از حساب کاربری خارج می‌شوید؟')) return;
-  const { error } = await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut({scope:'local'});
   if (error) showToast('خروج انجام نشد: ' + error.message);
 };
 
@@ -2207,7 +2291,7 @@ window.renderSubMenu = key => {
   const title = $('submenu-title'); const body = $('submenu-body'); body.replaceChildren(); let html = '';
   if (key === 'account') {
     title.textContent = 'حساب کاربری';
-    html = `<div class="setting-card"><h3>حساب‌های کاربری</h3><p>برای افزودن یا جابه‌جایی حساب، از حساب فعلی خارج شوید و با حساب دیگر وارد شوید. رمزها در برنامه ذخیره نمی‌شوند.</p><button class="btn outline full" onclick="addOrSwitchAccount()"><i class="fa-solid fa-user-plus"></i> افزودن / جابه‌جایی حساب</button><button class="btn outline full" style="margin-top:8px" onclick="linkGoogleIdentity()"><i class="fa-brands fa-google"></i> اتصال حساب Google به این حساب</button></div>${avatarPickerHtml()}<div class="setting-card"><h3>اطلاعات نمایه</h3><label>نام نمایشی</label><input class="plain-input" id="profile-name" value="${safe(currentUserData.displayName || '')}" maxlength="40"><label>بیوگرافی</label><input class="plain-input" id="profile-bio" value="${safe(currentUserData.bio || '')}" maxlength="120"><button class="btn full" onclick="saveProfile()">ذخیره نمایه</button></div><div class="setting-card"><h3>تغییر آیدی</h3><p>برای ورود با آیدی جدید، آدرس ورود داخلی حساب نیز به‌روزرسانی می‌شود. تأیید ایمیل باید در تنظیمات Auth خاموش باشد.</p><label>آیدی جدید</label><input class="plain-input" id="new-username" dir="ltr" value="${safe(currentUserData.username || '')}" maxlength="24"><button class="btn full" onclick="changeUsername()">تغییر آیدی</button></div><div class="setting-card"><h3>تغییر رمز عبور</h3><label>رمز فعلی (در صورت داشتن رمز)</label><input class="plain-input" id="old-password" type="password"><label>رمز جدید</label><input class="plain-input" id="new-password" type="password"><label>تکرار رمز جدید</label><input class="plain-input" id="confirm-password" type="password"><button class="btn full" onclick="changePassword()">ذخیره رمز عبور</button></div>`;
+    html = `<div class="setting-card"><h3>حساب‌های این دستگاه</h3><p>تا ۵ حساب را روی همین گوشی نگه دار و بدون واردکردن دوباره رمز، با یک لمس بین آن‌ها جابه‌جا شو. رمز عبور ذخیره نمی‌شود؛ نشست ورود روی همین دستگاه نگهداری می‌شود.</p><div id="saved-account-list" class="account-switch-list">در حال بارگذاری حساب‌ها…</div><button class="btn full" style="margin-top:12px" onclick="addOrSwitchAccount()"><i class="fa-solid fa-user-plus"></i> افزودن حساب دیگر</button></div>${avatarPickerHtml()}<div class="setting-card"><h3>اطلاعات نمایه</h3><label>نام نمایشی</label><input class="plain-input" id="profile-name" value="${safe(currentUserData.displayName || '')}" maxlength="40"><label>بیوگرافی</label><input class="plain-input" id="profile-bio" value="${safe(currentUserData.bio || '')}" maxlength="120"><button class="btn full" onclick="saveProfile()">ذخیره نمایه</button></div><div class="setting-card"><h3>تغییر آیدی</h3><p>برای ورود با آیدی جدید، آدرس ورود داخلی حساب نیز به‌روزرسانی می‌شود. تأیید ایمیل باید در تنظیمات Auth خاموش باشد.</p><label>آیدی جدید</label><input class="plain-input" id="new-username" dir="ltr" value="${safe(currentUserData.username || '')}" maxlength="24"><button class="btn full" onclick="changeUsername()">تغییر آیدی</button></div><div class="setting-card"><h3>تغییر رمز عبور</h3><label>رمز فعلی (در صورت داشتن رمز)</label><input class="plain-input" id="old-password" type="password"><label>رمز جدید</label><input class="plain-input" id="new-password" type="password"><label>تکرار رمز جدید</label><input class="plain-input" id="confirm-password" type="password"><button class="btn full" onclick="changePassword()">ذخیره رمز عبور</button></div>`;
   } else if (key === 'sessions') {
     title.textContent = 'نشست‌ها و دستگاه‌های متصل';
     html = `<div class="setting-card"><h3>دستگاه‌های متصل به حساب</h3><p>این فهرست دستگاه‌هایی را نشان می‌دهد که از داخل برنامه ثبت شده‌اند. IP فقط با نصب Edge Function سمت سرور ثبت می‌شود. پایان نشست در همه تب‌های باز برنامه همگام می‌شود؛ نشست‌های احراز هویت خارج از برنامه یا درخواست‌های مستقیم API با این قابلیت باطل نمی‌شوند.</p><button class="btn outline full" onclick="loadDeviceSessions()"><i class="fa-solid fa-rotate"></i> تازه‌سازی نشست‌ها</button><div id="device-sessions-list"></div></div>`;
@@ -2236,6 +2320,7 @@ window.renderSubMenu = key => {
     html = `<div class="setting-card"><h3>این بخش تعریف نشده است</h3><p>این گزینه در نسخه ۲.۰۱ هنوز صفحه عملیاتی ندارد. برای جلوگیری از نمایش یک صفحه خالی، این پیام راهنما نمایش داده می‌شود.</p><button class="btn outline full" onclick="closeSubMenu()">بازگشت به تنظیمات</button></div>`;
   }
   body.innerHTML = html;
+  if (key === 'account') window.renderSavedAccounts();
   if (key === 'blocked') window.renderBlockedList();
   if (key === 'sessions') window.loadDeviceSessions();
   if (key === 'notifications') window.loadLimoNotifications();
