@@ -1590,6 +1590,7 @@ window.openChatRoom = async (id, name, avatar, participants = [], type = null) =
   if (!currentUserData) return openAuth();
   currentChatId = id; currentChatType = type || (id === 'global' ? 'global' : id === 'bot' ? 'bot' : 'private'); window.__limoNotificationChatKey = id; void markChatRead(id);
   currentChatName = name || 'گفتگو'; currentChatAvatar = avatar || 'ل'; currentChatParticipants = participants;
+  window.applyChatWallpaper?.();
   if (currentChatType === 'private' && !currentChatParticipants.length) {
     const { data } = await supabase.from('chat_members').select('user_id').eq('chat_id', id);
     currentChatParticipants = (data || []).map(row => row.user_id);
@@ -2080,11 +2081,19 @@ window.reportMessage = async message => {
   const reason = prompt('دلیل گزارش این پیام را بنویسید:', 'محتوای نامناسب'); if (!reason) return;
   await submitReport({ type: 'message', targetUid: message.senderId, targetName: message.senderName, messageId: message.id, chatId: currentChatId, reason, content: message.text || '' });
 };
+
+function chatWallpaperKey(){return currentUserData?.uid&&currentChatId?'limo.wallpaper.v1.'+currentUserData.uid+'.'+String(currentChatType||'private')+'.'+String(currentChatId):null;}
+window.hasChatWallpaper=()=>{try{const k=chatWallpaperKey();return !!(k&&localStorage.getItem(k));}catch{return false;}};
+window.applyChatWallpaper=()=>{const root=$('messages');if(!root)return;let data='';try{const k=chatWallpaperKey();data=k?localStorage.getItem(k)||'':'';}catch{}if(data.startsWith('data:image/')){root.style.backgroundImage='linear-gradient(rgba(8,12,8,.22),rgba(8,12,8,.22)),url("'+data+'")';root.style.backgroundSize='cover';root.style.backgroundPosition='center';}else{root.style.removeProperty('background-image');root.style.removeProperty('background-size');root.style.removeProperty('background-position');}};
+window.pickChatWallpaper=()=>{if(!currentChatId||!currentUserData?.uid)return showToast('ابتدا یک گفتگو را باز کنید.');const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.onchange=()=>{const file=input.files?.[0];if(!file)return;if(file.size>8*1024*1024||!/^image\\/(jpeg|png|webp)$/.test(file.type))return showToast('تصویر باید JPG، PNG یا WebP و حداکثر ۸ مگابایت باشد.');const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);const scale=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);let q=.72,data=canvas.toDataURL('image/jpeg',q);while(data.length>480000&&q>.42){q-=.08;data=canvas.toDataURL('image/jpeg',q);}if(data.length>480000)return showToast('تصویر بزرگ است؛ تصویر کوچک‌تری انتخاب کنید.');try{const k=chatWallpaperKey();if(!k)throw Error('گفتگو تغییر کرده است.');localStorage.setItem(k,data);applyChatWallpaper();showToast('پس‌زمینه اختصاصی گفتگو ذخیره شد.');}catch{showToast('فضای ذخیره‌سازی مرورگر کافی نیست.');}};img.onerror=()=>{URL.revokeObjectURL(url);showToast('خواندن تصویر ناموفق بود.');};img.src=url;};input.click();};
+window.clearChatWallpaper=()=>{const k=chatWallpaperKey();if(!k)return;localStorage.removeItem(k);applyChatWallpaper();showToast('پس‌زمینه گفتگو حذف شد.');};
 window.openChatActions = () => {
   if (!currentChatId) return;
   const other = currentChatParticipants.find(uid => uid !== currentUserData.uid); const items = [];
   if (currentChatType === 'private' && other) { items.push(['fa-flag','گزارش کاربر',() => window.reportUser(other,currentChatName)]); items.push(['fa-ban','مسدود کردن کاربر',() => window.blockUser(other,currentChatName)]); }
   items.push(['fa-thumbtack','پین / برداشتن پین گفتگو',() => window.togglePin({ id: currentChatId, name: currentChatName, type: currentChatType })]);
+  items.push(['fa-image','انتخاب تصویر پس‌زمینه گفتگو',() => window.pickChatWallpaper()]);
+  if(window.hasChatWallpaper()) items.push(['fa-eraser','حذف تصویر پس‌زمینه',() => window.clearChatWallpaper()]);
   showActionSheet('گزینه‌های گفتگو', items);
 };
 window.openChatContext = info => {
