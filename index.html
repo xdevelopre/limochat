@@ -452,6 +452,33 @@ button:focus-visible,.setting-row:focus-visible{outline:2px solid var(--primary)
   <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadProfileAvatar(event)">
   <div class="toast" id="toast"></div>
 </div>
+<script>
+/* مستقل از Supabase و تمام ماژول‌های خارجی: اجازه نده اسپلش برای همیشه بماند. */
+(function () {
+  var guardTimer = window.setTimeout(function () {
+    var splash = document.getElementById('screen-splash');
+    var auth = document.getElementById('screen-auth');
+    if (!splash || !auth || !splash.classList.contains('active')) return;
+    splash.classList.remove('active');
+    auth.classList.add('active');
+    var card = auth.querySelector('.auth-card');
+    if (!card || document.getElementById('limo-boot-recovery')) return;
+    card.querySelectorAll('.field,#auth-submit,#google-auth-button,.auth-switch').forEach(function (el) { el.hidden = true; });
+    var notice = document.createElement('div');
+    notice.id = 'limo-boot-recovery';
+    notice.setAttribute('role', 'alert');
+    notice.style.cssText = 'padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--panel);text-align:center;line-height:2;font-size:13px';
+    notice.textContent = 'راه‌اندازی برنامه کامل نشد؛ احتمالاً دریافت فایل‌های برنامه یا اتصال اینترنت با مشکل روبه‌رو شده است. صفحه را دوباره بارگذاری کنید. اگر این پیام تکرار شد، حافظه موقت برنامه را پاک کنید.';
+    var retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'btn full';
+    retry.textContent = 'تلاش دوباره';
+    retry.addEventListener('click', function () { window.location.reload(); });
+    card.append(notice, retry);
+  }, 10000);
+  window.__limoClearBootGuard = function () { window.clearTimeout(guardTimer); };
+})();
+</script>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -2795,6 +2822,7 @@ window.LimoCore = {
   isBlocked: uid => blockedUsers.includes(uid)
 };
 window.ensureLimoV2().catch(error => { console.error('Limo v2 module load failed:', error); const box=document.getElementById('submenu-body'); if(box && document.getElementById('submenu')?.classList.contains('active')) box.textContent='ماژول قابلیت‌ها بارگذاری نشد: '+(error?.message||error)+' — اتصال اینترنت، نام دقیق limo-v2.js و انتشار فایل در ریشه GitHub Pages را بررسی کنید.'; window.showToast('اتصال ماژول قابلیت‌ها ناموفق بود؛ از بخش عیب‌یابی دوباره تلاش کنید.'); });
+window.__limoClearBootGuard?.();
 </script>
 </body>
 </html>
