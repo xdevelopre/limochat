@@ -1,4 +1,4 @@
-const CACHE_NAME = 'limo-chat-v2.12-splash-bootfix1';
+const CACHE_NAME = 'limo-chat-v2.12-splash-guard1';
 const APP_SHELL = [
   './',
   './index.html',
