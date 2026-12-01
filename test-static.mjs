@@ -22,7 +22,7 @@ fileCheck('limo-push.ts','limo-push.ts syntax');
 try{JSON.parse(read('manifest.json'));check('manifest parses',true);}catch(e){check('manifest parses',false,e.message);}
 const app=read('index.html'),mod=read('limo-v2.js'),sql204=read('limochat-v2.04-migration.sql'),sql205=read('limochat-v2.05-migration.sql'),sql207=read('limochat-v2.07-migration.sql'),sql209=read('limochat-v2.09-migration.sql'),sql210=read('limochat-v2.10-migration.sql'),sessionEdge=read('limo-session-manager.ts'),pushEdge=read('limo-push.ts'),sw=read('sw.js');
 check('version label is 2.12',app.includes('<title>Limo Chat 2.12</title>')&&app.includes('Limo Chat v2.12'));
-check('module loader resolves the v2.12 module next to index.html',app.includes("new URL('./limo-v2.js?build=212-shell-wallpaper-contacts', import.meta.url)"));
+check('module loader resolves the v2.12 module next to index.html',app.includes("new URL('./limo-v2.js?build=212-bootfix1', import.meta.url)"));
 check('module loader preflights HTTP status, MIME and HTML fallbacks',app.includes('await fetch(moduleUrl')&&app.includes('probe.ok')&&app.includes("probe.headers.get('content-type')")&&app.includes("sample.startsWith('<html')"));
 check('module loader gives a useful file protocol warning',app.includes("location.protocol === 'file:'")&&app.includes('HTTPS'));
 check('module file exists beside index.html',fs.existsSync(path.join(root,'limo-v2.js')));
