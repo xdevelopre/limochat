@@ -605,7 +605,7 @@ window.ensureLimoV2 = async () => {
     window.LimoV2Ready = (async () => {
       if (location.protocol === 'file:') throw new Error('اجرای مستقیم index.html با file:// پشتیبانی نمی‌شود؛ پروژه را روی HTTPS مانند GitHub Pages یا Cloudflare Pages منتشر کنید.');
       // Resolve beside this inline module, not against a possibly changed document base URL.
-      const moduleUrl = new URL('./limo-v2.js?build=212-shell-wallpaper-contacts', import.meta.url).href;
+      const moduleUrl = new URL('./limo-v2.js?build=212-bootfix1', import.meta.url).href;
       const probe = await fetch(moduleUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
       if (!probe.ok) throw new Error(`فایل ماژول از سرور دریافت نشد (HTTP ${probe.status}). مسیر مورد انتظار: ${moduleUrl}`);
       const mime = (probe.headers.get('content-type') || '').toLowerCase();
@@ -1046,12 +1046,40 @@ function finishBootstrap(session) {
   if (!bootstrapPending) return;
   bootstrapPending = false;
   clearTimeout(bootstrapTimer);
-  const remaining = Math.max(0, 650 - (Date.now() - splashStartedAt));
-  setTimeout(() => { void applySession(session).catch(error => { console.error('Initial session restore failed:', error); showToast('بازیابی نشست ناموفق بود؛ صفحه را دوباره بارگذاری کنید.'); openAuth(); }); }, remaining);
+  // Keep the splash brief, but never let a stalled profile request trap the user here.
+  const remaining = Math.max(0, 350 - (Date.now() - splashStartedAt));
+  setTimeout(() => {
+    let settled = false;
+    const failSafe = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      console.error('Initial session restore timed out; returning to authentication screen.');
+      showToast('بارگذاری حساب بیش از حد طول کشید؛ اتصال اینترنت را بررسی و دوباره تلاش کنید.');
+      openAuth();
+    }, 5500);
+    Promise.resolve().then(() => applySession(session)).then(ready => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(failSafe);
+      if (!ready) openAuth();
+    }).catch(error => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(failSafe);
+      console.error('Initial session restore failed:', error);
+      showToast('بازیابی نشست ناموفق بود؛ دوباره وارد شوید.');
+      openAuth();
+    });
+  }, remaining);
 }
 bootstrapTimer = setTimeout(() => {
-  if (bootstrapPending) { bootstrapPending = false; openAuth(); }
-}, 6500);
+  if (bootstrapPending) {
+    bootstrapPending = false;
+    console.warn('Supabase INITIAL_SESSION event did not arrive before bootstrap deadline.');
+    showToast('بازیابی نشست انجام نشد؛ دوباره وارد شوید.');
+    openAuth();
+  }
+}, 5500);
 
 let sessionInitUid = null;
 let sessionInitPromise = null;
