@@ -1,4 +1,4 @@
-const CACHE_NAME = 'limo-chat-v2.11-account-switch-oauth';
+const CACHE_NAME = 'limo-chat-v2.12-profile-shell-wallpaper';
 const APP_SHELL = [
   './',
   './index.html',
