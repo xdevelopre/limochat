@@ -1,4 +1,3 @@
-Limo Chat 2.15.3 — Login Initialization & Database ACL Hardening
-Fixes Android/legacy-browser compatibility in profile rendering and prevents non-critical UI/realtime initialization errors from invalidating an authenticated profile session. Adds stage-specific login diagnostics. Revokes unnecessary anon table grants from authenticated-only data tables without changing authenticated access.
-No auth credentials, profile data, messages, chats, or existing business data are deleted or rewritten.
-Includes v2.15.1 settings reference layout and five-item bottom navigation.
+Limo Chat 2.15.4 — Settings Profile DOM Repair
+Fixes a post-login null dereference caused by the reference-style settings rebuild detaching the original #settings-name and #settings-username nodes. The rebuild now preserves those live nodes in the settings hero. No database change required.
+Includes v2.15.3 login initialization hardening and database ACL repair.
