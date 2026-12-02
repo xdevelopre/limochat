@@ -119,7 +119,7 @@
       ['fa-globe','اتاق‌های عمومی','Public rooms','world','گفتگوهای موضوعی'],
       ['fa-stethoscope','عیب‌یابی','Diagnostics','diagnostics','آزمون اتصال و سرویس‌ها']
     ];
-    const html = tiles.map(x => '<button class="l14-tile" onclick="LimoV214.go(\\'' + x[3] + '\\')"><i class="fa-solid ' + x[0] + '"></i><b>' + x[1] + '</b><small>' + x[4] + '</small></button>').join('');
+    const html = tiles.map(x => '<button class="l14-tile" onclick="LimoV214.go(\'' + x[3] + '\')"><i class="fa-solid ' + x[0] + '"></i><b>' + x[1] + '</b><small>' + x[4] + '</small></button>').join('');
     setPage('Limo App Center', '<div class="l14-card"><h3>' + t('مرکز برنامه‌های لیمو','Limo app center') + '</h3><p class="l14-muted">' + t('برنامه‌های داخلی و کاربردی لیمو. خبرها و آگهی‌ها محتوای کاربران هستند؛ خرید آنلاین یا پخش زنده ویدئو در این نسخه فعال نیست.','Limo built-in apps. News and listings are user-generated; online checkout and live video streaming are not enabled in this release.') + '</p><div class="l14-grid">' + html + '</div></div>');
   }
 
