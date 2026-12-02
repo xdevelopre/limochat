@@ -3,7 +3,7 @@ name: Limo Chat static validation
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feature/v2.14-complete]
 
 jobs:
   static-tests:
