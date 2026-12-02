@@ -1126,7 +1126,9 @@ async function applySession(session) {
     sessionInitPromise = task;
   }
   try {
-    return await task;
+    const ready = await task;
+    if (ready) setTimeout(() => window.dispatchEvent(new Event('limo:online')), 0);
+    return ready;
   } finally {
     if (uid && sessionInitUid === uid) {
       sessionInitUid = null;
