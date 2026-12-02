@@ -35,7 +35,7 @@
     .limo-theme-preview[data-theme="neon"] .limo-theme-phone-top{background:#c6ff00}
     .limo-theme-preview[data-theme="neon"] .limo-theme-bubble{background:#262b17}
     .limo-theme-preview[data-theme="neon"] .limo-theme-bubble.out{background:#3a4d0b}
-    .limo-app-group{margin:0 0 18px}
+    .limo-apps-grouped{display:block!important}.limo-app-group{margin:0 0 18px}
     .limo-app-group-title{font-size:13px;font-weight:900;margin:15px 3px 9px;display:flex;align-items:center;gap:8px}
     .limo-app-group-title small{font-size:10px;color:var(--muted);font-weight:500}
     .limo-app-group .apps-catalog,.limo-app-group .l14-grid{display:grid;gap:9px}
@@ -87,7 +87,7 @@
       const grid=document.createElement('div');grid.className=root.id==='apps-catalog'?'apps-catalog':'l14-grid';
       items.forEach(item=>grid.append(item));section.append(grid);frag.append(section);
     });
-    root.replaceChildren(frag);root.dataset.limoGrouped='1';
+    root.replaceChildren(frag);root.classList.add('limo-apps-grouped');root.dataset.limoGrouped='1';
   }
   function applyAppFilters() {
     const query=($('apps-search')?.value||'').trim().toLocaleLowerCase();
@@ -217,7 +217,7 @@
     nav.innerHTML=`
       <button class="nav-item active" type="button" onclick="switchTab('main',this)"><i class="fa-solid fa-comments"></i><span>گفتگوها</span></button>
       <button class="nav-item limo-nav-contact" type="button" onclick="limoOpenContactsTab(this)"><i class="fa-solid fa-address-book"></i><span>مخاطبین</span></button>
-      <button class="nav-item" type="button" onclick="switchTab('apps',this)"><i class="fa-solid fa-grid-2"></i><span>برنامک‌ها</span></button>
+      <button class="nav-item" type="button" onclick="switchTab('apps',this)"><i class="fa-solid fa-table-cells-large"></i><span>برنامک‌ها</span></button>
       <button class="nav-item" type="button" onclick="switchTab('calls',this)"><i class="fa-solid fa-phone"></i><span>تماس‌ها</span></button>
       <button class="nav-item" type="button" onclick="switchTab('settings',this)"><i class="fa-solid fa-gear"></i><span>تنظیمات</span></button>`;
   }
