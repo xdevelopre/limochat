@@ -1,0 +1,12 @@
+# Changelog
+
+## 2.13 — 2026-12-02
+- Added local offline workspace for notes, drafts, contacts and JSON backup export.
+- Added account-scoped local text outbox; queued messages remain pending until confirmed by Supabase.
+- Expanded service-worker caching to the esm.sh dependency graph and added offline recovery.
+- Reorganized source, Supabase migrations/functions, docs and tests.
+- Reworked Apps into responsive icon tiles inspired by the supplied sketch.
+- Kept the existing Supabase project and user data; no database migration required.
+
+## 2.12
+- Profile editing, Limo Shell themes, per-chat wallpaper and splash recovery.
