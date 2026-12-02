@@ -1,8 +1,10 @@
-const CACHE_NAME = 'limo-chat-v2.12-splash-guard1';
+const CACHE_NAME = 'limo-chat-v2.13-offline-shell1';
 const APP_SHELL = [
   './',
   './index.html',
-  './limo-v2.js',
+  './assets/js/limo-v2.js',
+  './assets/js/offline.js',
+  './assets/css/offline.css',
   './manifest.json',
   './favicon.svg',
   './logo.svg',
@@ -49,7 +51,7 @@ self.addEventListener('fetch', event => {
   }
 
   // Always try the network first for app code so deployments update promptly.
-  if (request.mode === 'navigate' || /\/(index\.html|limo-v2\.js|manifest\.json)$/.test(url.pathname)) {
+  if (request.mode === 'navigate' || /\/(index\.html|limo-v2\.js|offline\.js|offline\.css|manifest\.json)$/.test(url.pathname)) {
     event.respondWith((async () => {
       try {
         const response = await fetch(request);
