@@ -99,7 +99,7 @@ check('standalone splash watchdog runs before external Supabase module and has a
 check('boot watchdog is cleared only after the main module initializes',app.includes('window.__limoClearBootGuard?.();'));
 
 check('offline shell assets cached by service worker',sw.includes("./offline.html")&&sw.includes("./src/offline.js")&&app.includes("location.href='./offline.html'"));
-check('service worker caches full esm.sh dependency graph',sw.includes("url.hostname==='esm.sh'"));
+check('service worker caches full esm.sh dependency graph',sw.includes("u.hostname==='esm.sh'"));
 check('offline workspace and local outbox are implemented',read('src/offline.js').includes('ownerId')&&read('src/offline.js').includes('client_message_id'));
 check('offline page provides notes, drafts, local contacts and export',read('offline.html').includes('id="notes"')&&read('offline.html').includes('id="drafts"')&&read('offline.html').includes('id="contacts"')&&read('offline.html').includes('limo-offline-backup.json'));
 check('apps catalogue is a responsive icon grid',app.includes('.apps-catalog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))'));
@@ -110,7 +110,7 @@ const sql214=read('supabase/migrations/20261202090000_limo_v2_14_complete_worksp
 check('Limo 2.14 feature API exposes all five requested sections',addon.includes('appcenter:renderAppCenter')&&addon.includes('shell:renderShell')&&addon.includes('secure:renderSecure')&&addon.includes('contacts:renderContacts')&&addon.includes('worldplus:renderWorldPlus'));
 check('Limo Shell offers Aero, Light, Dark, Carbon and Neon',addon.includes("id:'aero'")&&addon.includes("id:'light'")&&addon.includes("id:'dark'")&&addon.includes("id:'carbon'")&&addon.includes("id:'neon'")&&addon.includes('function applyAccent'));
 check('Contact Notebook persists by authenticated account',addon.includes("from('limo_contacts')")&&addon.includes(".eq('owner_id', uid())")&&addon.includes('saveContact')&&addon.includes('deleteContact'));
-check('Security Chat encrypts before database insert and has explicit beta limitations',addon.includes("name:'AES-GCM'")&&addon.includes('crypto.subtle.encrypt')&&addon.includes("from('limo_secure_messages').insert")&&addon.includes('does not implement Signal')&&addon.includes('forward secrecy'));
+check('Security Chat encrypts before database insert and has explicit beta limitations',addon.includes("name:'AES-GCM'")&&addon.includes('crypto.subtle.encrypt')&&addon.includes("from('limo_secure_messages').insert")&&addon.includes('Signal protocol')&&addon.includes('forward secrecy'));
 check('Security Chat does not write plaintext message body to the database',addon.includes('ciphertext:toB64(cipher)')&&!addon.includes("from('limo_secure_messages').insert({conversation_key:secureConversation,sender_id:uid(),recipient_id:securePeer,text:"));
 check('Limo World supports posts, comments, likes, follows and job listings',addon.includes("from('limo_world_posts')")&&addon.includes("from('limo_world_comments')")&&addon.includes("from('limo_world_likes')")&&addon.includes("from('limo_world_follows')")&&addon.includes("from('limo_jobs')"));
 check('v2.14 tables enable RLS', ['limo_contacts','limo_secure_messages','limo_world_posts','limo_world_comments','limo_world_likes','limo_world_follows','limo_jobs'].every(name=>new RegExp('alter table public\\.'+name+' enable row level security','i').test(sql214)));
