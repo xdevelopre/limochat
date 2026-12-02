@@ -98,29 +98,44 @@
   }
 
   /* ------------------------------ APP CENTER ----------------------------- */
-  function go(key) { if (typeof window.openSubMenu === 'function') window.openSubMenu(key); }
+  function go(key) {
+    if (key === 'voice') { window.closeSubMenu?.(); window.switchTab?.('calls'); return; }
+    if (key === 'inbox') { window.closeSubMenu?.(); window.switchTab?.('main'); return; }
+    if (key === 'offline') { window.location.href = './offline.html'; return; }
+    if (typeof window.openSubMenu === 'function') window.openSubMenu(key);
+  }
   function renderAppCenter() {
     if (!requireUser()) return;
     const tiles = [
-      ['fa-address-book','مخاطبان','Contact Notebook','contacts','دفترچه خصوصی همگام با حساب'],
-      ['fa-earth-americas','Limo World','شبکه اجتماعی و مشاغل','worldplus','پست، دنبال‌کردن و فرصت شغلی'],
-      ['fa-lock','Security Chat','رمزنگاری آزمایشی','secure','رمزنگاری روی دستگاه'],
-      ['fa-palette','Limo Shell','پوسته و رنگ اختصاصی','shell','شخصی‌سازی رابط'],
-      ['fa-dice','بازی‌ها','Limo Games','games','بازی تاس و حدس عدد'],
-      ['fa-music','موسیقی','Limo Music','music','پخش فایل صوتی روی دستگاه'],
-      ['fa-shop','بازارچه','Limo Market','market','آگهی محصول و ارتباط با فروشنده'],
-      ['fa-magnifying-glass','جستجو','Limo Search','search','رفتن به جستجوی داخلی پیام‌رسان'],
-      ['fa-newspaper','خبرهای جامعه','Limo News','news','به‌روزرسانی‌های منتشرشده در World'],
-      ['fa-calendar-days','پوستر رویداد','Live Poster Board','posters','ساخت و مرور پوستر رویدادها'],
-      ['fa-cubes','Limo Mini','مینی‌اپ‌ها و ابزارها','mini','ابزارهای سبک داخلی'],
-      ['fa-wand-magic-sparkles','Limo AI','دستیار داخلی','ai','خلاصه‌سازی و ابزارهای هوشمند'],
-      ['fa-users','Limo Space','فضاهای همکاری','space','وظایف و یادداشت‌های مشترک'],
-      ['fa-clock','پیام زمان‌دار','Scheduled messages','schedule','ارسال در زمان تعیین‌شده'],
-      ['fa-globe','اتاق‌های عمومی','Public rooms','world','گفتگوهای موضوعی'],
-      ['fa-stethoscope','عیب‌یابی','Diagnostics','diagnostics','آزمون اتصال و سرویس‌ها']
+      ['fa-language','Limo Live','ترجمه با تأیید شما','live','متن فقط با اقدام شما به مترجم بیرونی می‌رود.','ابزار محدود'],
+      ['fa-wand-magic-sparkles','Limo AI','دستیار داخلی','ai','راهنمای محلی؛ هنوز به مدل آنلاین متصل نیست.','محلی'],
+      ['fa-users','Limo Space','فضاهای همکاری','space','فضاها، یادداشت‌ها و وظایف مشترک.','داخلی'],
+      ['fa-user-secret','Limo Ghost','حریم خصوصی','privacy','کنترل نمایه عمومی، ناشناس‌بودن و رسید خواندن.','داخلی'],
+      ['fa-earth-americas','Limo World Professional','جامعه و فرصت‌های شغلی','worldplus','پست، دنبال‌کردن، نظر و فرصت شغلی.','داخلی'],
+      ['fa-id-card','Limo ID','هویت دیجیتال','limoid','شناسه و اطلاعات عمومی پروفایل.','داخلی'],
+      ['fa-phone','Limo Voice','تماس صوتی','voice','تماس صوتی دونفره؛ تماس تصویری و گروهی فعال نیست.','صوتی'],
+      ['fa-cubes','Limo Mini','مینی‌اپ‌ها و ابزارها','mini','ابزارهای سبک داخلی.','داخلی'],
+      ['fa-inbox','Limo Inbox','مدیریت پیام‌ها','inbox','فیلترها، بایگانی، خوانده‌نشده و سنجاق چت‌ها.','داخلی'],
+      ['fa-square-poll-vertical','Limo Decision','نظرسنجی و تصمیم‌گیری','decision','نمونه اولیه؛ داده فقط روی همین دستگاه ذخیره می‌شود.','آزمایشی محلی'],
+      ['fa-cloud-arrow-down','Limo Offline','ابزارهای آفلاین','offline','یادداشت، پیش‌نویس و صف محلی؛ همگام‌سازی نیازمند اینترنت است.','محلی'],
+      ['fa-clock','Limo Time','پیام‌های زمان‌دار','schedule','زمان‌بندی و انقضای پیام.','داخلی'],
+      ['fa-shield-halved','Limo Shield','امنیت حساب و دستگاه','sessions','مشاهده نشست‌ها و مدیریت دستگاه‌های متصل.','داخلی'],
+      ['fa-photo-film','Limo Studio','ساخت و انتشار محتوا','studio','ساخت پست در World و پوستر رویداد.','داخلی'],
+      ['fa-award','Limo Reputation','اعتبار اجتماعی','reputation','امتیاز عمومی هنوز فعال نیست؛ امتیاز ساختگی نمایش داده نمی‌شود.','در حال طراحی'],
+      ['fa-address-book','مخاطبان','Contact Notebook','contacts','دفترچه خصوصی همگام با حساب.','داخلی'],
+      ['fa-lock','Security Chat','رمزنگاری آزمایشی','secure','AES-GCM روی دستگاه؛ پروتکل Signal یا E2EE ممیزی‌شده نیست.','بتا'],
+      ['fa-palette','Limo Shell','پوسته و رنگ اختصاصی','shell','شخصی‌سازی ظاهر و رنگ.','داخلی'],
+      ['fa-dice','بازی‌ها','Limo Games','games','بازی تاس و حدس عدد.','داخلی'],
+      ['fa-music','موسیقی','Limo Music','music','پخش فایل صوتی انتخاب‌شده از دستگاه.','محلی'],
+      ['fa-shop','بازارچه','Limo Market','market','آگهی و ارتباط با فروشنده؛ پرداخت آنلاین ندارد.','داخلی'],
+      ['fa-magnifying-glass','جستجو','Limo Search','search','جستجو در محتوای مجاز حساب.','داخلی'],
+      ['fa-newspaper','خبرهای جامعه','Limo News','news','به‌روزرسانی‌های منتشرشده توسط کاربران World.','محتوای کاربر'],
+      ['fa-calendar-days','پوستر رویداد','Live Poster Board','posters','اطلاعیه رویداد؛ پخش زنده صوتی/تصویری نیست.','داخلی'],
+      ['fa-globe','اتاق‌های عمومی','Public rooms','world','گفتگوهای موضوعی.','داخلی'],
+      ['fa-stethoscope','عیب‌یابی','Diagnostics','diagnostics','آزمون اتصال و سرویس‌ها.','داخلی']
     ];
-    const html = tiles.map(x => '<button class="l14-tile" onclick="LimoV214.go(\'' + x[3] + '\')"><i class="fa-solid ' + x[0] + '"></i><b>' + x[1] + '</b><small>' + x[4] + '</small></button>').join('');
-    setPage('Limo App Center', '<div class="l14-card"><h3>' + t('مرکز برنامه‌های لیمو','Limo app center') + '</h3><p class="l14-muted">' + t('برنامه‌های داخلی و کاربردی لیمو. خبرها و آگهی‌ها محتوای کاربران هستند؛ خرید آنلاین یا پخش زنده ویدئو در این نسخه فعال نیست.','Limo built-in apps. News and listings are user-generated; online checkout and live video streaming are not enabled in this release.') + '</p><div class="l14-grid">' + html + '</div></div>');
+    const html = tiles.map(x => '<button class="l14-tile" onclick="LimoV214.go(\'' + x[3] + '\')"><i class="fa-solid ' + x[0] + '"></i><b>' + x[1] + '</b><small>' + x[4] + '</small><small style="color:var(--primary-dark);font-weight:800">' + x[5] + '</small></button>').join('');
+    setPage('Limo App Center', '<div class="l14-card"><h3>' + t('مرکز قابلیت‌های لیمو','Limo feature center') + '</h3><p class="l14-muted">' + t('قابلیت‌های آماده، آزمایشی و در حال طراحی را از یک فهرست مرتب باز کنید. وضعیت هر قابلیت شفاف مشخص شده است.','Open built-in, experimental and planned features from one organized directory. Each feature clearly shows its current status.') + '</p><div class="l14-grid">' + html + '</div><p class="l14-status">' + t('برای حفظ امنیت، قابلیت‌های نیازمند سرویس بیرونی یا زیرساخت سرور تا زمان آماده‌سازی کامل، فعال فرض نمی‌شوند.','Features that require external services or server infrastructure are not represented as fully enabled until they are ready.') + '</p></div>');
   }
 
   /* -------------------------------- GAMES ------------------------------- */
@@ -596,7 +611,94 @@
     loadJobs();
   }
 
-  const handlers = {appcenter:renderAppCenter,shell:renderShell,secure:renderSecure,contacts:renderContacts,worldplus:renderWorldPlus,games:renderGames,music:renderMusic,market:renderMarket,search:renderLimoSearch,news:renderNews,posters:renderPosters};
+  function renderLimoLive() {
+    if (!requireUser()) return;
+    setPage('Limo Live', '<div class="l14-card"><h3>' + t('ترجمه متن با تأیید شما','Translate text with your approval') + '</h3><textarea id="l14-live-text" class="l14-textarea" maxlength="5000" placeholder="' + t('متن را برای ترجمه وارد کنید…','Enter text to translate…') + '"></textarea><div class="l14-row"><select id="l14-live-target" class="l14-input"><option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="tr">Türkçe</option></select><button class="l14-btn" onclick="LimoV214.translateLive()">' + t('بازکردن مترجم','Open translator') + '</button></div><p class="l14-muted">' + t('این ابزار ترجمه خودکار پیام‌های چت نیست. فقط با زدن دکمه، متن واردشده به Google Translate و سرویس بیرونی ارسال می‌شود؛ متن محرمانه وارد نکنید.','This does not auto-translate chat messages. Only when you press the button, the entered text is sent to Google Translate. Do not enter confidential text.') + '</p></div>');
+  }
+  function translateLive() {
+    const source = $('l14-live-text')?.value.trim() || '';
+    const target = $('l14-live-target')?.value || 'fa';
+    if (!source) return toast(t('ابتدا متن را وارد کنید.','Enter text first.'));
+    const url = new URL('https://translate.google.com/');
+    url.searchParams.set('sl','auto');
+    url.searchParams.set('tl',target);
+    url.searchParams.set('text',source);
+    url.searchParams.set('op','translate');
+    window.open(url.toString(),'_blank','noopener,noreferrer');
+  }
+
+  const decisionKey = () => 'limo_decisions_local_v1_' + uid();
+  function readDecisionPolls() {
+    try { const rows = JSON.parse(localStorage.getItem(decisionKey()) || '[]'); return Array.isArray(rows) ? rows.slice(0,30) : []; }
+    catch (error) { console.warn('Local decision storage:',error); return []; }
+  }
+  function writeDecisionPolls(rows) {
+    try { localStorage.setItem(decisionKey(),JSON.stringify(rows.slice(0,30))); return true; }
+    catch (error) { toast(t('ذخیره محلی نظرسنجی انجام نشد.','Could not save local poll.')); return false; }
+  }
+  function renderDecision() {
+    if (!requireUser()) return;
+    setPage('Limo Decision', '<div class="l14-card"><h3>' + t('ساخت نظرسنجی محلی','Create a local poll') + '</h3><input id="l14-decision-title" class="l14-input" maxlength="120" placeholder="' + t('موضوع تصمیم‌گیری','Poll question') + '"><textarea id="l14-decision-options" class="l14-textarea" maxlength="500" placeholder="' + t('هر گزینه را در یک خط بنویسید (۲ تا ۶ گزینه)','Enter one option per line (2–6 options)') + '"></textarea><button class="l14-btn" onclick="LimoV214.createDecisionPoll()">' + t('ساخت نظرسنجی','Create poll') + '</button></div><div class="l14-card"><h3>' + t('نظرسنجی‌های این دستگاه','Polls on this device') + '</h3><div id="l14-decision-list" class="l14-list"></div></div><div class="l14-status">' + t('محدودیت: این نمونه اولیه فقط روی همین مرورگر و دستگاه ذخیره می‌شود؛ هنوز رأی‌گیری مشترک و زنده بین اعضای گروه ندارد.','Limitation: this prototype is stored only in this browser and device; shared live group voting is not available yet.') + '</div>');
+    renderDecisionPolls();
+  }
+  function renderDecisionPolls() {
+    const target = $('l14-decision-list');
+    if (!target) return;
+    const rows = readDecisionPolls();
+    target.innerHTML = rows.length ? rows.map(poll => {
+      const voted = Array.isArray(poll.voterIds) && poll.voterIds.includes(uid());
+      const total = poll.options.reduce((sum,option) => sum + Number(option.votes || 0),0);
+      return '<article class="l14-item"><div class="l14-item-head"><b>' + esc(poll.title) + '</b><small>' + total + ' ' + t('رأی','votes') + '</small></div>' +
+        poll.options.map((option,index) => '<button class="l14-btn ' + (voted ? 'secondary' : '') + '" ' + (voted ? 'disabled' : '') + ' data-poll="' + esc(poll.id) + '" data-option="' + index + '" onclick="LimoV214.voteDecisionPoll(this.dataset.poll,Number(this.dataset.option))">' + esc(option.label) + ' · ' + Number(option.votes || 0) + '</button>').join('') +
+        '<small class="l14-muted" style="display:block">' + (voted ? t('رأی شما ثبت شده است.','Your vote is recorded.') : t('یک گزینه انتخاب کنید.','Choose one option.')) + '</small></article>';
+    }).join('') : '<div class="l14-status">' + t('هنوز نظرسنجی‌ای نساخته‌اید.','No polls have been created.') + '</div>';
+  }
+  function createDecisionPoll() {
+    const title = $('l14-decision-title')?.value.trim() || '';
+    const options = ($('l14-decision-options')?.value || '').split(/\n|,/).map(x => x.trim()).filter(Boolean);
+    if (title.length < 3 || options.length < 2 || options.length > 6 || options.some(x => x.length > 70)) return toast(t('یک عنوان و ۲ تا ۶ گزینه کوتاه وارد کنید.','Enter a question and 2–6 short options.'));
+    const rows = readDecisionPolls();
+    rows.unshift({id:crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),title,options:options.map(label=>({label,votes:0})),voterIds:[],createdAt:new Date().toISOString()});
+    if (writeDecisionPolls(rows)) { $('l14-decision-title').value=''; $('l14-decision-options').value=''; renderDecisionPolls(); }
+  }
+  function voteDecisionPoll(id,index) {
+    const rows = readDecisionPolls();
+    const poll = rows.find(row=>row.id===id);
+    if (!poll || !Number.isInteger(index) || index<0 || index>=poll.options.length) return;
+    poll.voterIds = Array.isArray(poll.voterIds) ? poll.voterIds : [];
+    if (poll.voterIds.includes(uid())) return toast(t('برای این نظرسنجی قبلاً رأی داده‌اید.','You have already voted in this poll.'));
+    poll.options[index].votes = Number(poll.options[index].votes || 0) + 1;
+    poll.voterIds.push(uid());
+    if (writeDecisionPolls(rows)) renderDecisionPolls();
+  }
+
+  function renderVoiceHub() {
+    if (!requireUser()) return;
+    setPage('Limo Voice', '<div class="l14-card"><h3>' + t('تماس صوتی لیمو','Limo audio calls') + '</h3><p class="l14-muted">' + t('نسخه فعلی تماس صوتی یک‌به‌یک WebRTC را از داخل گفتگوی خصوصی پشتیبانی می‌کند. تماس تصویری، تماس گروهی و TURN اختصاصی در این نسخه آماده نیستند.','Current release supports one-to-one WebRTC audio calls from private chats. Video calls, group calls and a dedicated TURN relay are not configured.') + '</p><button class="l14-btn" onclick="LimoV214.openCalls()">' + t('رفتن به تماس‌ها','Open calls') + '</button></div>');
+  }
+  function openCalls() { window.closeSubMenu?.(); window.switchTab?.('calls'); }
+  function renderInboxHub() {
+    if (!requireUser()) return;
+    setPage('Limo Inbox', '<div class="l14-card"><h3>' + t('مدیریت گفتگوها','Conversation management') + '</h3><p class="l14-muted">' + t('فیلترهای گفتگو، بایگانی، نشان پیام خوانده‌نشده و سنجاق گفتگوها در صندوق چت‌ها قرار دارند.','Conversation filters, archive, unread markers and pinned chats are available in the chats inbox.') + '</p><button class="l14-btn" onclick="LimoV214.openInbox()">' + t('رفتن به صندوق پیام‌ها','Open inbox') + '</button></div>');
+  }
+  function openInbox() { window.closeSubMenu?.(); window.switchTab?.('main'); }
+  function renderOfflineHub() {
+    if (!requireUser()) return;
+    setPage('Limo Offline', '<div class="l14-card"><h3>' + t('ابزارهای آفلاین','Offline tools') + '</h3><p class="l14-muted">' + t('یادداشت‌ها، پیش‌نویس‌ها، دفترچه محلی و صف ارسال متن روی دستگاه ذخیره می‌شوند. ارسال و همگام‌سازی پیام نیازمند اتصال اینترنت است.','Notes, drafts, local contacts and the text outbox are stored on this device. Sending and synchronization require internet.') + '</p><button class="l14-btn" onclick="LimoV214.openOfflinePage()">' + t('بازکردن فضای آفلاین','Open offline workspace') + '</button></div>');
+  }
+  function openOfflinePage() { window.location.href = './offline.html'; }
+  function renderStudio() {
+    if (!requireUser()) return;
+    setPage('Limo Studio', '<div class="l14-card"><h3>' + t('ساخت محتوا','Create content') + '</h3><p class="l14-muted">' + t('از ابزارهای موجود برای انتشار پست اجتماعی یا پوستر رویداد استفاده کنید.','Use the available tools to publish a social post or an event poster.') + '</p><button class="l14-btn" onclick="LimoV214.openStudioWorld()">' + t('ساخت پست در Limo World','Create a World post') + '</button><button class="l14-btn secondary" onclick="LimoV214.openStudioPoster()">' + t('ساخت پوستر رویداد','Create event poster') + '</button></div>');
+  }
+  function openStudioWorld() { go('worldplus'); }
+  function openStudioPoster() { go('posters'); }
+  function renderReputation() {
+    if (!requireUser()) return;
+    setPage('Limo Reputation', '<div class="l14-card"><h3>' + t('اعتبار اجتماعی','Community reputation') + '</h3><p class="l14-muted">' + t('سامانه امتیازدهی هنوز فعال نشده است. برای جلوگیری از نمایش رتبه ساختگی، امتیاز عمومی نشان داده نمی‌شود. طراحی آن به قواعد ضدتقلب، گزارش و اعتراض نیاز دارد.','The reputation score is not active. No artificial public score is displayed. A fair system requires anti-abuse, reporting and appeal rules.') + '</p><span class="l14-status">' + t('در حال طراحی','In design') + '</span></div>');
+  }
+
+  const handlers = {appcenter:renderAppCenter,live:renderLimoLive,decision:renderDecision,voice:renderVoiceHub,inbox:renderInboxHub,offline:renderOfflineHub,studio:renderStudio,reputation:renderReputation,shell:renderShell,secure:renderSecure,contacts:renderContacts,worldplus:renderWorldPlus,games:renderGames,music:renderMusic,market:renderMarket,search:renderLimoSearch,news:renderNews,posters:renderPosters};
   const baseRender = window.renderSubMenu;
   window.renderSubMenu = key => {
     if (handlers[key]) {
@@ -610,7 +712,7 @@
     if (typeof baseRender === 'function') return baseRender(key);
   };
   window.LimoV214 = {
-    go,renderAppCenter,renderShell,setTheme,applyAccent,resetShell,
+    go,renderAppCenter,renderLimoLive,translateLive,renderDecision,createDecisionPoll,voteDecisionPoll,renderVoiceHub,openCalls,renderInboxHub,openInbox,renderOfflineHub,openOfflinePage,renderStudio,openStudioWorld,openStudioPoster,renderReputation,renderShell,setTheme,applyAccent,resetShell,
     renderGames,rollDice,newGuessGame,checkGuess,renderMusic,loadLocalAudio,clearLocalAudio,
     renderLimoSearch,runLimoSearch,
     renderMarket,loadMarketItems,createMarketItem,deleteMarketItem,renderNews,loadCommunityNews,renderPosters,loadPosters,createPoster,deletePoster,
