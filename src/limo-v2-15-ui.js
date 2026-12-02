@@ -46,7 +46,7 @@
     .limo-nav-contact{position:relative}
     @media(max-width:390px){.nav-item{min-width:0!important;padding:5px 8px!important;font-size:10px!important}.nav-item i{font-size:18px!important}}
   `;
-  const style = document.createElement('style'); style.id='limo-v215-ui-style'; style.textContent=styles+"\n    /* Reference-style settings page */\n    #screen-settings{min-height:0}\n    #screen-settings>.topbar{min-height:52px;padding-inline:16px;background:transparent;border:0}\n    #screen-settings .topbar .top-title{font-size:18px;font-weight:800}\n    #screen-settings .settings-scroll{padding:8px 12px calc(118px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}\n    #screen-settings .settings-profile-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 12px 24px;gap:6px}\n    #screen-settings .settings-profile-photo{width:142px;height:142px;position:relative;margin:0 auto 2px}\n    #screen-settings .settings-profile-photo .avatar{width:100%;height:100%;border-radius:50%;font-size:42px;overflow:hidden}\n    #screen-settings .settings-profile-photo .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}\n    #screen-settings .settings-camera{position:absolute;right:-2px;bottom:-2px;width:48px;height:48px;border-radius:50%;border:4px solid var(--bg);background:#168bd5;color:#fff;display:grid;place-items:center;font-size:20px}\n    #screen-settings .settings-profile-hero strong{font-size:28px;line-height:1.3}\n    #screen-settings .settings-profile-hero small{font-size:16px;color:var(--muted);direction:ltr}\n    #screen-settings .settings-list-card{background:var(--panel);border:1px solid var(--border);border-radius:27px;padding:4px 10px 12px;box-shadow:var(--shadow);overflow:hidden}\n    #screen-settings .settings-list-card .settings-group{display:contents}\n    #screen-settings .settings-list-card .section-label{display:none}\n    #screen-settings .settings-list-card .setting-row{display:flex;flex-direction:row;align-items:center;gap:13px;min-height:91px;margin:0;padding:13px 8px;border:0;border-bottom:1px solid color-mix(in srgb,var(--border) 60%,transparent);border-radius:0;background:transparent;text-align:right}\n    #screen-settings .settings-list-card .setting-row:last-child{border-bottom:0}\n    #screen-settings .settings-list-card .setting-row>i:first-child{order:0;flex:0 0 48px;width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:var(--row-tone,#258acb);color:white!important;font-size:21px;box-shadow:0 3px 8px #0002}\n    #screen-settings .settings-list-card .setting-row>span{order:1;flex:1;min-width:0;font-size:16px;font-weight:600;line-height:1.6}\n    #screen-settings .settings-list-card .setting-row>span b{display:block;color:var(--text);font-size:17px;font-weight:700}\n    #screen-settings .settings-list-card .setting-row>span small{display:block;color:var(--muted);font-size:13px;font-weight:400;line-height:1.8;margin-top:2px}\n    #screen-settings .settings-list-card .setting-row>.fa-chevron-left{display:none}\n    #screen-settings .settings-list-card .setting-row:active{background:var(--primary-soft);transform:none}\n    #screen-settings .settings-logout{margin:14px 0 0;min-height:70px;width:100%;border-radius:16px;background:var(--panel)}\n    #screen-settings .settings-top-actions{display:flex;gap:8px;align-items:center}\n    #screen-settings .settings-top-actions button{width:38px;height:38px;border:0;border-radius:12px;background:transparent;color:var(--text);font-size:18px}\n    #screen-settings .settings-search{display:none;margin:0 0 10px}\n    #screen-settings .settings-search.open{display:block}\n    #screen-settings .settings-search input{width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:var(--panel);color:var(--text);font:inherit}\n    #screen-settings .settings-list-card .setting-row[hidden]{display:none!important}\n    #screen-settings .tiny-note{text-align:center;padding-bottom:8px}\n    .bottom-nav{min-height:82px;padding:8px 10px calc(9px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;box-shadow:0 -8px 28px #0002}\n    .bottom-nav .nav-item{min-width:0;flex:1;padding:7px 2px;gap:4px;font-size:11px}\n    .bottom-nav .nav-item i{font-size:21px}\n    @media(min-width:600px){#screen-settings .settings-scroll{max-width:560px;width:100%;align-self:center}}\n"; document.head.append(style);
+  const style = document.createElement('style'); style.id='limo-v215-ui-style'; style.textContent=styles; document.head.append(style);
 
   function decorateThemePreviews() {
     document.querySelectorAll('#submenu-body .l14-theme').forEach(button => {
@@ -223,55 +223,14 @@
   }
 
 
-  function rebuildSettingsLikeReference() {
-    const screen=$('screen-settings'), scroll=screen?.querySelector('.settings-scroll');
-    if(!scroll||scroll.dataset.referenceLayout==='1')return;
-    const profile=scroll.querySelector('.profile-card');
-    const groups=[...scroll.querySelectorAll('.settings-group')];
-    const rows=groups.flatMap(group=>[...group.querySelectorAll('.setting-row')]);
-    const loose=[...scroll.querySelectorAll(':scope > .setting-row')];
-    const allRows=[...rows,...loose].filter((row,index,list)=>list.indexOf(row)===index);
-    if(!profile||!allRows.length)return;
-    const avatar=profile.querySelector('#settings-avatar');
-    const name=profile.querySelector('#settings-name'),username=profile.querySelector('#settings-username');
-    // Keep the original, ID-bearing profile nodes attached to the live document.
-    // Core renderProfile() updates these IDs after login; cloning them leaves the
-    // originals in a detached card and causes a null dereference during login.
-    if(!avatar||!name||!username)return;
-    const hero=document.createElement('div');hero.className='settings-profile-hero';
-    const photo=document.createElement('button');photo.type='button';photo.className='settings-profile-photo';photo.setAttribute('aria-label','تغییر تصویر پروفایل');
-    avatar.classList.add('settings-avatar-large');photo.append(avatar);
-    const camera=document.createElement('span');camera.className='settings-camera';camera.innerHTML='<i class="fa-solid fa-camera"></i>';photo.append(camera);
-    photo.addEventListener('click',()=>window.openProfileAvatarPicker?.());
-    hero.append(photo,name,username);
-    const searchWrap=document.createElement('div');searchWrap.className='settings-search';searchWrap.innerHTML='<input type="search" placeholder="جستجو در تنظیمات…" aria-label="جستجو در تنظیمات">';
-    const card=document.createElement('div');card.className='settings-list-card';
-    allRows.forEach(row=>card.append(row));
-    const logout=scroll.querySelector('.settings-logout');
-    const note=scroll.querySelector('.tiny-note');
-    scroll.replaceChildren(hero,searchWrap,card,...(logout?[logout]:[]),...(note?[note]:[]));
-    const search=searchWrap.querySelector('input');
-    search.addEventListener('input',()=>{
-      const q=search.value.trim().toLocaleLowerCase();
-      card.querySelectorAll('.setting-row').forEach(row=>row.hidden=!!q&&!row.innerText.toLocaleLowerCase().includes(q));
-    });
-    scroll.dataset.referenceLayout='1';
-    const topbar=screen.querySelector('.topbar');
-    if(topbar&&!topbar.querySelector('.settings-top-actions')){
-      const actions=document.createElement('div');actions.className='settings-top-actions';
-      const qr=document.createElement('button');qr.type='button';qr.title='شناسه و نمایه';qr.innerHTML='<i class="fa-solid fa-qrcode"></i>';qr.onclick=()=>window.openSubMenu?.('limoid');
-      const find=document.createElement('button');find.type='button';find.title='جستجو در تنظیمات';find.innerHTML='<i class="fa-solid fa-magnifying-glass"></i>';find.onclick=()=>{searchWrap.classList.toggle('open');if(searchWrap.classList.contains('open'))search.focus();};
-      const more=document.createElement('button');more.type='button';more.title='گزینه‌های بیشتر';more.innerHTML='<i class="fa-solid fa-ellipsis-vertical"></i>';more.onclick=()=>window.openSubMenu?.('about');
-      actions.append(qr,find,more);topbar.append(actions);
-    }
-    // The original profile nodes remain live; no mirror observer is required.
-  }
   function addHeaderContactPlus() {
     const actions=document.querySelector('#screen-main .top-actions');
-    if(!actions||actions.querySelector('#limo-phone-plus'))return;
+    if(!actions)return;
+    actions.querySelectorAll('button[aria-label="تنظیمات"]').forEach(button=>button.remove());
+    if(actions.querySelector('#limo-phone-plus'))return;
     const plus=document.createElement('button');plus.type='button';plus.id='limo-phone-plus';plus.className='icon-btn';plus.title='واردکردن مخاطبین گوشی';plus.setAttribute('aria-label','واردکردن مخاطبین گوشی');plus.innerHTML='<i class="fa-solid fa-plus"></i>';
     plus.addEventListener('click',importPhoneContacts);
-    actions.insertBefore(plus,actions.firstChild);
+    actions.append(plus);
   }
 
   function decorateAppCenter() {
@@ -286,7 +245,7 @@
   if(typeof baseRenderAppCenter==='function')window.LimoV214.renderAppCenter=(...args)=>{baseRenderAppCenter(...args);decorateAppCenter();};
 
   function init() {
-    buildMainNavigation();addHeaderContactPlus();setupAppCatalog();rebuildSettingsLikeReference();
+    buildMainNavigation();addHeaderContactPlus();setupAppCatalog();
     const shell=$('submenu-body');
     if(shell&&$('submenu')?.classList.contains('active'))decorateThemePreviews();
     const oldRender=window.renderSubMenu;
@@ -304,5 +263,5 @@
   }
 
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-  window.addEventListener('load',()=>{buildMainNavigation();addHeaderContactPlus();setupAppCatalog();rebuildSettingsLikeReference();});
+  window.addEventListener('load',()=>{buildMainNavigation();addHeaderContactPlus();setupAppCatalog();});
 })();

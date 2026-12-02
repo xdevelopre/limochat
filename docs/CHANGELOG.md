@@ -38,3 +38,10 @@
 - Fix the post-login null dereference: the reference-style settings rebuild detached the original `#settings-name` and `#settings-username` nodes.
 - Move the original ID-bearing nodes into the settings hero instead of creating disconnected mirror elements.
 - No database or user-data changes required.
+
+## 2.15.5 — Restore compact v2.14 interface
+- Restore the compact horizontal profile card and grouped settings rows from v2.14; remove the oversized profile hero and flattened settings panel.
+- Keep the five-item bottom navigation: Chats, Calls, Apps, Settings, Profile.
+- Remove the duplicate settings shortcut from the chat header and place the phone-contact import plus at the end of the header actions.
+- Preserve theme previews, app grouping, phone contact import, secure-chat shortcut, and v2.15.4 login fixes.
+- No database changes.
