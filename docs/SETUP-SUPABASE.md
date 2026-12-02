@@ -2,7 +2,7 @@
 
 ## پیش‌نیاز و ترتیب مهاجرت
 
-این مهاجرت برای یک پروژه موجود است، نه نصب صفر. ابتدا پشتیبان کامل بگیرید و مطمئن شوید اسکیمای پایه 2.0 و migrationهای 2.01 تا 2.04 اجرا شده‌اند. ابتدا `limochat-v2.05-migration.sql` را اجرا کنید. سپس برای قابلیت تصویر پروفایل دلخواه Premium، فایل `limochat-v2.05-profile-avatar-migration.sql` را نیز اجرا کنید. هر دو مهاجرت افزایشی هستند و جدول پیام‌ها یا کاربران را حذف/خالی نمی‌کنند.
+این مهاجرت برای یک پروژه موجود است، نه نصب صفر. ابتدا پشتیبان کامل بگیرید و مطمئن شوید اسکیمای پایه 2.0 و migrationهای 2.01 تا 2.04 اجرا شده‌اند. ابتدا `../supabase/migrations/limochat-v2.05-migration.sql` را اجرا کنید. سپس برای قابلیت تصویر پروفایل دلخواه Premium، فایل `../supabase/migrations/limochat-v2.05-profile-avatar-migration.sql` را نیز اجرا کنید. هر دو مهاجرت افزایشی هستند و جدول پیام‌ها یا کاربران را حذف/خالی نمی‌کنند.
 
 در نسخه 2.05 این جداول/ستون‌ها اضافه می‌شوند:
 
@@ -20,7 +20,7 @@
 
 ## فعال‌سازی تصویر پروفایل دلخواه برای Premium
 
-1. پس از اجرای `limochat-v2.05-profile-avatar-migration.sql`، bucket با نام `profile-avatars` ساخته می‌شود.
+1. پس از اجرای `../supabase/migrations/limochat-v2.05-profile-avatar-migration.sql`، bucket با نام `profile-avatars` ساخته می‌شود.
 2. ورود به صفحه پروفایل با تب «پروفایل» یا لمس کارت پروفایل در تنظیمات ممکن است. لمس عکس، انتخاب فایل را باز می‌کند.
 3. فقط حساب Premium فعال می‌تواند از دستگاه تصویر انتخاب کند؛ حساب Free به صفحه معرفی Premium هدایت می‌شود.
 4. فقط JPG/PNG/WebP پذیرفته می‌شود؛ فایل ورودی حداکثر ۸ مگابایت است و کلاینت آن را به WebP، ضلع ۵۱۲ پیکسل و حداکثر ۲ مگابایت تبدیل می‌کند.
@@ -89,7 +89,7 @@ select user_id, created_at, updated_at from public.push_subscriptions;
 
 ## Limo Chat 2.11 — موارد تکمیلی
 
-در پروژهٔ زندهٔ متصل، مهاجرت‌های 2.05 تا 2.10 قبلاً اجرا شده‌اند. اگر این نسخه را روی پروژهٔ دیگری نصب می‌کنید، پس از مهاجرت‌های قبلی، `limochat-v2.05-migration.sql`، `limochat-v2.05-security-hardening.sql`، `limochat-v2.06-migration.sql`، `limochat-v2.07-migration.sql`، `limochat-v2.08-migration.sql`، `limochat-v2.09-migration.sql` و `limochat-v2.10-migration.sql` را به‌ترتیب اجرا کنید. روی پروژهٔ اصلی متصل، آن‌ها را دوباره اجرا نکنید.
+در پروژهٔ زندهٔ متصل، مهاجرت‌های 2.05 تا 2.10 قبلاً اجرا شده‌اند. اگر این نسخه را روی پروژهٔ دیگری نصب می‌کنید، پس از مهاجرت‌های قبلی، `../supabase/migrations/limochat-v2.05-migration.sql`، `limochat-v2.05-security-hardening.sql`، `limochat-v2.06-migration.sql`، `limochat-v2.07-migration.sql`، `limochat-v2.08-migration.sql`، `limochat-v2.09-migration.sql` و `limochat-v2.10-migration.sql` را به‌ترتیب اجرا کنید. روی پروژهٔ اصلی متصل، آن‌ها را دوباره اجرا نکنید.
 
 ### Google OAuth
 

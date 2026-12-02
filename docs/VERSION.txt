@@ -1,0 +1,6 @@
+Limo Chat 2.13
+Release date: 2026-12-02
+Target: GitHub Pages / Android WebView PWA
+Database: existing Supabase project and user data retained; no new migration required.
+Offline: service-worker app shell, cached esm.sh dependency graph, local notes/drafts/contact notebook and account-scoped text outbox.
+Limits: authentication, realtime messages, calls and server synchronization require internet.

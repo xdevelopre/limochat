@@ -16,4 +16,4 @@ jobs:
         with:
           node-version: 22
       - name: Run static validation
-        run: node test-static.mjs
+        run: node tests/test-static.mjs

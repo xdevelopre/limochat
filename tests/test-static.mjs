@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {spawnSync} from 'node:child_process';
-const root=path.dirname(new URL(import.meta.url).pathname);let pass=0,fail=0;const results=[];
+const root=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..');let pass=0,fail=0;const results=[];
 function check(name,ok,detail=''){results.push({name,ok,detail});ok?pass++:fail++;}
 function nodeCheck(code,label,args=['--check']){const f=path.join(os.tmpdir(),`limo-${process.pid}-${Math.random().toString(16).slice(2)}.mjs`);fs.writeFileSync(f,code);const r=spawnSync('node',[...args,f],{encoding:'utf8'});fs.rmSync(f,{force:true});check(label,r.status===0,(r.stderr||'').trim());}
 function fileCheck(file,label){const r=spawnSync('node',['--check','--experimental-strip-types',path.join(root,file)],{encoding:'utf8'});check(label,r.status===0,(r.stderr||'').trim());}
@@ -16,13 +16,13 @@ for(const f of ['index.html','admin.html']){
   const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(x=>! /\bsrc\s*=/.test(x[1]));
   scripts.forEach((x,i)=>nodeCheck(x[2],`${f}: inline module ${i+1} syntax`));
 }
-nodeCheck(read('limo-v2.js'),'limo-v2.js syntax');
-fileCheck('limo-session-manager.ts','limo-session-manager.ts syntax');
-fileCheck('limo-push.ts','limo-push.ts syntax');
+nodeCheck(read('src/limo-v2.js'),'limo-v2.js syntax');
+fileCheck('supabase/functions/limo-session-manager/index.ts','limo-session-manager.ts syntax');
+fileCheck('supabase/functions/limo-push/index.ts','limo-push.ts syntax');
 try{JSON.parse(read('manifest.json'));check('manifest parses',true);}catch(e){check('manifest parses',false,e.message);}
-const app=read('index.html'),mod=read('limo-v2.js'),sql204=read('limochat-v2.04-migration.sql'),sql205=read('limochat-v2.05-migration.sql'),sql207=read('limochat-v2.07-migration.sql'),sql209=read('limochat-v2.09-migration.sql'),sql210=read('limochat-v2.10-migration.sql'),sessionEdge=read('limo-session-manager.ts'),pushEdge=read('limo-push.ts'),sw=read('sw.js');
-check('version label is 2.12',app.includes('<title>Limo Chat 2.12</title>')&&app.includes('Limo Chat v2.12'));
-check('module loader resolves the v2.12 module next to index.html',app.includes("new URL('./limo-v2.js?build=212-bootfix1', import.meta.url)"));
+const app=read('index.html'),mod=read('src/limo-v2.js'),sql204=read('supabase/migrations/limochat-v2.04-migration.sql'),sql205=read('supabase/migrations/limochat-v2.05-migration.sql'),sql207=read('supabase/migrations/limochat-v2.07-migration.sql'),sql209=read('supabase/migrations/limochat-v2.09-migration.sql'),sql210=read('supabase/migrations/limochat-v2.10-migration.sql'),sessionEdge=read('limo-session-manager.ts'),pushEdge=read('limo-push.ts'),sw=read('sw.js');
+check('version label is 2.12',app.includes('<title>Limo Chat 2.13</title>')&&app.includes('Limo Chat v2.13'));
+check('module loader resolves the v2.12 module next to index.html',app.includes("new URL('./src/limo-v2.js?build=213-offline-grid', import.meta.url)"));
 check('module loader preflights HTTP status, MIME and HTML fallbacks',app.includes('await fetch(moduleUrl')&&app.includes('probe.ok')&&app.includes("probe.headers.get('content-type')")&&app.includes("sample.startsWith('<html')"));
 check('module loader gives a useful file protocol warning',app.includes("location.protocol === 'file:'")&&app.includes('HTTPS'));
 check('module file exists beside index.html',fs.existsSync(path.join(root,'limo-v2.js')));
@@ -55,7 +55,7 @@ check('Push Edge restricts message table and validates author',pushEdge.includes
 check('Push Edge keeps secrets on server',pushEdge.includes('SUPABASE_SERVICE_ROLE_KEY')&&pushEdge.includes('VAPID_PRIVATE_KEY')&&!app.includes('VAPID_PRIVATE_KEY'));
 check('Push Edge honors per-user preview preference and stale endpoint cleanup',pushEdge.includes('notificationPreview')&&pushEdge.includes('statusCode === 410'));
 check('Push database table has owner RLS policies',sql205.includes('create table if not exists public.push_subscriptions')&&sql205.includes('limo_push_subscriptions_insert_self'));
-check('service worker handles Push and notification clicks with refreshed cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.12-splash-guard1'));
+check('service worker handles Push and notification clicks with refreshed cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.13-offline-shell-grid'));
 check('English UI strings are reversible back to Persian',mod.includes('localeOriginalText')&&mod.includes('localeOriginalAttrs')&&mod.includes('Object.assign(basicTranslations'));
 check('deep links validate membership before opening private chats',mod.includes("params.get('chat')")&&mod.includes("eq('user_id',user().uid)"));
 check('logo uses vector asset',app.includes('src="./logo.svg"')&&fs.existsSync(path.join(root,'logo.svg')));
@@ -65,7 +65,7 @@ const executableSql=sql205.replace(/--[^\n]*/g,'');
 check('2.05 migration is additive',! /\b(drop\s+table|truncate|drop\s+schema)\b/i.test(executableSql));
 check('2.05 migration is repeat-safe',sql205.includes('add column if not exists')&&sql205.includes('create table if not exists')&&sql205.includes('drop policy if exists'));
 
-const avatarMigration=read('limochat-v2.05-profile-avatar-migration.sql');
+const avatarMigration=read('supabase/migrations/limochat-v2.05-profile-avatar-migration.sql');
 check('profile page is a dedicated tab with a large avatar',app.includes('id="screen-profile"')&&app.includes('profile-page-avatar')&&app.includes("switchTab('profile',this)"));
 check('settings profile card opens the profile page',app.includes('onclick="openMyProfile()"')&&app.includes('window.openMyProfile'));
 check('profile page renders current name, username, bio and Premium status',app.includes('profile-page-name')&&app.includes('profile-page-username')&&app.includes('profile-page-bio')&&app.includes('profile-page-status'));
@@ -94,5 +94,12 @@ check('account switcher UI lists stored accounts',app.includes('saved-account-li
 check('standalone splash watchdog runs before external Supabase module and has a retry action',app.indexOf('window.__limoClearBootGuard') < app.indexOf('<script type="module">') && app.includes("}, 10000);") && app.includes("window.location.reload()"));
 check('boot watchdog is cleared only after the main module initializes',app.includes('window.__limoClearBootGuard?.();'));
 
-const report=`Limo Chat 2.12 static checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
+const report=`Limo Chat 2.13 static checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
+
+check('offline shell assets cached by service worker',sw.includes("./offline.html")&&sw.includes("./src/offline.js")&&app.includes("location.href='./offline.html'"));
+check('service worker caches full esm.sh dependency graph',sw.includes("url.hostname==='esm.sh'"));
+check('offline workspace and local outbox are implemented',read('src/offline.js').includes('ownerId')&&read('src/offline.js').includes('client_message_id'));
+check('offline page provides notes, drafts, local contacts and export',read('offline.html').includes('id="notes"')&&read('offline.html').includes('id="drafts"')&&read('offline.html').includes('id="contacts"')&&read('offline.html').includes('limo-offline-backup.json'));
+check('apps catalogue is a responsive icon grid',app.includes('.apps-catalog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))'));
+check('source and edge functions are organized in folders',fs.existsSync(path.join(root,'src/limo-v2.js'))&&fs.existsSync(path.join(root,'supabase/functions/limo-push/index.ts'))&&fs.existsSync(path.join(root,'supabase/functions/limo-session-manager/index.ts')));
