@@ -32,7 +32,7 @@ check('profile avatar rendering tolerates absent DOM targets',app.includes('func
 const settingsUi=read('src/limo-v2-15-ui.js');
 check('settings rebuild preserves live profile IDs required by post-login renderer',settingsUi.includes('hero.append(photo,name,username)')&&!settingsUi.includes("id='settings-hero-name'")&&!settingsUi.includes("id='settings-hero-username'")&&settingsUi.includes('const name=profile.querySelector(\'#settings-name\'),username=profile.querySelector(\'#settings-username\')'));
 check('settings rebuild validates profile nodes before moving them',settingsUi.includes('if(!avatar||!name||!username)return;'));
-check('v2.15 organized UI module is loaded after core modules',app.includes("await window.ensureLimoV2()")&&app.includes("await import('./src/limo-v2-15-ui.js?build=2151-settings-reference')"));
+check('v2.15 organized UI module is loaded after core modules',app.includes("await window.ensureLimoV2()")&&app.includes("await import('./src/limo-v2-15-ui.js?build=2154-settings-profile-preserved')"));
 check('module loader resolves the v2.14 module in src/',app.includes("new URL('./src/limo-v2.js?build=214-complete', import.meta.url)"));
 check('module loader preflights HTTP status, MIME and HTML fallbacks',app.includes('await fetch(moduleUrl')&&app.includes('probe.ok')&&app.includes("probe.headers.get('content-type')")&&app.includes("sample.startsWith('<html')"));
 check('module loader gives a useful file protocol warning',app.includes("location.protocol === 'file:'")&&app.includes('HTTPS'));
