@@ -102,10 +102,16 @@
   function renderAppCenter() {
     if (!requireUser()) return;
     const tiles = [
-      ['fa-address-book','مخاطبان','Contact Notebook','contacts','ذخیره مخاطبان در حساب'],
+      ['fa-address-book','مخاطبان','Contact Notebook','contacts','دفترچه خصوصی همگام با حساب'],
       ['fa-earth-americas','Limo World','شبکه اجتماعی و مشاغل','worldplus','پست، دنبال‌کردن و فرصت شغلی'],
-      ['fa-lock','Security Chat','گفتگوی رمزنگاری‌شده آزمایشی','secure','رمزنگاری روی دستگاه'],
+      ['fa-lock','Security Chat','رمزنگاری آزمایشی','secure','رمزنگاری روی دستگاه'],
       ['fa-palette','Limo Shell','پوسته و رنگ اختصاصی','shell','شخصی‌سازی رابط'],
+      ['fa-dice','بازی‌ها','Limo Games','games','بازی تاس و حدس عدد'],
+      ['fa-music','موسیقی','Limo Music','music','پخش فایل صوتی روی دستگاه'],
+      ['fa-shop','بازارچه','Limo Market','market','آگهی محصول و ارتباط با فروشنده'],
+      ['fa-magnifying-glass','جستجو','Limo Search','search','رفتن به جستجوی داخلی پیام‌رسان'],
+      ['fa-newspaper','خبرهای جامعه','Limo News','news','به‌روزرسانی‌های منتشرشده در World'],
+      ['fa-calendar-days','پوستر رویداد','Live Poster Board','posters','ساخت و مرور پوستر رویدادها'],
       ['fa-cubes','Limo Mini','مینی‌اپ‌ها و ابزارها','mini','ابزارهای سبک داخلی'],
       ['fa-wand-magic-sparkles','Limo AI','دستیار داخلی','ai','خلاصه‌سازی و ابزارهای هوشمند'],
       ['fa-users','Limo Space','فضاهای همکاری','space','وظایف و یادداشت‌های مشترک'],
@@ -113,11 +119,154 @@
       ['fa-globe','اتاق‌های عمومی','Public rooms','world','گفتگوهای موضوعی'],
       ['fa-stethoscope','عیب‌یابی','Diagnostics','diagnostics','آزمون اتصال و سرویس‌ها']
     ];
-    const html = tiles.map(x => '<button class="l14-tile" onclick="LimoV214.go(\'' + x[3] + '\')"><i class="fa-solid ' + x[0] + '"></i><b>' + x[1] + '</b><small>' + x[4] + '</small></button>').join('');
-    setPage('Limo App Center', '<div class="l14-card"><h3>' + t('مرکز برنامه‌های لیمو','Limo app center') + '</h3><p class="l14-muted">' + t('بخش‌های فعال برنامه از اینجا در دسترس هستند. قابلیت‌های بیرونی که هنوز سرویس واقعی ندارند، به‌عنوان فعال نمایش داده نمی‌شوند.','Launch working Limo modules here. External services without a live backend are not presented as active.') + '</p><div class="l14-grid">' + html + '</div></div>');
+    const html = tiles.map(x => '<button class="l14-tile" onclick="LimoV214.go(\\'' + x[3] + '\\')"><i class="fa-solid ' + x[0] + '"></i><b>' + x[1] + '</b><small>' + x[4] + '</small></button>').join('');
+    setPage('Limo App Center', '<div class="l14-card"><h3>' + t('مرکز برنامه‌های لیمو','Limo app center') + '</h3><p class="l14-muted">' + t('برنامه‌های داخلی و کاربردی لیمو. خبرها و آگهی‌ها محتوای کاربران هستند؛ خرید آنلاین یا پخش زنده ویدئو در این نسخه فعال نیست.','Limo built-in apps. News and listings are user-generated; online checkout and live video streaming are not enabled in this release.') + '</p><div class="l14-grid">' + html + '</div></div>');
   }
 
-  /* --------------------------- CONTACT NOTEBOOK -------------------------- */
+  /* -------------------------------- GAMES ------------------------------- */
+  let guessTarget = 0, guessesLeft = 0;
+  function renderGames() {
+    if (!requireUser()) return;
+    guessTarget = Math.floor(Math.random()*10)+1; guessesLeft = 3;
+    setPage('Limo Games',
+      '<div class="l14-card"><h3>' + t('تاس لیمو','Limo Dice') + '</h3><div id="l14-dice-face" style="font-size:58px;text-align:center;padding:10px">🎲</div><div id="l14-dice-result" class="l14-status">' + t('برای انداختن تاس بزنید.','Roll the dice to begin.') + '</div><button class="l14-btn" onclick="LimoV214.rollDice()">' + t('انداختن تاس','Roll dice') + '</button></div>' +
+      '<div class="l14-card"><h3>' + t('حدس عدد','Guess the number') + '</h3><p class="l14-muted">' + t('یک عدد بین ۱ تا ۱۰ حدس بزنید. سه فرصت دارید.','Guess a number from 1 to 10. You have three attempts.') + '</p><input id="l14-guess" class="l14-input" type="number" min="1" max="10" inputmode="numeric" placeholder="' + t('عدد شما','Your number') + '"><div id="l14-guess-status" class="l14-status">' + t('۳ فرصت باقی مانده','3 attempts left') + '</div><button class="l14-btn" onclick="LimoV214.checkGuess()">' + t('بررسی حدس','Check guess') + '</button><button class="l14-btn secondary" onclick="LimoV214.newGuessGame()">' + t('بازی تازه','New game') + '</button></div>');
+  }
+  function rollDice() {
+    const value = Math.floor(Math.random()*6)+1;
+    const faces = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+    if ($('l14-dice-face')) $('l14-dice-face').textContent = faces[value-1];
+    if ($('l14-dice-result')) $('l14-dice-result').textContent = t('عدد تاس: ','Dice result: ') + value + (value===6?' · '+t('عالی!','Great!'):'');
+  }
+  function newGuessGame() {
+    guessTarget = Math.floor(Math.random()*10)+1; guessesLeft = 3;
+    if ($('l14-guess')) $('l14-guess').value = '';
+    if ($('l14-guess-status')) $('l14-guess-status').textContent = t('۳ فرصت باقی مانده','3 attempts left');
+  }
+  function checkGuess() {
+    const value = Number($('l14-guess')?.value);
+    const status = $('l14-guess-status');
+    if (!Number.isInteger(value) || value<1 || value>10) return toast(t('یک عدد صحیح بین ۱ تا ۱۰ وارد کنید.','Enter a whole number between 1 and 10.'));
+    if (guessesLeft<=0) return toast(t('فرصت‌ها تمام شد؛ بازی تازه شروع کنید.','No attempts left. Start a new game.'));
+    guessesLeft--;
+    if (value===guessTarget) {
+      if (status) status.textContent = t('درست حدس زدید! 🎉 بازی تازه شروع کنید.','Correct! 🎉 Start a new game.');
+      guessesLeft=0; return;
+    }
+    const hint = value<guessTarget ? t('عدد هدف بزرگ‌تر است.','The target is higher.') : t('عدد هدف کوچک‌تر است.','The target is lower.');
+    if (status) status.textContent = hint + ' · ' + guessesLeft + (prefs().locale==='en'?' attempts left':' فرصت باقی مانده');
+    if (!guessesLeft && status) status.textContent += ' · ' + t('عدد درست: ','Correct number: ') + guessTarget;
+  }
+
+  /* -------------------------------- MUSIC ------------------------------- */
+  let localAudioUrl = null;
+  function renderMusic() {
+    if (!requireUser()) return;
+    setPage('Limo Music',
+      '<div class="l14-card"><h3>' + t('پخش‌کننده موسیقی دستگاه','Device music player') + '</h3><p class="l14-muted">' + t('یک فایل صوتی از دستگاه انتخاب کنید. فایل به سرور ارسال نمی‌شود و فقط در همین مرورگر پخش می‌شود.','Choose an audio file from your device. It is not uploaded; playback stays in this browser.') + '</p><input id="l14-audio-file" class="l14-input" type="file" accept="audio/*" onchange="LimoV214.loadLocalAudio(this.files && this.files[0])"><div id="l14-audio-name" class="l14-status">' + t('هنوز فایلی انتخاب نشده است.','No file selected.') + '</div><audio id="l14-audio" controls preload="metadata" style="width:100%;margin-top:10px"></audio><button class="l14-btn secondary" onclick="LimoV214.clearLocalAudio()">' + t('پاک‌کردن پخش‌کننده','Clear player') + '</button></div>');
+  }
+  function loadLocalAudio(file) {
+    if (!file) return;
+    if (!file.type || !file.type.startsWith('audio/')) return toast(t('فایل صوتی معتبر انتخاب کنید.','Choose a valid audio file.'));
+    if (file.size>50*1024*1024) return toast(t('حداکثر حجم فایل صوتی ۵۰ مگابایت است.','Audio files are limited to 50 MB.'));
+    if (localAudioUrl) URL.revokeObjectURL(localAudioUrl);
+    localAudioUrl = URL.createObjectURL(file);
+    const player=$('l14-audio'), label=$('l14-audio-name');
+    if (player) { player.src=localAudioUrl; player.load(); }
+    if (label) label.textContent = file.name + ' · ' + (file.size/1048576).toFixed(1) + ' MB · ' + t('محلی','Local');
+  }
+  function clearLocalAudio() {
+    const player=$('l14-audio');
+    if (player) { player.pause(); player.removeAttribute('src'); player.load(); }
+    if (localAudioUrl) URL.revokeObjectURL(localAudioUrl);
+    localAudioUrl=null;
+    if ($('l14-audio-name')) $('l14-audio-name').textContent=t('هنوز فایلی انتخاب نشده است.','No file selected.');
+  }
+
+  /* -------------------------------- MARKET ------------------------------ */
+  function renderMarket() {
+    if (!requireUser()) return;
+    setPage('Limo Market',
+      '<div class="l14-card"><h3>' + t('ثبت آگهی جدید','Create a listing') + '</h3><input id="l14-market-title" class="l14-input" maxlength="120" placeholder="' + t('عنوان محصول یا خدمت *','Product or service title *') + '"><div class="l14-row"><input id="l14-market-price" class="l14-input" maxlength="60" placeholder="' + t('قیمت یا توافقی','Price / negotiable') + '"><input id="l14-market-category" class="l14-input" maxlength="60" placeholder="' + t('دسته‌بندی','Category') + '"></div><textarea id="l14-market-desc" class="l14-textarea" maxlength="2500" placeholder="' + t('توضیحات آگهی','Listing description') + '"></textarea><input id="l14-market-contact" class="l14-input" maxlength="180" placeholder="' + t('راه ارتباطی فروشنده *','Seller contact *') + '"><button class="l14-btn" onclick="LimoV214.createMarketItem()">' + t('انتشار آگهی','Publish listing') + '</button></div><div class="l14-card"><h3>' + t('آگهی‌های بازارچه','Marketplace listings') + '</h3><div id="l14-market-list" class="l14-list">' + t('در حال بارگذاری…','Loading…') + '</div></div><div class="l14-status">' + t('این بازارچه فقط آگهی و راه ارتباطی فروشنده را نمایش می‌دهد؛ پرداخت، ضمانت معامله و درگاه خرید در این نسخه فعال نیست.','This marketplace displays listings and seller contact only. Checkout, escrow and payment processing are not enabled in this version.') + '</div>');
+    loadMarketItems();
+  }
+  async function loadMarketItems() {
+    const target=$('l14-market-list'); if(!target) return;
+    const result=await db.from('limo_market_items').select('id,owner_id,title,description,price_label,category,contact,created_at').eq('is_active',true).order('created_at',{ascending:false}).limit(80);
+    if(result.error){target.innerHTML='<div class="l14-status">'+esc(result.error.message)+'</div>';return;}
+    const items=result.data||[];
+    target.innerHTML=items.length?items.map(item=>'<article class="l14-item"><div class="l14-item-head"><b>'+esc(item.title)+'</b><small>'+esc(item.category||t('عمومی','General'))+'</small></div><p class="l14-muted">'+esc(item.description||'')+'</p><div class="l14-row"><b>'+esc(item.price_label||t('توافقی','Negotiable'))+'</b><small dir="auto">'+esc(item.contact)+'</small></div>'+(item.owner_id===uid()?'<button class="l14-btn danger" onclick="LimoV214.deleteMarketItem(\''+item.id+'\')">'+t('حذف آگهی','Delete listing')+'</button>':'')+'</article>').join(''):'<div class="l14-status">'+t('آگهی‌ای ثبت نشده است.','No listings yet.')+'</div>';
+  }
+  async function createMarketItem() {
+    const title=$('l14-market-title')?.value.trim()||'';
+    const description=$('l14-market-desc')?.value.trim()||'';
+    const price_label=$('l14-market-price')?.value.trim()||'';
+    const category=$('l14-market-category')?.value.trim()||'';
+    const contact=$('l14-market-contact')?.value.trim()||'';
+    if(title.length<2||!contact) return toast(t('عنوان و راه ارتباطی فروشنده لازم است.','A title and seller contact are required.'));
+    const result=await db.from('limo_market_items').insert({owner_id:uid(),title,description,price_label,category,contact});
+    if(result.error) return toast(t('ثبت آگهی ناموفق بود: ','Could not create listing: ')+result.error.message);
+    toast(t('آگهی منتشر شد.','Listing published.'));
+    renderMarket();
+  }
+  async function deleteMarketItem(id) {
+    if(!isUuid(id)||!confirm(t('آگهی حذف شود؟','Delete this listing?'))) return;
+    const result=await db.from('limo_market_items').delete().eq('id',id).eq('owner_id',uid());
+    if(result.error) return toast(result.error.message);
+    loadMarketItems();
+  }
+
+  /* -------------------------------- NEWS -------------------------------- */
+  async function renderNews() {
+    if (!requireUser()) return;
+    setPage('Limo News',
+      '<div class="l14-card"><h3>' + t('خبرهای جامعه لیمو','Limo community updates') + '</h3><p class="l14-muted">' + t('این بخش نوشته‌ها و به‌روزرسانی‌های کاربران در Limo World را نمایش می‌دهد؛ خبرها به‌صورت تحریریه‌ای راستی‌آزمایی نشده‌اند.','This section shows posts and updates from Limo World users. Posts are not editorially verified news.') + '</p><div id="l14-news-list" class="l14-list">' + t('در حال بارگذاری…','Loading…') + '</div><button class="l14-btn secondary" onclick="LimoV214.loadCommunityNews()">' + t('تازه‌سازی','Refresh') + '</button><button class="l14-btn" onclick="LimoV214.go(\'worldplus\')">' + t('رفتن به Limo World','Open Limo World') + '</button></div>');
+    loadCommunityNews();
+  }
+  async function loadCommunityNews() {
+    const target=$('l14-news-list');if(!target)return;
+    const result=await db.from('limo_world_posts').select('id,author_id,body,created_at').order('created_at',{ascending:false}).limit(40);
+    if(result.error){target.innerHTML='<div class="l14-status">'+esc(result.error.message)+'</div>';return;}
+    const posts=result.data||[];
+    target.innerHTML=posts.length?posts.map(p=>'<article class="l14-item"><small>'+new Date(p.created_at).toLocaleString()+'</small><p style="white-space:pre-wrap;line-height:1.9;font-size:12px">'+esc(p.body)+'</p><small dir="ltr">'+esc(p.author_id.slice(0,8))+'</small></article>').join(''):'<div class="l14-status">'+t('هنوز به‌روزرسانی‌ای منتشر نشده است.','No community updates yet.')+'</div>';
+  }
+
+  /* --------------------------- LIVE POSTER BOARD ------------------------- */
+  function renderPosters() {
+    if (!requireUser()) return;
+    setPage('Live Poster Board',
+      '<div class="l14-card"><h3>' + t('ساخت پوستر رویداد','Create an event poster') + '</h3><input id="l14-poster-title" class="l14-input" maxlength="120" placeholder="' + t('عنوان رویداد *','Event title *') + '"><div class="l14-row"><input id="l14-poster-date" class="l14-input" type="datetime-local"><input id="l14-poster-location" class="l14-input" maxlength="100" placeholder="' + t('مکان رویداد','Event location') + '"></div><textarea id="l14-poster-desc" class="l14-textarea" maxlength="1800" placeholder="' + t('توضیحات رویداد','Event details') + '"></textarea><input id="l14-poster-image" class="l14-input" type="url" placeholder="https://... poster image (optional)" dir="ltr"><button class="l14-btn" onclick="LimoV214.createPoster()">' + t('انتشار پوستر','Publish poster') + '</button></div><div class="l14-card"><h3>' + t('رویدادهای پیش‌رو','Upcoming events') + '</h3><div id="l14-poster-list" class="l14-list">' + t('در حال بارگذاری…','Loading…') + '</div></div><div class="l14-status">' + t('این بخش تابلو اطلاع‌رسانی رویدادهاست؛ پخش زنده صوتی/تصویری ارائه نمی‌کند.','This is an event announcement board; it does not stream live audio or video.') + '</div>');
+    loadPosters();
+  }
+  async function loadPosters() {
+    const target=$('l14-poster-list');if(!target)return;
+    const result=await db.from('limo_live_posters').select('id,owner_id,title,description,starts_at,location,poster_url,created_at').eq('is_active',true).order('starts_at',{ascending:true}).limit(60);
+    if(result.error){target.innerHTML='<div class="l14-status">'+esc(result.error.message)+'</div>';return;}
+    const rows=result.data||[];
+    target.innerHTML=rows.length?rows.map(p=>'<article class="l14-item">'+(p.poster_url?'<img src="'+esc(p.poster_url)+'" alt="" loading="lazy" style="width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin-bottom:8px">':'')+'<div class="l14-item-head"><b>'+esc(p.title)+'</b><small>'+new Date(p.starts_at).toLocaleString()+'</small></div><p class="l14-muted">'+esc(p.location||'')+'</p><p class="l14-muted">'+esc(p.description||'')+'</p>'+(p.owner_id===uid()?'<button class="l14-btn danger" onclick="LimoV214.deletePoster(\''+p.id+'\')">'+t('حذف پوستر','Delete poster')+'</button>':'')+'</article>').join(''):'<div class="l14-status">'+t('رویدادی ثبت نشده است.','No events listed yet.')+'</div>';
+  }
+  async function createPoster() {
+    const title=$('l14-poster-title')?.value.trim()||'';
+    const date=$('l14-poster-date')?.value||'';
+    const location=$('l14-poster-location')?.value.trim()||'';
+    const description=$('l14-poster-desc')?.value.trim()||'';
+    const poster=$('l14-poster-image')?.value.trim()||'';
+    if(title.length<2||!date) return toast(t('عنوان و زمان رویداد لازم است.','Event title and date are required.'));
+    let starts_at;try{starts_at=new Date(date).toISOString();}catch(_){return toast(t('زمان رویداد معتبر نیست.','Invalid event date.'));}
+    if(poster){try{const u=new URL(poster);if(u.protocol!=='https:')throw new Error();}catch(_){return toast(t('لینک تصویر باید HTTPS معتبر باشد.','Poster image must use a valid HTTPS URL.'));}}
+    const result=await db.from('limo_live_posters').insert({owner_id:uid(),title,starts_at,location,description,poster_url:poster||null});
+    if(result.error) return toast(t('انتشار پوستر ناموفق بود: ','Could not publish poster: ')+result.error.message);
+    toast(t('پوستر رویداد منتشر شد.','Event poster published.'));
+    renderPosters();
+  }
+  async function deletePoster(id) {
+    if(!isUuid(id)||!confirm(t('این پوستر حذف شود؟','Delete this poster?')))return;
+    const result=await db.from('limo_live_posters').delete().eq('id',id).eq('owner_id',uid());
+    if(result.error)return toast(result.error.message);
+    loadPosters();
+  }
+
+    /* --------------------------- CONTACT NOTEBOOK -------------------------- */
   let contacts = [];
   let editingContact = null;
   function renderContacts() {
@@ -416,7 +565,7 @@
     loadJobs();
   }
 
-  const handlers = {appcenter:renderAppCenter,shell:renderShell,secure:renderSecure,contacts:renderContacts,worldplus:renderWorldPlus};
+  const handlers = {appcenter:renderAppCenter,shell:renderShell,secure:renderSecure,contacts:renderContacts,worldplus:renderWorldPlus,games:renderGames,music:renderMusic,market:renderMarket,news:renderNews,posters:renderPosters};
   const baseRender = window.renderSubMenu;
   window.renderSubMenu = key => {
     if (handlers[key]) {
@@ -431,6 +580,8 @@
   };
   window.LimoV214 = {
     go,renderAppCenter,renderShell,setTheme,applyAccent,resetShell,
+    renderGames,rollDice,newGuessGame,checkGuess,renderMusic,loadLocalAudio,clearLocalAudio,
+    renderMarket,loadMarketItems,createMarketItem,deleteMarketItem,renderNews,loadCommunityNews,renderPosters,loadPosters,createPoster,deletePoster,
     renderContacts,loadContacts,filterContacts,saveContact,editContact,cancelContactEdit,deleteContact,startContactChat,
     renderSecure,openSecureConversation,loadSecureMessages,sendSecureMessage,
     renderWorldPlus,worldTab,loadWorldFeed,createWorldPost,toggleLike,toggleFollow,commentPost,
