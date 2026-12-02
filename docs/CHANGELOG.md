@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.14 — Complete
+- Added a standalone Limo 2.14 module and integrated navigation for App Center, Limo Shell, Security Chat beta, Contact Notebook and Limo World Professional.
+- Added account-private contacts, encrypted-message storage and social/job tables through an additive RLS-protected migration.
+- Preserved the existing Supabase project and existing user tables.
+- Retained existing offline and messenger functionality; no claim of Signal protocol or full audited E2EE.
+
 ## 2.13 — 2026-12-02
 - Added local offline workspace for notes, drafts, contacts and JSON backup export.
 - Added account-scoped local text outbox; queued messages remain pending until confirmed by Supabase.
