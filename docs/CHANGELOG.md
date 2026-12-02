@@ -45,3 +45,9 @@
 - Remove the duplicate settings shortcut from the chat header and place the phone-contact import plus at the end of the header actions.
 - Preserve theme previews, app grouping, phone contact import, secure-chat shortcut, and v2.15.4 login fixes.
 - No database changes.
+
+## 2.15.6 — Restore exact v2.13 interface
+- Restore the original v2.13 HTML/CSS interface baseline, five-tab navigation, compact settings profile card and grouped settings rows.
+- Stop loading the v2.15 UI overlay on top of the original interface.
+- Preserve the v2.14 feature module, Supabase integration, login/session repairs, offline workspace and existing user data.
+- No database changes.
