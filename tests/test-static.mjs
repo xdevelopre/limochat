@@ -20,12 +20,12 @@ nodeCheck(read('src/limo-v2.js'),'limo-v2.js syntax');
 fileCheck('supabase/functions/limo-session-manager/index.ts','limo-session-manager.ts syntax');
 fileCheck('supabase/functions/limo-push/index.ts','limo-push.ts syntax');
 try{JSON.parse(read('manifest.json'));check('manifest parses',true);}catch(e){check('manifest parses',false,e.message);}
-const app=read('index.html'),mod=read('src/limo-v2.js'),sql204=read('supabase/migrations/limochat-v2.04-migration.sql'),sql205=read('supabase/migrations/limochat-v2.05-migration.sql'),sql207=read('supabase/migrations/limochat-v2.07-migration.sql'),sql209=read('supabase/migrations/limochat-v2.09-migration.sql'),sql210=read('supabase/migrations/limochat-v2.10-migration.sql'),sessionEdge=read('limo-session-manager.ts'),pushEdge=read('limo-push.ts'),sw=read('sw.js');
-check('version label is 2.12',app.includes('<title>Limo Chat 2.13</title>')&&app.includes('Limo Chat v2.13'));
-check('module loader resolves the v2.12 module next to index.html',app.includes("new URL('./src/limo-v2.js?build=213-offline-grid', import.meta.url)"));
+const app=read('index.html'),mod=read('src/limo-v2.js'),sql204=read('supabase/migrations/limochat-v2.04-migration.sql'),sql205=read('supabase/migrations/limochat-v2.05-migration.sql'),sql207=read('supabase/migrations/limochat-v2.07-migration.sql'),sql209=read('supabase/migrations/limochat-v2.09-migration.sql'),sql210=read('supabase/migrations/limochat-v2.10-migration.sql'),sessionEdge=read('supabase/functions/limo-session-manager/index.ts'),pushEdge=read('supabase/functions/limo-push/index.ts'),sw=read('sw.js');
+check('version label is 2.13',app.includes('<title>Limo Chat 2.13</title>')&&app.includes('Limo Chat v2.13'));
+check('module loader resolves the v2.13 module in src/',app.includes("new URL('./src/limo-v2.js?build=213-offline-grid', import.meta.url)"));
 check('module loader preflights HTTP status, MIME and HTML fallbacks',app.includes('await fetch(moduleUrl')&&app.includes('probe.ok')&&app.includes("probe.headers.get('content-type')")&&app.includes("sample.startsWith('<html')"));
 check('module loader gives a useful file protocol warning',app.includes("location.protocol === 'file:'")&&app.includes('HTTPS'));
-check('module file exists beside index.html',fs.existsSync(path.join(root,'limo-v2.js')));
+check('module file exists beside index.html',fs.existsSync(path.join(root,'src/limo-v2.js')));
 check('module loader checks exposed API',app.includes('if (!window.LimoV2) throw new Error'));
 check('module bridge initialized before import',app.indexOf('window.LimoCore = {')<app.indexOf('window.ensureLimoV2().catch'));
 check('feature module requires bridge',mod.includes('const core = window.LimoCore'));
