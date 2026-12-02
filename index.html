@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#a7ef45">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<title>Limo Chat 2.14</title>
+<title>Limo Chat 2.15</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -2882,6 +2882,10 @@ window.LimoCore = {
 };
 window.ensureLimoV2().catch(error => { console.error('Limo v2 module load failed:', error); const box=document.getElementById('submenu-body'); if(box && document.getElementById('submenu')?.classList.contains('active')) box.textContent='ماژول قابلیت‌ها بارگذاری نشد: '+(error?.message||error)+' — اتصال اینترنت، نام دقیق limo-v2.js و انتشار فایل در ریشه GitHub Pages را بررسی کنید.'; window.showToast('اتصال ماژول قابلیت‌ها ناموفق بود؛ از بخش عیب‌یابی دوباره تلاش کنید.'); });
 window.__limoClearBootGuard?.();
+</script>
+<script type="module">
+  await window.ensureLimoV2();
+  await import('./src/limo-v2-15-ui.js?build=215-organized-ui');
 </script>
 </body>
 </html>
