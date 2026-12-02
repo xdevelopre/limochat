@@ -145,5 +145,5 @@ check('Live Poster board labels event notices rather than live video',addon.incl
 check('App Center migration creates market and poster tables with RLS',appCenterSql.includes('create table if not exists public.limo_market_items')&&appCenterSql.includes('create table if not exists public.limo_live_posters')&&appCenterSql.includes('enable row level security'));
 check('App Center migration grants only authenticated data access',appCenterSql.includes('from anon, authenticated, public')&&appCenterSql.includes('grant select,insert,update,delete on public.limo_market_items to authenticated')&&appCenterSql.includes('grant select,insert,update,delete on public.limo_live_posters to authenticated'));
 check('All new App Center routes are included in lazy loading',app.includes("'games','music','market','search','news','posters'"));
-const report=`Limo Chat 2.15.1 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
+const report=`Limo Chat 2.15.3 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
