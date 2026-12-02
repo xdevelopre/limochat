@@ -108,6 +108,7 @@ check('source and edge functions are organized in folders',fs.existsSync(path.jo
 const addon=read('src/limo-v2-14.js');
 const sql214=read('supabase/migrations/20261202090000_limo_v2_14_complete_workspace.sql');
 const acl214=read('supabase/migrations/20261202093000_limo_v214_data_api_acl.sql');
+const appCenterSql=read('supabase/migrations/20261202100000_limo_v214_app_center.sql');
 check('Limo 2.14 feature API exposes all five requested sections',addon.includes('appcenter:renderAppCenter')&&addon.includes('shell:renderShell')&&addon.includes('secure:renderSecure')&&addon.includes('contacts:renderContacts')&&addon.includes('worldplus:renderWorldPlus'));
 check('Limo Shell offers Aero, Light, Dark, Carbon and Neon',addon.includes("id:'aero'")&&addon.includes("id:'light'")&&addon.includes("id:'dark'")&&addon.includes("id:'carbon'")&&addon.includes("id:'neon'")&&addon.includes('function applyAccent'));
 check('Contact Notebook persists by authenticated account',addon.includes("from('limo_contacts')")&&addon.includes(".eq('owner_id', uid())")&&addon.includes('saveContact')&&addon.includes('deleteContact'));
@@ -122,5 +123,14 @@ check('Security Chat has no UPDATE privilege and no public truncate privileges',
 check('Limo 2.14 new sections are reachable from navigation',app.includes("const featureKeys=")&&['appcenter','shell','secure','contacts','worldplus'].every(key=>app.includes("'"+key+"'")));
 check('new module is precached by service worker',sw.includes("'./src/limo-v2-14.js'"));
 check('Limo Shell and Security Chat are labelled in UI',app.includes('Limo Shell')&&app.includes('Security Chat (Beta)'));
+check('App Center exposes games, music, market, search, news and event posters',addon.includes('games:renderGames')&&addon.includes('music:renderMusic')&&addon.includes('market:renderMarket')&&addon.includes('news:renderNews')&&addon.includes('posters:renderPosters'));
+check('Limo Games includes dice and number guessing',addon.includes('function rollDice()')&&addon.includes('function checkGuess()'));
+check('Limo Music is local-only and enforces audio file limits',addon.includes("file.type.startsWith('audio/')")&&addon.includes('50*1024*1024')&&addon.includes('URL.createObjectURL(file)')&&!addon.includes("storage.upload"));
+check('Limo Market is an RLS-protected listing board, not fake checkout',addon.includes("from('limo_market_items')")&&addon.includes('createMarketItem')&&addon.includes('payment processing are not enabled'));
+check('Limo News identifies community posts as unverified',addon.includes('posts are not editorially verified news'));
+check('Live Poster board labels event notices rather than live video',addon.includes("from('limo_live_posters')")&&addon.includes('does not stream live audio or video'));
+check('App Center migration creates market and poster tables with RLS',appCenterSql.includes('create table if not exists public.limo_market_items')&&appCenterSql.includes('create table if not exists public.limo_live_posters')&&appCenterSql.includes('enable row level security'));
+check('App Center migration grants only authenticated data access',appCenterSql.includes('from anon, authenticated, public')&&appCenterSql.includes('grant select,insert,update,delete on public.limo_market_items to authenticated')&&appCenterSql.includes('grant select,insert,update,delete on public.limo_live_posters to authenticated'));
+check('All new App Center routes are included in lazy loading',app.includes("'games','music','market','search','news','posters'"));
 const report=`Limo Chat 2.14 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
