@@ -26,7 +26,7 @@ fileCheck('supabase/functions/limo-push/index.ts','limo-push.ts syntax');
 try{JSON.parse(read('manifest.json'));check('manifest parses',true);}catch(e){check('manifest parses',false,e.message);}
 const app=read('index.html'),mod=read('src/limo-v2.js'),sql204=read('supabase/migrations/limochat-v2.04-migration.sql'),sql205=read('supabase/migrations/limochat-v2.05-migration.sql'),sql207=read('supabase/migrations/limochat-v2.07-migration.sql'),sql209=read('supabase/migrations/limochat-v2.09-migration.sql'),sql210=read('supabase/migrations/limochat-v2.10-migration.sql'),sessionEdge=read('supabase/functions/limo-session-manager/index.ts'),pushEdge=read('supabase/functions/limo-push/index.ts'),sw=read('sw.js');
 check('version label is 2.15',app.includes('<title>Limo Chat 2.15</title>'));
-check('v2.15 organized UI module is loaded after core modules',app.includes("await window.ensureLimoV2()")&&app.includes("await import('./src/limo-v2-15-ui.js?build=215-organized-ui')"));
+check('v2.15 organized UI module is loaded after core modules',app.includes("await window.ensureLimoV2()")&&app.includes("await import('./src/limo-v2-15-ui.js?build=2151-settings-reference')"));
 check('module loader resolves the v2.14 module in src/',app.includes("new URL('./src/limo-v2.js?build=214-complete', import.meta.url)"));
 check('module loader preflights HTTP status, MIME and HTML fallbacks',app.includes('await fetch(moduleUrl')&&app.includes('probe.ok')&&app.includes("probe.headers.get('content-type')")&&app.includes("sample.startsWith('<html')"));
 check('module loader gives a useful file protocol warning',app.includes("location.protocol === 'file:'")&&app.includes('HTTPS'));
@@ -128,7 +128,9 @@ const ui215=read('src/limo-v2-15-ui.js');
 check('v2.15 adds a device contact picker and VCF fallback',ui215.includes('navigator.contacts.select')&&ui215.includes('parseVCard')&&ui215.includes("from('limo_contacts').insert(rows)"));
 check('v2.15 adds secure chat and message search to conversation actions',ui215.includes('شروع چت ایمن')&&ui215.includes("openSubMenu?.('secure')")&&ui215.includes('جستجو در پیام‌ها'));
 check('v2.15 shows theme previews and grouped app categories',ui215.includes('limo-theme-preview')&&ui215.includes('groupApps')&&ui215.includes('سرگرمی')&&ui215.includes('بازار و رویدادها'));
-check('v2.15 uses paged five-section navigation',ui215.includes('گفتگوها')&&ui215.includes('مخاطبین')&&ui215.includes('برنامک‌ها')&&ui215.includes('تماس‌ها')&&ui215.includes('تنظیمات'));
+check('v2.15.1 preserves exactly five requested tabs',ui215.includes("switchTab('main',this)")&&ui215.includes("switchTab('calls',this)")&&ui215.includes("switchTab('apps',this)")&&ui215.includes("switchTab('settings',this)")&&ui215.includes("switchTab('profile',this)")&&!ui215.includes('limoOpenContactsTab'));
+check('v2.15.1 builds a single reference-style settings panel',ui215.includes('rebuildSettingsLikeReference')&&ui215.includes('settings-list-card')&&ui215.includes('settings-profile-hero')&&ui215.includes('settings-camera'));
+check('v2.15.1 settings search filters settings rows',ui215.includes('جستجو در تنظیمات')&&ui215.includes('row.hidden=!!q'));
 check('Limo Shell and Security Chat are labelled in UI',app.includes('Limo Shell')&&app.includes('Security Chat (Beta)'));
 check('App Center exposes games, music, market, search, news and event posters',addon.includes('games:renderGames')&&addon.includes('music:renderMusic')&&addon.includes('market:renderMarket')&&addon.includes('news:renderNews')&&addon.includes('posters:renderPosters'));
 check('Limo Games includes dice and number guessing',addon.includes('function rollDice()')&&addon.includes('function checkGuess()'));
@@ -140,5 +142,5 @@ check('Live Poster board labels event notices rather than live video',addon.incl
 check('App Center migration creates market and poster tables with RLS',appCenterSql.includes('create table if not exists public.limo_market_items')&&appCenterSql.includes('create table if not exists public.limo_live_posters')&&appCenterSql.includes('enable row level security'));
 check('App Center migration grants only authenticated data access',appCenterSql.includes('from anon, authenticated, public')&&appCenterSql.includes('grant select,insert,update,delete on public.limo_market_items to authenticated')&&appCenterSql.includes('grant select,insert,update,delete on public.limo_live_posters to authenticated'));
 check('All new App Center routes are included in lazy loading',app.includes("'games','music','market','search','news','posters'"));
-const report=`Limo Chat 2.15 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
+const report=`Limo Chat 2.15.1 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
