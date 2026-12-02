@@ -33,3 +33,8 @@
 - Add stage-specific diagnostics for profile initialization failures.
 - Revoke unnecessary anon grants from authenticated-only tables while preserving authenticated privileges and RLS.
 - No existing user, message, chat, or business data is deleted or rewritten.
+
+## 2.15.4 — Settings profile DOM repair
+- Fix the post-login null dereference: the reference-style settings rebuild detached the original `#settings-name` and `#settings-username` nodes.
+- Move the original ID-bearing nodes into the settings hero instead of creating disconnected mirror elements.
+- No database or user-data changes required.

@@ -232,16 +232,18 @@
     const loose=[...scroll.querySelectorAll(':scope > .setting-row')];
     const allRows=[...rows,...loose].filter((row,index,list)=>list.indexOf(row)===index);
     if(!profile||!allRows.length)return;
+    const avatar=profile.querySelector('#settings-avatar');
+    const name=profile.querySelector('#settings-name'),username=profile.querySelector('#settings-username');
+    // Keep the original, ID-bearing profile nodes attached to the live document.
+    // Core renderProfile() updates these IDs after login; cloning them leaves the
+    // originals in a detached card and causes a null dereference during login.
+    if(!avatar||!name||!username)return;
     const hero=document.createElement('div');hero.className='settings-profile-hero';
     const photo=document.createElement('button');photo.type='button';photo.className='settings-profile-photo';photo.setAttribute('aria-label','تغییر تصویر پروفایل');
-    const avatar=profile.querySelector('#settings-avatar');
-    if(avatar){avatar.classList.add('settings-avatar-large');photo.append(avatar);}
+    avatar.classList.add('settings-avatar-large');photo.append(avatar);
     const camera=document.createElement('span');camera.className='settings-camera';camera.innerHTML='<i class="fa-solid fa-camera"></i>';photo.append(camera);
     photo.addEventListener('click',()=>window.openProfileAvatarPicker?.());
-    const name=profile.querySelector('#settings-name'),username=profile.querySelector('#settings-username');
-    const nameNode=document.createElement('strong');nameNode.id='settings-hero-name';nameNode.textContent=name?.textContent||'Limo Chat';
-    const userNode=document.createElement('small');userNode.id='settings-hero-username';userNode.textContent=username?.textContent||'';
-    hero.append(photo,nameNode,userNode);
+    hero.append(photo,name,username);
     const searchWrap=document.createElement('div');searchWrap.className='settings-search';searchWrap.innerHTML='<input type="search" placeholder="جستجو در تنظیمات…" aria-label="جستجو در تنظیمات">';
     const card=document.createElement('div');card.className='settings-list-card';
     allRows.forEach(row=>card.append(row));
@@ -262,13 +264,7 @@
       const more=document.createElement('button');more.type='button';more.title='گزینه‌های بیشتر';more.innerHTML='<i class="fa-solid fa-ellipsis-vertical"></i>';more.onclick=()=>window.openSubMenu?.('about');
       actions.append(qr,find,more);topbar.append(actions);
     }
-    const originalName=name?.textContent,originalUser=username?.textContent;
-    const observer=new MutationObserver(()=>{
-      if(nameNode.textContent!==name?.textContent)nameNode.textContent=name?.textContent||originalName||'Limo Chat';
-      if(userNode.textContent!==username?.textContent)userNode.textContent=username?.textContent||originalUser||'';
-    });
-    if(name)observer.observe(name,{childList:true,subtree:true,characterData:true});
-    if(username)observer.observe(username,{childList:true,subtree:true,characterData:true});
+    // The original profile nodes remain live; no mirror observer is required.
   }
   function addHeaderContactPlus() {
     const actions=document.querySelector('#screen-main .top-actions');
