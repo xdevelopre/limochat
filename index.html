@@ -895,7 +895,7 @@ function renderProfile() {
   setText('profile-page-bio', currentUserData.bio || 'برای معرفی خود، بیوگرافی اضافه کنید.');
   setText('profile-info-name', name);
   setText('profile-info-username', username);
-  setText('profile-info-id', currentUserData.uid ? 'limo_' + currentUserData.uid.replaceAll('-', '').slice(0, 12) : '—');
+  setText('profile-info-id', currentUserData.uid ? 'limo_' + currentUserData.uid.replace(/-/g, '').slice(0, 12) : '—');
   const premium = isPremiumActive();
   setText('profile-page-status', premium ? 'اشتراک ویژه فعال' : 'حساب رایگان');
   const status = $('profile-page-status');
