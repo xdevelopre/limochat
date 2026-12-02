@@ -216,6 +216,37 @@
     loadMarketItems();
   }
 
+  /* -------------------------------- SEARCH ------------------------------ */
+  function renderLimoSearch() {
+    if (!requireUser()) return;
+    setPage('Limo Search',
+      '<div class="l14-card"><h3>' + t('جستجوی یکپارچه','Unified search') + '</h3><input id="l14-search-query" class="l14-input" maxlength="100" placeholder="' + t('عبارت جستجو را وارد کنید…','Enter a search term…') + '" onkeydown="if(event.key===\'Enter\')LimoV214.runLimoSearch()"><button class="l14-btn" onclick="LimoV214.runLimoSearch()">' + t('جستجو','Search') + '</button><p class="l14-muted">' + t('جستجو در پیام‌های قابل‌دسترسی، پیام‌های عمومی، پست‌های World و دفترچه مخاطبان انجام می‌شود.','Searches messages visible to your account, public messages, World posts and your contact notebook.') + '</p></div><div id="l14-search-results" class="l14-list"></div>');
+  }
+  async function runLimoSearch() {
+    const field=$('l14-search-query');
+    const q=field?field.value.trim():'';
+    const target=$('l14-search-results');
+    if(!target)return;
+    if(q.length<2)return toast(t('حداقل دو نویسه وارد کنید.','Enter at least two characters.'));
+    target.innerHTML='<div class="l14-status">'+t('در حال جستجو…','Searching…')+'</div>';
+    const pattern='%'+q.replace(/[\\%_]/g,'\\$&')+'%';
+    const [privateResult,globalResult,worldResult,contactResult]=await Promise.all([
+      db.from('messages').select('id,chat_id,sender_name,text,created_at').ilike('text',pattern).order('created_at',{ascending:false}).limit(20),
+      db.from('global_messages').select('id,sender_name,text,created_at').ilike('text',pattern).order('created_at',{ascending:false}).limit(20),
+      db.from('limo_world_posts').select('id,body,created_at').ilike('body',pattern).order('created_at',{ascending:false}).limit(20),
+      db.from('limo_contacts').select('id,display_name,username,notes').eq('owner_id',uid()).or('display_name.ilike.'+pattern+',username.ilike.'+pattern+',notes.ilike.'+pattern).limit(20)
+    ]);
+    const results=[];
+    (privateResult.data||[]).forEach(x=>results.push({kind:t('پیام خصوصی','Private message'),date:x.created_at,text:x.sender_name+': '+x.text,meta:x.chat_id.slice(0,8)}));
+    (globalResult.data||[]).forEach(x=>results.push({kind:t('پیام عمومی','Public message'),date:x.created_at,text:x.sender_name+': '+x.text}));
+    (worldResult.data||[]).forEach(x=>results.push({kind:'Limo World',date:x.created_at,text:x.body}));
+    (contactResult.data||[]).forEach(x=>results.push({kind:t('مخاطب','Contact'),text:x.display_name+(x.username?' · @'+x.username:'')+(x.notes?' — '+x.notes:'')}));
+    const ordered=results.slice(0,60);
+    target.innerHTML=ordered.length?ordered.map(x=>'<article class="l14-item"><div class="l14-item-head"><b>'+esc(x.kind)+'</b><small>'+(x.date?new Date(x.date).toLocaleString():'')+'</small></div><p style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;font-size:12px">'+esc(x.text)+'</p>'+(x.meta?'<small>'+esc(x.meta)+'</small>':'')+'</article>').join(''):'<div class="l14-status">'+t('نتیجه‌ای پیدا نشد.','No results found.')+'</div>';
+    const errors=[privateResult.error,globalResult.error,worldResult.error,contactResult.error].filter(Boolean);
+    if(errors.length)target.insertAdjacentHTML('afterbegin','<div class="l14-status">'+t('برخی منابع جستجو در دسترس نبودند: ','Some search sources were unavailable: ')+esc(errors.map(e=>e.message).join(' · '))+'</div>');
+  }
+
   /* -------------------------------- NEWS -------------------------------- */
   async function renderNews() {
     if (!requireUser()) return;
@@ -565,7 +596,7 @@
     loadJobs();
   }
 
-  const handlers = {appcenter:renderAppCenter,shell:renderShell,secure:renderSecure,contacts:renderContacts,worldplus:renderWorldPlus,games:renderGames,music:renderMusic,market:renderMarket,news:renderNews,posters:renderPosters};
+  const handlers = {appcenter:renderAppCenter,shell:renderShell,secure:renderSecure,contacts:renderContacts,worldplus:renderWorldPlus,games:renderGames,music:renderMusic,market:renderMarket,search:renderLimoSearch,news:renderNews,posters:renderPosters};
   const baseRender = window.renderSubMenu;
   window.renderSubMenu = key => {
     if (handlers[key]) {
@@ -581,6 +612,7 @@
   window.LimoV214 = {
     go,renderAppCenter,renderShell,setTheme,applyAccent,resetShell,
     renderGames,rollDice,newGuessGame,checkGuess,renderMusic,loadLocalAudio,clearLocalAudio,
+    renderLimoSearch,runLimoSearch,
     renderMarket,loadMarketItems,createMarketItem,deleteMarketItem,renderNews,loadCommunityNews,renderPosters,loadPosters,createPoster,deletePoster,
     renderContacts,loadContacts,filterContacts,saveContact,editContact,cancelContactEdit,deleteContact,startContactChat,
     renderSecure,openSecureConversation,loadSecureMessages,sendSecureMessage,
