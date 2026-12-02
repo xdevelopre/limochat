@@ -18,7 +18,7 @@ for(const f of ['index.html','admin.html']){
 }
 nodeCheck(read('src/limo-v2.js'),'limo-v2.js syntax');
 nodeCheck(read('src/offline.js'),'offline workspace module syntax');
-const offlineHtml=read('offline.html');for(const [i,match] of [...offlineHtml.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)].entries())if(!/\\bsrc\\s*=/.test(match[1]))nodeCheck(match[2],`offline.html inline script ${i+1} syntax`);
+const offlineHtml=read('offline.html');for(const [i,match] of [...offlineHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].entries())if(!/\bsrc\s*=/.test(match[1]))nodeCheck(match[2],`offline.html inline script ${i+1} syntax`);
 fileCheck('supabase/functions/limo-session-manager/index.ts','limo-session-manager.ts syntax');
 fileCheck('supabase/functions/limo-push/index.ts','limo-push.ts syntax');
 try{JSON.parse(read('manifest.json'));check('manifest parses',true);}catch(e){check('manifest parses',false,e.message);}
