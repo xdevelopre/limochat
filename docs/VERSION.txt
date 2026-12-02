@@ -1,2 +1,2 @@
-Limo Chat 2.15.6 — Restore exact v2.13 interface
-UI baseline: original Limo Chat 2.13 index layout, five-tab navigation, compact settings profile card and grouped settings rows. The v2.15 UI overlay is no longer loaded. The current v2.14 feature module, existing Supabase integration, login/session repairs, offline workspace and existing data remain in place. No database changes.
+Limo Chat 2.15.7 — Restore exact v2.13 UI
+Restores the original v2.13 index shell, CSS, screen markup, compact settings page, and five-tab navigation. Preserves current bounded session initialization and loads the v2.14 feature add-on on top of the v2.13 UI. No database changes.

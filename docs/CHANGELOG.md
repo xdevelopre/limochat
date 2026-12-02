@@ -51,3 +51,8 @@
 - Stop loading the v2.15 UI overlay on top of the original interface.
 - Preserve the v2.14 feature module, Supabase integration, login/session repairs, offline workspace and existing user data.
 - No database changes.
+
+## 2.15.7 — Restore v2.13 interface
+- Restore the original v2.13 index shell, CSS, screen markup, compact grouped settings, and five-tab navigation.
+- Preserve current bounded session initialization and the v2.14 feature add-on.
+- No database changes.
