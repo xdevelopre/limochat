@@ -263,5 +263,5 @@
   }
 
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-  window.addEventListener('load',()=>{buildMainNavigation();addHeaderContactPlus();setupAppCatalog();rebuildSettingsLikeReference();});
+  window.addEventListener('load',()=>{buildMainNavigation();addHeaderContactPlus();setupAppCatalog();});
 })();
