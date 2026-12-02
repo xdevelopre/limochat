@@ -1262,9 +1262,24 @@ async function initializeSession(session) {
       .select('*')
       .eq('id', user.id)
       .maybeSingle();
-    if (profileError) throw profileError;
 
-    // 2) کاربران قدیمی ممکن است پیش از نصب trigger ساخته شده باشند و نمایه نداشته باشند.
+    // اگر خواندن مستقیم پروفایل به‌دلیل RLS، کش PostgREST یا خطای موقت شکست خورد،
+    // مسیر امن RPC همان کاربر را امتحان می‌کنیم. تابع فقط auth.uid() جاری را برمی‌گرداند.
+    if (profileError) {
+      console.warn('Direct profile read failed; trying authenticated profile RPC:', {
+        code: profileError.code, message: profileError.message
+      });
+      const { data: recoveredProfile, error: recoveryError } = await supabase.rpc('ensure_limo_profile');
+      if (recoveryError) {
+        throw new Error(
+          'PROFILE_RECOVERY_FAILED: profile read: ' + (profileError.message || profileError.code || 'unknown') +
+          '; secure RPC: ' + (recoveryError.message || recoveryError.code || 'unknown')
+        );
+      }
+      profile = Array.isArray(recoveredProfile) ? recoveredProfile[0] : recoveredProfile;
+    }
+
+    // کاربران قدیمی ممکن است پیش از نصب trigger ساخته شده باشند و نمایه نداشته باشند.
     // RPC با SECURITY DEFINER فقط برای auth.uid() فعلی نمایه می‌سازد؛ کلاینت مجوز INSERT عمومی نمی‌گیرد.
     if (!profile) {
       const { data: ensuredProfile, error: ensureError } = await supabase.rpc('ensure_limo_profile');
