@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Limo Chat 2.11 — لیمو چت",
+  "name": "Limo Chat 2.13 — لیمو چت",
   "short_name": "Limo Chat",
-  "description": "پیام‌رسان لیمو چت نسخه ۲.۱۱ با پشتیبانی از چند حساب روی یک دستگاه",
+  "description": "پیام‌رسان لیمو چت نسخه ۲.۱۳ با پشتیبانی از چند حساب روی یک دستگاه",
   "lang": "fa",
   "dir": "auto",
   "start_url": "./index.html",
