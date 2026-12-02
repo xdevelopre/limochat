@@ -17,17 +17,19 @@ for(const f of ['index.html','admin.html']){
   scripts.forEach((x,i)=>nodeCheck(x[2],`${f}: inline module ${i+1} syntax`));
 }
 nodeCheck(read('src/limo-v2.js'),'limo-v2.js syntax');
+nodeCheck(read('src/limo-v2-14.js'),'Limo v2.14 extension syntax');
 nodeCheck(read('src/offline.js'),'offline workspace module syntax');
 const offlineHtml=read('offline.html');const offlineInline=offlineHtml.split('<script>\n')[1]?.split('</script>')[0]||'';nodeCheck(offlineInline,'offline.html inline script syntax');
 fileCheck('supabase/functions/limo-session-manager/index.ts','limo-session-manager.ts syntax');
 fileCheck('supabase/functions/limo-push/index.ts','limo-push.ts syntax');
 try{JSON.parse(read('manifest.json'));check('manifest parses',true);}catch(e){check('manifest parses',false,e.message);}
 const app=read('index.html'),mod=read('src/limo-v2.js'),sql204=read('supabase/migrations/limochat-v2.04-migration.sql'),sql205=read('supabase/migrations/limochat-v2.05-migration.sql'),sql207=read('supabase/migrations/limochat-v2.07-migration.sql'),sql209=read('supabase/migrations/limochat-v2.09-migration.sql'),sql210=read('supabase/migrations/limochat-v2.10-migration.sql'),sessionEdge=read('supabase/functions/limo-session-manager/index.ts'),pushEdge=read('supabase/functions/limo-push/index.ts'),sw=read('sw.js');
-check('version label is 2.13',app.includes('<title>Limo Chat 2.13</title>')&&app.includes('Limo Chat v2.13'));
-check('module loader resolves the v2.13 module in src/',app.includes("new URL('./src/limo-v2.js?build=213-offline-grid', import.meta.url)"));
+check('version label is 2.14',app.includes('<title>Limo Chat 2.14</title>')&&app.includes('Limo Chat v2.14'));
+check('module loader resolves the v2.14 module in src/',app.includes("new URL('./src/limo-v2.js?build=214-complete', import.meta.url)"));
 check('module loader preflights HTTP status, MIME and HTML fallbacks',app.includes('await fetch(moduleUrl')&&app.includes('probe.ok')&&app.includes("probe.headers.get('content-type')")&&app.includes("sample.startsWith('<html')"));
 check('module loader gives a useful file protocol warning',app.includes("location.protocol === 'file:'")&&app.includes('HTTPS'));
 check('module file exists beside index.html',fs.existsSync(path.join(root,'src/limo-v2.js')));
+check('v2.14 extension file exists and is loaded',fs.existsSync(path.join(root,'src/limo-v2-14.js'))&&app.includes("new URL('./src/limo-v2-14.js?build=214-complete', import.meta.url)")&&app.includes('await import(addonUrl)')&&app.includes('window.LimoV214'));
 check('module loader checks exposed API',app.includes('if (!window.LimoV2) throw new Error'));
 check('module bridge initialized before import',app.indexOf('window.LimoCore = {')<app.indexOf('window.ensureLimoV2().catch'));
 check('feature module requires bridge',mod.includes('const core = window.LimoCore'));
@@ -57,7 +59,7 @@ check('Push Edge restricts message table and validates author',pushEdge.includes
 check('Push Edge keeps secrets on server',pushEdge.includes('SUPABASE_SERVICE_ROLE_KEY')&&pushEdge.includes('VAPID_PRIVATE_KEY')&&!app.includes('VAPID_PRIVATE_KEY'));
 check('Push Edge honors per-user preview preference and stale endpoint cleanup',pushEdge.includes('notificationPreview')&&pushEdge.includes('statusCode === 410'));
 check('Push database table has owner RLS policies',sql205.includes('create table if not exists public.push_subscriptions')&&sql205.includes('limo_push_subscriptions_insert_self'));
-check('service worker handles Push and notification clicks with refreshed cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.13-offline-shell-grid'));
+check('service worker handles Push and notification clicks with refreshed cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.14-complete')&&sw.includes("'./src/limo-v2-14.js'"));
 check('English UI strings are reversible back to Persian',mod.includes('localeOriginalText')&&mod.includes('localeOriginalAttrs')&&mod.includes('Object.assign(basicTranslations'));
 check('deep links validate membership before opening private chats',mod.includes("params.get('chat')")&&mod.includes("eq('user_id',user().uid)"));
 check('logo uses vector asset',app.includes('src="./logo.svg"')&&fs.existsSync(path.join(root,'logo.svg')));
@@ -96,12 +98,26 @@ check('account switcher UI lists stored accounts',app.includes('saved-account-li
 check('standalone splash watchdog runs before external Supabase module and has a retry action',app.indexOf('window.__limoClearBootGuard') < app.indexOf('<script type="module">') && app.includes("}, 10000);") && app.includes("window.location.reload()"));
 check('boot watchdog is cleared only after the main module initializes',app.includes('window.__limoClearBootGuard?.();'));
 
-const report=`Limo Chat 2.13 static checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
-fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
-
 check('offline shell assets cached by service worker',sw.includes("./offline.html")&&sw.includes("./src/offline.js")&&app.includes("location.href='./offline.html'"));
 check('service worker caches full esm.sh dependency graph',sw.includes("url.hostname==='esm.sh'"));
 check('offline workspace and local outbox are implemented',read('src/offline.js').includes('ownerId')&&read('src/offline.js').includes('client_message_id'));
 check('offline page provides notes, drafts, local contacts and export',read('offline.html').includes('id="notes"')&&read('offline.html').includes('id="drafts"')&&read('offline.html').includes('id="contacts"')&&read('offline.html').includes('limo-offline-backup.json'));
 check('apps catalogue is a responsive icon grid',app.includes('.apps-catalog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))'));
 check('source and edge functions are organized in folders',fs.existsSync(path.join(root,'src/limo-v2.js'))&&fs.existsSync(path.join(root,'supabase/functions/limo-push/index.ts'))&&fs.existsSync(path.join(root,'supabase/functions/limo-session-manager/index.ts')));
+
+const addon=read('src/limo-v2-14.js');
+const sql214=read('supabase/migrations/20261202090000_limo_v2_14_complete_workspace.sql');
+check('Limo 2.14 feature API exposes all five requested sections',addon.includes('appcenter:renderAppCenter')&&addon.includes('shell:renderShell')&&addon.includes('secure:renderSecure')&&addon.includes('contacts:renderContacts')&&addon.includes('worldplus:renderWorldPlus'));
+check('Limo Shell offers Aero, Light, Dark, Carbon and Neon',addon.includes("id:'aero'")&&addon.includes("id:'light'")&&addon.includes("id:'dark'")&&addon.includes("id:'carbon'")&&addon.includes("id:'neon'")&&addon.includes('function applyAccent'));
+check('Contact Notebook persists by authenticated account',addon.includes("from('limo_contacts')")&&addon.includes(".eq('owner_id', uid())")&&addon.includes('saveContact')&&addon.includes('deleteContact'));
+check('Security Chat encrypts before database insert and has explicit beta limitations',addon.includes("name:'AES-GCM'")&&addon.includes('crypto.subtle.encrypt')&&addon.includes("from('limo_secure_messages').insert")&&addon.includes('does not implement Signal')&&addon.includes('forward secrecy'));
+check('Security Chat does not write plaintext message body to the database',addon.includes('ciphertext:toB64(cipher)')&&!addon.includes("from('limo_secure_messages').insert({conversation_key:secureConversation,sender_id:uid(),recipient_id:securePeer,text:"));
+check('Limo World supports posts, comments, likes, follows and job listings',addon.includes("from('limo_world_posts')")&&addon.includes("from('limo_world_comments')")&&addon.includes("from('limo_world_likes')")&&addon.includes("from('limo_world_follows')")&&addon.includes("from('limo_jobs')"));
+check('v2.14 tables enable RLS', ['limo_contacts','limo_secure_messages','limo_world_posts','limo_world_comments','limo_world_likes','limo_world_follows','limo_jobs'].every(name=>new RegExp('alter table public\\.'+name+' enable row level security','i').test(sql214)));
+check('v2.14 exposed tables explicitly grant authenticated access', ['limo_contacts','limo_secure_messages','limo_world_posts','limo_world_comments','limo_world_likes','limo_world_follows','limo_jobs'].every(name=>sql214.includes('grant select')&&new RegExp('grant [^;]+ on public\\.'+name+' to authenticated','i').test(sql214)));
+check('v2.14 SQL migration is additive and repeat-safe',sql214.includes('create table if not exists')&&sql214.includes('drop policy if exists')&&sql214.includes("on conflict(version) do nothing")&&!/\\b(drop\\s+table|truncate|drop\\s+schema)\\b/i.test(sql214.replace(/--[^\\n]*/g,'')));
+check('Limo 2.14 new sections are reachable from navigation',app.includes("const featureKeys=")&&['appcenter','shell','secure','contacts','worldplus'].every(key=>app.includes("'"+key+"'")));
+check('new module is precached by service worker',sw.includes("'./src/limo-v2-14.js'"));
+check('Limo Shell and Security Chat are labelled in UI',app.includes('Limo Shell')&&app.includes('Security Chat (Beta)'));
+const report=`Limo Chat 2.14 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
+fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
