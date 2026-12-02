@@ -107,6 +107,7 @@ check('source and edge functions are organized in folders',fs.existsSync(path.jo
 
 const addon=read('src/limo-v2-14.js');
 const sql214=read('supabase/migrations/20261202090000_limo_v2_14_complete_workspace.sql');
+const acl214=read('supabase/migrations/20261202093000_limo_v214_data_api_acl.sql');
 check('Limo 2.14 feature API exposes all five requested sections',addon.includes('appcenter:renderAppCenter')&&addon.includes('shell:renderShell')&&addon.includes('secure:renderSecure')&&addon.includes('contacts:renderContacts')&&addon.includes('worldplus:renderWorldPlus'));
 check('Limo Shell offers Aero, Light, Dark, Carbon and Neon',addon.includes("id:'aero'")&&addon.includes("id:'light'")&&addon.includes("id:'dark'")&&addon.includes("id:'carbon'")&&addon.includes("id:'neon'")&&addon.includes('function applyAccent'));
 check('Contact Notebook persists by authenticated account',addon.includes("from('limo_contacts')")&&addon.includes(".eq('owner_id', uid())")&&addon.includes('saveContact')&&addon.includes('deleteContact'));
@@ -116,6 +117,8 @@ check('Limo World supports posts, comments, likes, follows and job listings',add
 check('v2.14 tables enable RLS', ['limo_contacts','limo_secure_messages','limo_world_posts','limo_world_comments','limo_world_likes','limo_world_follows','limo_jobs'].every(name=>new RegExp('alter table public\\.'+name+' enable row level security','i').test(sql214)));
 check('v2.14 exposed tables explicitly grant authenticated access', ['limo_contacts','limo_secure_messages','limo_world_posts','limo_world_comments','limo_world_likes','limo_world_follows','limo_jobs'].every(name=>sql214.includes('grant select')&&new RegExp('grant [^;]+ on public\\.'+name+' to authenticated','i').test(sql214)));
 check('v2.14 SQL migration is additive and repeat-safe',sql214.includes('create table if not exists')&&sql214.includes('drop policy if exists')&&sql214.includes("on conflict(version) do nothing")&&!/\\b(drop\\s+table|truncate|drop\\s+schema)\\b/i.test(sql214.replace(/--[^\\n]*/g,'')));
+check('v2.14 ACL migration revokes anon and PUBLIC grants',acl214.includes('from anon, authenticated, public')&&acl214.includes('grant select, insert, update, delete on public.limo_contacts to authenticated'));
+check('Security Chat has no UPDATE privilege and no public truncate privileges',acl214.includes('grant select, insert, delete on public.limo_secure_messages to authenticated')&&acl214.includes('revoke all privileges')&&!/grant[^;]+on public\\.limo_secure_messages to authenticated/i.test(acl214));
 check('Limo 2.14 new sections are reachable from navigation',app.includes("const featureKeys=")&&['appcenter','shell','secure','contacts','worldplus'].every(key=>app.includes("'"+key+"'")));
 check('new module is precached by service worker',sw.includes("'./src/limo-v2-14.js'"));
 check('Limo Shell and Security Chat are labelled in UI',app.includes('Limo Shell')&&app.includes('Security Chat (Beta)'));
