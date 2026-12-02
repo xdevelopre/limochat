@@ -670,7 +670,7 @@ window.ensureLimoV2 = async () => {
 };
 window.openSubMenu = async key => {
   if (!currentUserData) return openAuth();
-  const featureKeys=['world','ai','space','mini','schedule','premium','language','limoid','install','diagnostics','appcenter','shell','secure','contacts','worldplus'];
+  const featureKeys=['world','ai','space','mini','schedule','premium','language','limoid','install','diagnostics','appcenter','shell','secure','contacts','worldplus','games','music','market','search','news','posters'];
   $('submenu').classList.add('active');
   if (featureKeys.includes(key) && (!window.LimoV2 || !window.LimoV214)) {
     $('submenu-title').textContent='در حال بارگذاری…';
