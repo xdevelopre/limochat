@@ -109,7 +109,7 @@
     const handle = document.createElement('p'); handle.className = 'limo-v2-muted'; handle.dir = 'ltr'; handle.textContent = '@' + (profile.username || 'user');
     const bio = document.createElement('p'); bio.textContent = profile.bio || 'بدون بیوگرافی';
     const details = document.createElement('div'); details.className='limo-v2-note'; details.style.textAlign='right';
-    const publicId=document.createElement('div');publicId.textContent='شناسه لیمو: '+(profile.public_id||('limo_'+String(profile.id).replaceAll('-','').slice(0,12)));
+    const publicId=document.createElement('div');publicId.textContent='شناسه لیمو: '+(profile.public_id||('limo_'+String(profile.id).replace(/-/g,'').slice(0,12)));
     const premium=document.createElement('div');const premiumActive=!!profile.is_premium&&(!profile.premium_expires_at||Date.parse(profile.premium_expires_at)>Date.now());premium.textContent=premiumActive?'اشتراک ویژه فعال':'حساب رایگان';details.append(publicId,premium);
     const action = document.createElement('button'); action.type = 'button'; action.className = 'limo-v2-btn'; action.style.width = '100%';
     const icon = document.createElement('i'); icon.className = 'fa-solid fa-message'; action.append(icon, document.createTextNode(' شروع گفتگوی خصوصی'));
@@ -707,7 +707,7 @@
   }
 
   function renderProfileId(){
-    const me=user();if(!me)return;const publicId=`limo_${me.uid.replaceAll('-','').slice(0,12)}`;const profileUrl=core.getBaseUrl()+`?user=${encodeURIComponent(me.username)}`;
+    const me=user();if(!me)return;const publicId=`limo_${me.uid.replace(/-/g,'').slice(0,12)}`;const profileUrl=core.getBaseUrl()+`?user=${encodeURIComponent(me.username)}`;
     featureHeader('Limo ID · هویت دیجیتال');
     setBody(`<div class="limo-v2-card" style="text-align:center"><div class="limo-v2-stat">${esc(publicId)}</div><p class="limo-v2-muted">شناسه پایدار حساب؛ برای جستجوی کاربر همچنان از @نام‌کاربری استفاده کن.</p><button class="limo-v2-btn" onclick="LimoV2.copyText('${publicId}')">کپی Limo ID</button><button class="limo-v2-btn secondary" onclick="LimoV2.copyText('${esc(profileUrl)}')">کپی لینک پروفایل</button></div><div class="limo-v2-note">این شناسه از UUID حساب ساخته شده و برای کپی و شناسایی پایدار است. لینک نمایه برای اشتراک‌گذاری آیدی کاربری است؛ گفتگوی مستقیم از جستجوی @نام‌کاربری در برنامه باز می‌شود.</div>`);
   }

@@ -1,4 +1,4 @@
-# Limo Chat 2.13 — Release package
+# Limo Chat 2.15.8 — Stabilization and feature hub
 
 پیام‌رسان وب/PWA فارسی با رابط سبز لیمویی، Supabase Auth/Postgres/Realtime/Storage و استقرار استاتیک روی GitHub Pages یا Cloudflare Pages.
 

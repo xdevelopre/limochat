@@ -1,2 +1,2 @@
-Limo Chat 2.15.7 — Restore exact v2.13 UI
-Restores the original v2.13 index shell, CSS, screen markup, compact settings page, and five-tab navigation. Preserves current bounded session initialization and loads the v2.14 feature add-on on top of the v2.13 UI. No database changes.
+Limo Chat 2.15.8 — Stabilization and feature hub
+Preserves the original v2.13 UI shell, compact grouped settings and five-tab navigation. Hardens profile recovery and non-critical post-login initialization, loads all v2.14 routes consistently, and groups the 15 feature concepts in the Apps feature hub with clear active/experimental/planned labels. Adds local-only Limo Decision prototype and manual Limo Live translation handoff. Updates service-worker cache for the new build. No Supabase migration or user-data rewrite.
