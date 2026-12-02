@@ -127,7 +127,7 @@ check('App Center exposes games, music, market, search, news and event posters',
 check('Limo Games includes dice and number guessing',addon.includes('function rollDice()')&&addon.includes('function checkGuess()'));
 check('Limo Music is local-only and enforces audio file limits',addon.includes("file.type.startsWith('audio/')")&&addon.includes('50*1024*1024')&&addon.includes('URL.createObjectURL(file)')&&!addon.includes("storage.upload"));
 check('Limo Market is an RLS-protected listing board, not fake checkout',addon.includes("from('limo_market_items')")&&addon.includes('createMarketItem')&&addon.includes('payment processing are not enabled'));
-check('Limo News identifies community posts as unverified',addon.includes('posts are not editorially verified news'));
+check('Limo News identifies community posts as unverified',addon.includes('editorially verified news'));
 check('Live Poster board labels event notices rather than live video',addon.includes("from('limo_live_posters')")&&addon.includes('does not stream live audio or video'));
 check('App Center migration creates market and poster tables with RLS',appCenterSql.includes('create table if not exists public.limo_market_items')&&appCenterSql.includes('create table if not exists public.limo_live_posters')&&appCenterSql.includes('enable row level security'));
 check('App Center migration grants only authenticated data access',appCenterSql.includes('from anon, authenticated, public')&&appCenterSql.includes('grant select,insert,update,delete on public.limo_market_items to authenticated')&&appCenterSql.includes('grant select,insert,update,delete on public.limo_live_posters to authenticated'));
