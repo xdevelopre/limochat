@@ -25,8 +25,10 @@ fileCheck('supabase/functions/limo-session-manager/index.ts','limo-session-manag
 fileCheck('supabase/functions/limo-push/index.ts','limo-push.ts syntax');
 try{JSON.parse(read('manifest.json'));check('manifest parses',true);}catch(e){check('manifest parses',false,e.message);}
 const app=read('index.html'),mod=read('src/limo-v2.js'),sql204=read('supabase/migrations/limochat-v2.04-migration.sql'),sql205=read('supabase/migrations/limochat-v2.05-migration.sql'),sql207=read('supabase/migrations/limochat-v2.07-migration.sql'),sql209=read('supabase/migrations/limochat-v2.09-migration.sql'),sql210=read('supabase/migrations/limochat-v2.10-migration.sql'),sessionEdge=read('supabase/functions/limo-session-manager/index.ts'),pushEdge=read('supabase/functions/limo-push/index.ts'),sw=read('sw.js');
-check('version label is 2.15.1',app.includes('<title>Limo Chat 2.15.2</title>'));
-check('login recovers profile reads through secure authenticated RPC',app.includes('Direct profile read failed; trying authenticated profile RPC')&&app.includes('PROFILE_RECOVERY_FAILED')&&app.includes("supabase.rpc('ensure_limo_profile')"));
+check('version label is 2.15.3',app.includes('<title>Limo Chat 2.15.3</title>'));
+check('login recovers profile reads through secure authenticated RPC',app.includes('Direct profile read failed; trying authenticated profile RPC')&&app.includes('PROFILE_READ_AND_RPC_FAILED')&&app.includes("supabase.rpc('ensure_limo_profile')"));
+check('post-authentication UI failures cannot clear a valid profile session',app.includes('The authenticated profile is now valid')&&app.includes("safeStep('profile-render'")&&app.includes("safeStep('main-navigation'")&&!app.includes("currentUserData.uid.replaceAll"));
+check('profile avatar rendering tolerates absent DOM targets',app.includes('function createAvatar(target, value) {\n  if (!target) return;'));
 check('v2.15 organized UI module is loaded after core modules',app.includes("await window.ensureLimoV2()")&&app.includes("await import('./src/limo-v2-15-ui.js?build=2151-settings-reference')"));
 check('module loader resolves the v2.14 module in src/',app.includes("new URL('./src/limo-v2.js?build=214-complete', import.meta.url)"));
 check('module loader preflights HTTP status, MIME and HTML fallbacks',app.includes('await fetch(moduleUrl')&&app.includes('probe.ok')&&app.includes("probe.headers.get('content-type')")&&app.includes("sample.startsWith('<html')"));
@@ -62,7 +64,7 @@ check('Push Edge restricts message table and validates author',pushEdge.includes
 check('Push Edge keeps secrets on server',pushEdge.includes('SUPABASE_SERVICE_ROLE_KEY')&&pushEdge.includes('VAPID_PRIVATE_KEY')&&!app.includes('VAPID_PRIVATE_KEY'));
 check('Push Edge honors per-user preview preference and stale endpoint cleanup',pushEdge.includes('notificationPreview')&&pushEdge.includes('statusCode === 410'));
 check('Push database table has owner RLS policies',sql205.includes('create table if not exists public.push_subscriptions')&&sql205.includes('limo_push_subscriptions_insert_self'));
-check('service worker handles Push and notification clicks with refreshed cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.15.2-login-profile-recovery')&&sw.includes("'./src/limo-v2-15-ui.js'")&&sw.includes("'./src/limo-v2-14.js'"));
+check('service worker handles Push and notification clicks with refreshed cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.15.3-login-hardening')&&sw.includes("'./src/limo-v2-15-ui.js'")&&sw.includes("'./src/limo-v2-14.js'"));
 check('English UI strings are reversible back to Persian',mod.includes('localeOriginalText')&&mod.includes('localeOriginalAttrs')&&mod.includes('Object.assign(basicTranslations'));
 check('deep links validate membership before opening private chats',mod.includes("params.get('chat')")&&mod.includes("eq('user_id',user().uid)"));
 check('logo uses vector asset',app.includes('src="./logo.svg"')&&fs.existsSync(path.join(root,'logo.svg')));
@@ -143,5 +145,5 @@ check('Live Poster board labels event notices rather than live video',addon.incl
 check('App Center migration creates market and poster tables with RLS',appCenterSql.includes('create table if not exists public.limo_market_items')&&appCenterSql.includes('create table if not exists public.limo_live_posters')&&appCenterSql.includes('enable row level security'));
 check('App Center migration grants only authenticated data access',appCenterSql.includes('from anon, authenticated, public')&&appCenterSql.includes('grant select,insert,update,delete on public.limo_market_items to authenticated')&&appCenterSql.includes('grant select,insert,update,delete on public.limo_live_posters to authenticated'));
 check('All new App Center routes are included in lazy loading',app.includes("'games','music','market','search','news','posters'"));
-const report=`Limo Chat 2.15.1 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
+const report=`Limo Chat 2.15.3 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);

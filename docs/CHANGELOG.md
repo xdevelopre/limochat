@@ -26,3 +26,10 @@
 
 ## 2.12
 - Profile editing, Limo Shell themes, per-chat wallpaper and splash recovery.
+
+## 2.15.3 — Login initialization and database ACL hardening
+- Replace String.replaceAll in the profile identity renderer for legacy Android browser compatibility.
+- Separate authenticated profile validation from UI/realtime initialization so non-critical post-login failures cannot invalidate a valid session.
+- Add stage-specific diagnostics for profile initialization failures.
+- Revoke unnecessary anon grants from authenticated-only tables while preserving authenticated privileges and RLS.
+- No existing user, message, chat, or business data is deleted or rewritten.

@@ -1,4 +1,4 @@
-Limo Chat 2.15.2 — Login Profile Recovery
-Fixes a post-authentication login failure by retrying the current authenticated user's profile load through the existing SECURITY DEFINER ensure_limo_profile() RPC when the direct profiles SELECT fails.
-No auth credentials, passwords, user records, or existing profile data are changed. No database migration is required.
+Limo Chat 2.15.3 — Login Initialization & Database ACL Hardening
+Fixes Android/legacy-browser compatibility in profile rendering and prevents non-critical UI/realtime initialization errors from invalidating an authenticated profile session. Adds stage-specific login diagnostics. Revokes unnecessary anon table grants from authenticated-only data tables without changing authenticated access.
+No auth credentials, profile data, messages, chats, or existing business data are deleted or rewritten.
 Includes v2.15.1 settings reference layout and five-item bottom navigation.

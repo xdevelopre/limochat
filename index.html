@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#a7ef45">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<title>Limo Chat 2.15.2</title>
+<title>Limo Chat 2.15.3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -828,6 +828,7 @@ function avatarUri(id) {
   return avatarUriCache.get(id);
 }
 function createAvatar(target, value) {
+  if (!target) return;
   const text = String(value || 'ل');
   if (/^(https?:\/\/|\.\/)/i.test(text)) {
     const img = document.createElement('img'); img.src = text; img.alt = ''; target.replaceChildren(img);
@@ -902,7 +903,7 @@ function renderProfile() {
   setText('profile-page-bio', currentUserData.bio || 'برای معرفی خود، بیوگرافی اضافه کنید.');
   setText('profile-info-name', name);
   setText('profile-info-username', username);
-  setText('profile-info-id', currentUserData.uid ? 'limo_' + currentUserData.uid.replaceAll('-', '').slice(0, 12) : '—');
+  setText('profile-info-id', currentUserData.uid ? 'limo_' + String(currentUserData.uid).replace(/-/g, '').slice(0, 12) : '—');
   const premium = isPremiumActive();
   setText('profile-page-status', premium ? 'اشتراک ویژه فعال' : 'حساب رایگان');
   const status = $('profile-page-status');
@@ -1161,6 +1162,14 @@ async function applySession(session) {
 let limoDeviceSessionId = null;
 let limoDeviceSessionOwner = null;
 let limoDeviceChannel = null;
+function createDeviceSessionUuid() {
+  try { if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID(); } catch {}
+  const bytes = new Uint8Array(16);
+  try { window.crypto.getRandomValues(bytes); } catch { for (let i=0;i<16;i++) bytes[i]=Math.floor(Math.random()*256); }
+  bytes[6] = (bytes[6] & 15) | 64; bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, value => value.toString(16).padStart(2,'0')).join('');
+  return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+}
 const sessionDeviceId = () => {
   const owner=currentUserData?.uid||'anonymous';
   const storageKey='limo_device_session_id_'+owner;
@@ -1168,7 +1177,7 @@ const sessionDeviceId = () => {
   limoDeviceSessionOwner=owner;
   try { limoDeviceSessionId = sessionStorage.getItem(storageKey); } catch {}
   if (!limoDeviceSessionId) {
-    limoDeviceSessionId = crypto.randomUUID();
+    limoDeviceSessionId = createDeviceSessionUuid();
     try { sessionStorage.setItem(storageKey, limoDeviceSessionId); } catch {}
   }
   return limoDeviceSessionId;
@@ -1252,88 +1261,106 @@ async function initializeSession(session) {
     if (incomingCallChannel) removeChannel(incomingCallChannel); incomingCallChannel = null;
     cleanupCall(false); currentChatId = null; currentChatParticipants = [];
   }
-  if (currentSessionUid === user.id && currentUserData) { currentAuthUser = user; return; }
+  if (currentSessionUid === user.id && currentUserData) { currentAuthUser = user; return true; }
   currentSessionUid = user.id; currentAuthUser = user; lastChatListSig = ''; chatListAnimated = false;
   userPrefs = { anonymous: false, readReceipts: true, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, theme: 'aero', primary: '#91d832' };
-  try {
-    // 1) دریافت نمایه موجود. select('*') برای سازگاری با نصب‌های قبلی حفظ شده است.
-    let { data: profile, error: profileError } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', user.id)
-      .maybeSingle();
 
-    // اگر خواندن مستقیم پروفایل به‌دلیل RLS، کش PostgREST یا خطای موقت شکست خورد،
-    // مسیر امن RPC همان کاربر را امتحان می‌کنیم. تابع فقط auth.uid() جاری را برمی‌گرداند.
-    if (profileError) {
+  // Only profile retrieval and validation are allowed to fail authentication initialization.
+  let profile = null;
+  let stage = 'profile-read';
+  try {
+    const direct = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    profile = direct.data || null;
+
+    if (direct.error) {
+      stage = 'profile-rpc';
       console.warn('Direct profile read failed; trying authenticated profile RPC:', {
-        code: profileError.code, message: profileError.message
+        code: direct.error.code, message: direct.error.message
       });
-      const { data: recoveredProfile, error: recoveryError } = await supabase.rpc('ensure_limo_profile');
-      if (recoveryError) {
+      const recovered = await supabase.rpc('ensure_limo_profile');
+      if (recovered.error) {
         throw new Error(
-          'PROFILE_RECOVERY_FAILED: profile read: ' + (profileError.message || profileError.code || 'unknown') +
-          '; secure RPC: ' + (recoveryError.message || recoveryError.code || 'unknown')
+          'PROFILE_READ_AND_RPC_FAILED: ' + (direct.error.message || direct.error.code || 'read failed') +
+          '; ' + (recovered.error.message || recovered.error.code || 'profile rpc failed')
         );
       }
-      profile = Array.isArray(recoveredProfile) ? recoveredProfile[0] : recoveredProfile;
+      profile = Array.isArray(recovered.data) ? recovered.data[0] : recovered.data;
     }
 
-    // کاربران قدیمی ممکن است پیش از نصب trigger ساخته شده باشند و نمایه نداشته باشند.
-    // RPC با SECURITY DEFINER فقط برای auth.uid() فعلی نمایه می‌سازد؛ کلاینت مجوز INSERT عمومی نمی‌گیرد.
     if (!profile) {
-      const { data: ensuredProfile, error: ensureError } = await supabase.rpc('ensure_limo_profile');
-      if (ensureError) throw ensureError;
-      profile = Array.isArray(ensuredProfile) ? ensuredProfile[0] : ensuredProfile;
-    }
-    if (!profile || profile.id !== user.id) {
-      throw new Error('PROFILE_ROW_MISSING: پاسخ ایجاد/دریافت نمایه خالی یا متعلق به حساب دیگری است.');
+      stage = 'profile-create';
+      const ensured = await supabase.rpc('ensure_limo_profile');
+      if (ensured.error) throw ensured.error;
+      profile = Array.isArray(ensured.data) ? ensured.data[0] : ensured.data;
     }
 
+    stage = 'profile-validate';
+    if (!profile || profile.id !== user.id || !profile.username) {
+      throw new Error('PROFILE_ROW_INVALID: profile is missing, belongs to another user, or has no username.');
+    }
+
+    stage = 'profile-map';
     currentUserData = mapProfile(profile);
-    if (!currentUserData.uid || !currentUserData.username) {
+    if (!currentUserData?.uid || currentUserData.uid !== user.id || !currentUserData.username) {
       currentUserData = null;
-      throw new Error('PROFILE_DATA_INVALID: ردیف profiles فاقد id یا username معتبر است.');
+      throw new Error('PROFILE_DATA_INVALID: mapped profile identity is incomplete.');
     }
-
-    // پروفایل آماده است؛ خطاهای تنظیمات اختیاری نباید کاربر را از ورود خارج کنند.
-    renderProfile();
-    window.navigateTo('main');
-    const optionalLoads = await Promise.allSettled([loadPrefs(), loadChatStates(), loadBlockedUsers()]);
-    optionalLoads.forEach((result, index) => {
-      if (result.status === 'rejected') console.warn('Optional account data load failed:', index, result.reason);
-    });
-    ensureChatListChannel();
-    void loadChatList().catch(error => console.warn('Chat list load failed:', error));
-    try { watchIncomingCalls(); } catch (error) { console.warn('Incoming call watcher failed:', error); }
-    window.dispatchEvent(new Event('limo:session-ready'));
-    void registerLimoDeviceSession();
-    supabase.rpc('limo_touch_presence').then(({error})=>{if(error)console.warn('Presence update:',error.message);});
-    return true;
   } catch (error) {
     currentUserData = null;
+    currentSessionUid = null;
     const detail = String(error?.message || error || 'Unknown error');
-    const code = String(error?.code || '');
-    console.error('Supabase profile initialization:', { message: detail, code, details: error?.details, hint: error?.hint });
-    const lower = detail.toLowerCase();
-    let userMessage;
-    if (/relation .* does not exist|could not find the table|profiles.*not found/i.test(detail)) {
-      userMessage = 'اطلاعات حساب هنوز آماده نیست. لطفاً با پشتیبانی تماس بگیرید.';
-    } else if (code === 'PGRST202' || lower.includes('ensure_limo_profile') && (lower.includes('not found') || lower.includes('schema cache'))) {
-      userMessage = 'اطلاعات حساب هنوز آماده نیست. لطفاً با پشتیبانی تماس بگیرید.';
-    } else if (code === '42501' || lower.includes('row-level security') || lower.includes('permission denied')) {
-      userMessage = 'دسترسی به اطلاعات حساب ممکن نیست. لطفاً دوباره تلاش کنید.';
-    } else if (detail.startsWith('PROFILE_ROW_MISSING') || detail.startsWith('PROFILE_DATA_INVALID')) {
-      userMessage = 'اطلاعات حساب کامل بارگذاری نشد. لطفاً دوباره تلاش کنید.';
-    } else if (lower.includes('failed to fetch') || lower.includes('network')) {
-      userMessage = 'ارتباط با سرویس برقرار نشد. اتصال اینترنت را بررسی کنید.';
-    } else {
-      userMessage = 'ورود انجام شد، اما بارگذاری اطلاعات حساب کامل نشد. دوباره تلاش کنید.';
-    }
-    showToast(userMessage);
+    const code = String(error?.code || 'unknown');
+    console.error('Limo login profile initialization failed:', {
+      stage, code, message: detail, details: error?.details, hint: error?.hint
+    });
+    window.__limoLoginDiagnostic = { stage, code, message: detail.slice(0, 300), at: new Date().toISOString() };
+    const stageCode = ({'profile-read':'P01','profile-rpc':'P02','profile-create':'P03','profile-validate':'P04','profile-map':'P05'})[stage] || 'P99';
+    showToast('ورود انجام شد، اما بارگذاری پروفایل ناموفق بود. کد تشخیص: ' + stageCode + ' (' + code + ')');
     openAuth();
     return false;
   }
+
+  // The authenticated profile is now valid. UI, realtime and optional data failures
+  // must never clear the user session or send the user back to the login screen.
+  const safeStep = (name, callback) => {
+    try {
+      const result = callback();
+      if (result && typeof result.catch === 'function') {
+        result.catch(error => console.warn('Limo post-login step failed [' + name + ']:', error));
+      }
+      return true;
+    } catch (error) {
+      console.warn('Limo post-login step failed [' + name + ']:', error);
+      return false;
+    }
+  };
+
+  const rendered = safeStep('profile-render', () => renderProfile());
+  const navigated = safeStep('main-navigation', () => window.navigateTo('main'));
+  if (!navigated) {
+    document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
+    document.getElementById('screen-main')?.classList.add('active');
+    const nav = document.getElementById('bottom-nav');
+    nav?.classList.remove('hidden');
+    nav?.setAttribute('aria-hidden', 'false');
+  }
+  if (!rendered) showToast('حساب وارد شد؛ یک بخش نمایشی پروفایل با خطا روبه‌رو شد. کد UI-01');
+
+  void Promise.allSettled([loadPrefs(), loadChatStates(), loadBlockedUsers()]).then(optionalLoads => {
+    optionalLoads.forEach((result, index) => {
+      if (result.status === 'rejected') console.warn('Optional account data load failed [' + index + ']:', result.reason);
+    });
+  }).catch(error => console.warn('Optional account initialization failed:', error));
+  safeStep('chat-realtime', () => ensureChatListChannel());
+  safeStep('chat-list-load', () => loadChatList());
+  safeStep('incoming-calls', () => watchIncomingCalls());
+  safeStep('session-ready-event', () => window.dispatchEvent(new Event('limo:session-ready')));
+  safeStep('device-session', () => registerLimoDeviceSession());
+  safeStep('presence', () => supabase.rpc('limo_touch_presence').then(({error}) => {
+    if (error) console.warn('Presence update:', error.message);
+  }));
+  setTimeout(() => window.dispatchEvent(new Event('limo:online')), 0);
+  return true;
 }
 
 const LIMO_ACCOUNT_SLOTS_KEY = 'limo.saved.accounts.v1';
