@@ -21,8 +21,8 @@ fileCheck('limo-session-manager.ts','limo-session-manager.ts syntax');
 fileCheck('limo-push.ts','limo-push.ts syntax');
 try{JSON.parse(read('manifest.json'));check('manifest parses',true);}catch(e){check('manifest parses',false,e.message);}
 const app=read('index.html'),mod=read('limo-v2.js'),sql204=read('limochat-v2.04-migration.sql'),sql205=read('limochat-v2.05-migration.sql'),sql207=read('limochat-v2.07-migration.sql'),sql209=read('limochat-v2.09-migration.sql'),sql210=read('limochat-v2.10-migration.sql'),sessionEdge=read('limo-session-manager.ts'),pushEdge=read('limo-push.ts'),sw=read('sw.js');
-check('version label is 2.12',app.includes('<title>Limo Chat 2.13</title>')&&app.includes('Limo Chat v2.13'));
-check('module loader resolves the v2.12 module next to index.html',app.includes("new URL('./assets/js/limo-v2.js?build=213-offline-shell', import.meta.url)"));
+check('version label is 2.13',app.includes('<title>Limo Chat 2.13</title>')&&app.includes('Limo Chat v2.13'));
+check('module loader resolves the v2.13 module in assets/js',app.includes("new URL('./assets/js/limo-v2.js?build=213-offline-shell', import.meta.url)"));
 check('module loader preflights HTTP status, MIME and HTML fallbacks',app.includes('await fetch(moduleUrl')&&app.includes('probe.ok')&&app.includes("probe.headers.get('content-type')")&&app.includes("sample.startsWith('<html')"));
 check('module loader gives a useful file protocol warning',app.includes("location.protocol === 'file:'")&&app.includes('HTTPS'));
 check('module file exists beside index.html',fs.existsSync(resolveFile('limo-v2.js')));
@@ -93,6 +93,14 @@ check('account switcher UI lists stored accounts',app.includes('saved-account-li
 
 check('standalone splash watchdog runs before external Supabase module and has a retry action',app.indexOf('window.__limoClearBootGuard') < app.indexOf('<script type="module">') && app.includes("}, 10000);") && app.includes("window.location.reload()"));
 check('boot watchdog is cleared only after the main module initializes',app.includes('window.__limoClearBootGuard?.();'));
+
+check('offline screen is accessible without authentication',app.includes('id="screen-offline"')&&app.includes('LimoOffline?.open()'));
+check('offline local manager uses IndexedDB with localStorage fallback',fs.existsSync(resolveFile('assets/js/offline.js'))&&read('assets/js/offline.js').includes('indexedDB.open(DB,1)')&&read('assets/js/offline.js').includes('localStorage'));
+check('offline notes and draft queue are present',app.includes('offline-save-note')&&app.includes('offline-save-draft')&&read('assets/js/offline.js').includes("put('outbox'"));
+check('Supabase SDK import is bounded and has an offline fallback',app.includes('SDK load timeout')&&app.includes('window.LimoOfflineMode = true'));
+check('app catalog is a four-column icon grid',read('assets/css/offline.css').includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
+nodeCheck(read('assets/js/offline.js'),'offline.js syntax');
+nodeCheck(read('sw.js'),'service worker syntax');
 
 const report=`Limo Chat 2.13 static checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.mkdirSync(path.join(root,'docs/reports'),{recursive:true});fs.writeFileSync(path.join(root,'docs/reports/TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
