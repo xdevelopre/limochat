@@ -30,12 +30,10 @@ check('login recovers profile reads through secure authenticated RPC',app.includ
 check('post-authentication UI failures cannot clear a valid profile session',app.includes('The authenticated profile is now valid')&&app.includes("safeStep('profile-render'")&&app.includes("safeStep('main-navigation'")&&!app.includes("currentUserData.uid.replaceAll"));
 check('profile avatar rendering tolerates absent DOM targets',app.includes('function createAvatar(target, value) {\n  if (!target) return;'));
 const settingsUi=read('src/limo-v2-15-ui.js');
-check('settings rebuild preserves live profile IDs required by post-login renderer',settingsUi.includes('hero.append(photo,name,username)')&&!settingsUi.includes("id='settings-hero-name'")&&!settingsUi.includes("id='settings-hero-username'")&&settingsUi.includes('const name=profile.querySelector(\'#settings-name\'),username=profile.querySelector(\'#settings-username\')'));
-check('settings screen keeps compact v2.14 profile card and original grouped rows',!settingsUi.includes('function rebuildSettingsLikeReference')&&!settingsUi.includes('settings-profile-hero')&&!settingsUi.includes('settings-list-card'));
+check('compact v2.14 settings keeps original live profile elements and grouped rows',app.includes('id="settings-avatar"')&&app.includes('id="settings-name"')&&app.includes('id="settings-username"')&&!settingsUi.includes('settings-profile-hero')&&!settingsUi.includes('settings-list-card'));
 check('settings does not detach or enlarge the original profile DOM',settingsUi.includes("button[aria-label=\\"تنظیمات\\"]")&&!settingsUi.includes('hero.append(photo,name,username)'));
 check('chat header removes duplicate settings shortcut and keeps contact import plus last',settingsUi.includes("actions.querySelectorAll('button[aria-label=\\"تنظیمات\\"]')")&&settingsUi.includes('actions.append(plus)'));
 check('v2.15.5 does not inject oversized settings or bottom navigation overrides',!settingsUi.includes('Reference-style settings page')&&!settingsUi.includes('.bottom-nav{min-height:82px'));
-check('settings rebuild validates profile nodes before moving them',settingsUi.includes('if(!avatar||!name||!username)return;'));
 check('v2.15 organized UI module is loaded after core modules',app.includes("await window.ensureLimoV2()")&&app.includes("await import('./src/limo-v2-15-ui.js?build=2155-restore-v214-layout')"));
 check('module loader resolves the v2.14 module in src/',app.includes("new URL('./src/limo-v2.js?build=214-complete', import.meta.url)"));
 check('module loader preflights HTTP status, MIME and HTML fallbacks',app.includes('await fetch(moduleUrl')&&app.includes('probe.ok')&&app.includes("probe.headers.get('content-type')")&&app.includes("sample.startsWith('<html')"));
