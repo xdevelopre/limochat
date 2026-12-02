@@ -1,6 +1,6 @@
-Limo Chat 2.13
-Release date: 2026-12-02
-Target: GitHub Pages / Android WebView PWA
-Database: existing Supabase project and user data retained; no new migration required.
-Offline: service-worker app shell, cached esm.sh dependency graph, local notes/drafts/contact notebook and account-scoped text outbox.
-Limits: authentication, realtime messages, calls and server synchronization require internet.
+Limo Chat 2.14 — Complete
+Release target: GitHub Pages / Android WebView PWA
+Database: existing Supabase project retained; additive migration only.
+New modules: Limo Shell themes; Contact Notebook; Security Chat beta; Limo App Center; Limo World Professional social feed, follows, comments and job listings.
+Security: Security Chat encrypts message bodies in the browser with Web Crypto AES-GCM and a user-shared passphrase. It is a beta feature and does not implement Signal, authenticated key exchange, a ratchet, or forward secrecy.
+Offline: existing v2.13 offline shell and queued text behavior retained; sign-in, realtime data and server synchronization require internet.
