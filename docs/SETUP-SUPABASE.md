@@ -2,7 +2,7 @@
 
 ## پیش‌نیاز و ترتیب مهاجرت
 
-این مهاجرت برای یک پروژه موجود است، نه نصب صفر. ابتدا پشتیبان کامل بگیرید و مطمئن شوید اسکیمای پایه 2.0 و migrationهای 2.01 تا 2.04 اجرا شده‌اند. ابتدا `limochat-v2.05-migration.sql` را اجرا کنید. سپس برای قابلیت تصویر پروفایل دلخواه Premium، فایل `limochat-v2.05-profile-avatar-migration.sql` را نیز اجرا کنید. هر دو مهاجرت افزایشی هستند و جدول پیام‌ها یا کاربران را حذف/خالی نمی‌کنند.
+این مهاجرت برای یک پروژه موجود است، نه نصب صفر. ابتدا پشتیبان کامل بگیرید و مطمئن شوید اسکیمای پایه 2.0 و migrationهای 2.01 تا 2.04 اجرا شده‌اند. ابتدا `database/migrations/limochat-v2.05-migration.sql` را اجرا کنید. سپس برای قابلیت تصویر پروفایل دلخواه Premium، فایل `database/archive/limochat-v2.05-profile-avatar-migration.sql` را نیز اجرا کنید. هر دو مهاجرت افزایشی هستند و جدول پیام‌ها یا کاربران را حذف/خالی نمی‌کنند.
 
 در نسخه 2.05 این جداول/ستون‌ها اضافه می‌شوند:
 
@@ -14,13 +14,13 @@
 ## انتشار Frontend
 
 1. تمام فایل‌های ZIP را در ریشه مخزن GitHub Pages کپی کنید؛ در ZIP Fix Pack فایل‌ها مستقیماً در ریشه آرشیو هستند و پوشه اضافه `V2.05/` ندارند.
-2. نام و مسیر `index.html`, `limo-v2.js`, `sw.js`, `manifest.json`, `logo.svg`, `favicon.svg` و آیکون‌ها را حفظ کنید. `index.html` و `limo-v2.js` باید در یک پوشه باشند.
+2. نام و مسیر `index.html`, `assets/js/limo-v2.js`, `sw.js`, `manifest.json`, `logo.svg`, `favicon.svg` و آیکون‌ها را حفظ کنید. `index.html` و `assets/js/limo-v2.js` باید در یک پوشه باشند.
 3. مطمئن شوید GitHub Pages یا Cloudflare Pages با HTTPS ارائه می‌شود؛ اجرای مستقیم از `file://` برای ماژول‌ها و PWA پشتیبانی نمی‌شود.
-4. پس از Deploy، سایت را سخت‌رفرش کنید تا Service Worker با کش `limo-chat-v2.05-fix1-shell` نصب شود. بارگذار، پاسخ HTTP/MIME فایل `limo-v2.js` را بررسی می‌کند و در صورت دریافت صفحه 404 یا HTML، خطای تشخیصی نشان می‌دهد.
+4. پس از Deploy، سایت را سخت‌رفرش کنید تا Service Worker با کش `limo-chat-v2.05-fix1-shell` نصب شود. بارگذار، پاسخ HTTP/MIME فایل `assets/js/limo-v2.js` را بررسی می‌کند و در صورت دریافت صفحه 404 یا HTML، خطای تشخیصی نشان می‌دهد.
 
 ## فعال‌سازی تصویر پروفایل دلخواه برای Premium
 
-1. پس از اجرای `limochat-v2.05-profile-avatar-migration.sql`، bucket با نام `profile-avatars` ساخته می‌شود.
+1. پس از اجرای `database/archive/limochat-v2.05-profile-avatar-migration.sql`، bucket با نام `profile-avatars` ساخته می‌شود.
 2. ورود به صفحه پروفایل با تب «پروفایل» یا لمس کارت پروفایل در تنظیمات ممکن است. لمس عکس، انتخاب فایل را باز می‌کند.
 3. فقط حساب Premium فعال می‌تواند از دستگاه تصویر انتخاب کند؛ حساب Free به صفحه معرفی Premium هدایت می‌شود.
 4. فقط JPG/PNG/WebP پذیرفته می‌شود؛ فایل ورودی حداکثر ۸ مگابایت است و کلاینت آن را به WebP، ضلع ۵۱۲ پیکسل و حداکثر ۲ مگابایت تبدیل می‌کند.
@@ -39,7 +39,7 @@ supabase secrets set VAPID_PUBLIC_KEY="YOUR_VAPID_PUBLIC_KEY" VAPID_PRIVATE_KEY=
 supabase functions deploy limo-push
 ```
 
-Supabase باید توابع زیر را در محیط Edge فراهم کند: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. اگر محیط شما آن‌ها را به‌طور خودکار ارائه نمی‌کند، مقدارها را در Secrets تنظیم کنید. هرگز کلید service-role یا VAPID private را در `index.html`, `limo-v2.js`, فایل پیکربندی عمومی یا GitHub قرار ندهید.
+Supabase باید توابع زیر را در محیط Edge فراهم کند: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. اگر محیط شما آن‌ها را به‌طور خودکار ارائه نمی‌کند، مقدارها را در Secrets تنظیم کنید. هرگز کلید service-role یا VAPID private را در `index.html`, `assets/js/limo-v2.js`, فایل پیکربندی عمومی یا GitHub قرار ندهید.
 
 در صورت تغییر دامنه GitHub Pages، مقدار `ALLOWED_ORIGIN` در `supabase/functions/limo-push/index.ts` و `supabase/functions/limo-session-manager/index.ts` را به Origin دقیق سایت خود تغییر داده و سپس Deploy کنید. از CORS با wildcard استفاده نکنید.
 
@@ -89,7 +89,7 @@ select user_id, created_at, updated_at from public.push_subscriptions;
 
 ## Limo Chat 2.11 — موارد تکمیلی
 
-در پروژهٔ زندهٔ متصل، مهاجرت‌های 2.05 تا 2.10 قبلاً اجرا شده‌اند. اگر این نسخه را روی پروژهٔ دیگری نصب می‌کنید، پس از مهاجرت‌های قبلی، `limochat-v2.05-migration.sql`، `limochat-v2.05-security-hardening.sql`، `limochat-v2.06-migration.sql`، `limochat-v2.07-migration.sql`، `limochat-v2.08-migration.sql`، `limochat-v2.09-migration.sql` و `limochat-v2.10-migration.sql` را به‌ترتیب اجرا کنید. روی پروژهٔ اصلی متصل، آن‌ها را دوباره اجرا نکنید.
+در پروژهٔ زندهٔ متصل، مهاجرت‌های 2.05 تا 2.10 قبلاً اجرا شده‌اند. اگر این نسخه را روی پروژهٔ دیگری نصب می‌کنید، پس از مهاجرت‌های قبلی، `database/migrations/limochat-v2.05-migration.sql`، `database/migrations/limochat-v2.05-security-hardening.sql`، `database/migrations/limochat-v2.06-migration.sql`، `database/migrations/limochat-v2.07-migration.sql`، `database/migrations/limochat-v2.08-migration.sql`، `database/migrations/limochat-v2.09-migration.sql` و `database/migrations/limochat-v2.10-migration.sql` را به‌ترتیب اجرا کنید. روی پروژهٔ اصلی متصل، آن‌ها را دوباره اجرا نکنید.
 
 ### Google OAuth
 
@@ -114,3 +114,8 @@ select user_id, created_at, updated_at from public.push_subscriptions;
 ### چند حساب روی یک گوشی (نسخه 2.11)
 
 در تنظیمات → حساب کاربری، «افزودن حساب دیگر» را بزنید. نشست حساب فعلی روی همان مرورگر ذخیره می‌شود؛ سپس با آیدی/رمز یا Google وارد حساب دوم شوید. از آن پس هر دو حساب در فهرست ظاهر می‌شوند و با یک لمس قابل تعویض‌اند. حداکثر ۵ حساب پشتیبانی می‌شود. رمز عبور ذخیره نمی‌شود؛ توکن نشست/Refresh Token در فضای ذخیره‌سازی محلی همان مرورگر نگهداری می‌شود، بنابراین روی گوشی مشترک از قفل صفحه استفاده کنید و در صورت واگذاری دستگاه، از همه حساب‌ها خارج شوید و داده‌های سایت را پاک کنید. پاک‌کردن داده‌های مرورگر یا نصب مجدد ممکن است حساب‌های ذخیره‌شده را حذف کند.
+
+
+## v2.13 — اجرای آفلاین و ساختار جدید
+
+در نسخه 2.13 مهاجرت دیتابیس تازه‌ای لازم نیست. فایل‌های قبلی در `database/migrations/` و کد Edge Functionها در `supabase/functions/` قرار دارند. فایل‌های وب در ریشه و کدهای مرورگر در `assets/` نگهداری می‌شوند. فضای آفلاین یادداشت و پیش‌نویس محلی را نگه می‌دارد؛ پیام‌رسانی زنده همچنان به شبکه نیاز دارد.
