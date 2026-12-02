@@ -295,7 +295,7 @@
   }
 
   /* ------------------------------ LIMO WORLD ----------------------------- */
-  let worldTab = 'feed';
+  let worldSection = 'feed';
   let likedPosts = new Set();
   let followedUsers = new Set();
   function renderWorldPlus() {
@@ -307,7 +307,7 @@
   }
   function worldTab(name) {
     if (name !== 'feed' && name !== 'jobs') return;
-    worldTab = name;
+    worldSection = name;
     $('l14-world-tab-feed') && $('l14-world-tab-feed').classList.toggle('active',name === 'feed');
     $('l14-world-tab-jobs') && $('l14-world-tab-jobs').classList.toggle('active',name === 'jobs');
     if (name === 'feed') loadWorldFeed(); else renderJobs();
