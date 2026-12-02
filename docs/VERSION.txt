@@ -1,6 +1,7 @@
 Limo Chat 2.14 — Complete
 Release target: GitHub Pages / Android WebView PWA
-Database: existing Supabase project retained; additive migration only.
-New modules: Limo Shell themes; Contact Notebook; Security Chat beta; Limo App Center; Limo World Professional social feed, follows, comments and job listings.
+Database: existing Supabase project retained; additive migrations only.
+Modules: Limo Shell themes; Contact Notebook; Security Chat beta; Limo App Center; Limo World Professional; local Games and Music; Limo Market listings; community updates; Live Poster event announcements.
 Security: Security Chat encrypts message bodies in the browser with Web Crypto AES-GCM and a user-shared passphrase. It is a beta feature and does not implement Signal, authenticated key exchange, a ratchet, or forward secrecy.
+Commerce and media limitations: Limo Market is a listing/contact board with no checkout or payment processing. Limo Music plays local files only. Live Poster is an event notice board, not live audio/video streaming.
 Offline: existing v2.13 offline shell and queued text behavior retained; sign-in, realtime data and server synchronization require internet.
