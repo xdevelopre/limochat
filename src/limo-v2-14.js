@@ -629,8 +629,20 @@
 
   const decisionKey = () => 'limo_decisions_local_v1_' + uid();
   function readDecisionPolls() {
-    try { const rows = JSON.parse(localStorage.getItem(decisionKey()) || '[]'); return Array.isArray(rows) ? rows.slice(0,30) : []; }
-    catch (error) { console.warn('Local decision storage:',error); return []; }
+    try {
+      const rows = JSON.parse(localStorage.getItem(decisionKey()) || '[]');
+      if (!Array.isArray(rows)) return [];
+      return rows.filter(poll => poll && typeof poll.id === 'string' && typeof poll.title === 'string' && Array.isArray(poll.options))
+        .slice(0,30)
+        .map(poll => ({
+          ...poll,
+          title: poll.title.slice(0,120),
+          options: poll.options.filter(option => option && typeof option.label === 'string').slice(0,6)
+            .map(option => ({label:option.label.slice(0,70),votes:Number.isSafeInteger(option.votes) && option.votes >= 0 ? option.votes : 0})),
+          voterIds: Array.isArray(poll.voterIds) ? poll.voterIds.filter(id => typeof id === 'string').slice(0,1000) : []
+        }))
+        .filter(poll => poll.options.length >= 2);
+    } catch (error) { console.warn('Local decision storage:',error); return []; }
   }
   function writeDecisionPolls(rows) {
     try { localStorage.setItem(decisionKey(),JSON.stringify(rows.slice(0,30))); return true; }
