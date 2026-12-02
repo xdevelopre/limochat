@@ -1,7 +1,5 @@
-Limo Chat 2.15 — Organized Interface
-Release target: GitHub Pages / Android WebView PWA
-Database: existing Supabase project retained; no database migration required for this UI release.
-Interface: five-section mobile navigation; grouped app catalogue; conversation action menu; theme cards with in-app previews.
-Contacts: Android Chrome Contacts Picker where supported; otherwise explicit VCF import. Contacts are stored only after the user confirms the selected records.
-Security Chat: the existing AES-GCM/passphrase beta remains unchanged; it is not Signal and has no authenticated key exchange, ratchet, or forward secrecy.
-App modules: existing Limo Games, local-file Limo Music, Limo Market listings, Limo News community posts, Limo World, and event posters are organized into app categories; their existing functional limitations remain unchanged.
+Limo Chat 2.15.1 — Settings Reference Layout
+Settings screen rebuilt to match the supplied visual reference: centered profile/avatar and camera action, a single rounded settings panel with colored icon tiles and compact labels, settings search, and a persistent five-item navigation bar.
+Bottom navigation: Chats, Calls, Apps, Settings, Profile.
+No database migration or destructive data change.
+Phone contact import and existing v2.14 features remain unchanged.
