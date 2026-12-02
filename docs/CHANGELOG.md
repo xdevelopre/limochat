@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.15.8 — Stabilization and feature hub
+- Preserve the exact v2.13 UI shell, grouped settings and five-tab navigation.
+- Harden profile recovery with the authenticated `ensure_limo_profile` RPC fallback and isolate non-critical post-login UI/data steps from valid auth sessions.
+- Fix lazy loading so all v2.14 and new feature routes load through the feature module.
+- Add a searchable Apps entry point for the Limo feature hub, with explicit active, experimental and planned statuses.
+- Add Limo Live as a manual, disclosed handoff to an external translation service; no automatic chat translation is claimed.
+- Add Limo Decision as a local-only poll prototype; it is not shared or synchronized across devices.
+- Add scoped landing pages for Limo Voice, Inbox, Offline, Studio and Reputation without claiming missing video/group calls, server voting or a live reputation score.
+- Refresh the service-worker cache and query matching for the v2.15.8 modules.
+- No Supabase migration, destructive schema operation or user-data rewrite.
+
+## 2.15.7 — Restore v2.13 interface
+- Restore the original v2.13 index shell, CSS, screen markup, compact grouped settings, and five-tab navigation.
+- Preserve current bounded session initialization and the v2.14 feature add-on.
+- No database changes.
+
 ## 2.14 — Complete
 - Added a standalone Limo 2.14 module and integrated navigation for App Center, Limo Shell, Security Chat beta, Contact Notebook and Limo World Professional.
 - Added local Limo Games and Music modules, RLS-protected marketplace listings, community updates and Live Poster event announcements.
@@ -7,14 +23,6 @@
 - Applied least-privilege Data API grants and revoked anonymous access to new tables.
 - Preserved the existing Supabase project and existing user tables.
 - Retained existing offline and messenger functionality; no claim of Signal protocol, full audited E2EE, checkout or live video.
-
-# Changelog
-
-## 2.14 — Complete
-- Added a standalone Limo 2.14 module and integrated navigation for App Center, Limo Shell, Security Chat beta, Contact Notebook and Limo World Professional.
-- Added account-private contacts, encrypted-message storage and social/job tables through an additive RLS-protected migration.
-- Preserved the existing Supabase project and existing user tables.
-- Retained existing offline and messenger functionality; no claim of Signal protocol or full audited E2EE.
 
 ## 2.13 — 2026-12-02
 - Added local offline workspace for notes, drafts, contacts and JSON backup export.
@@ -37,7 +45,7 @@
 ## 2.15.4 — Settings profile DOM repair
 - Fix the post-login null dereference: the reference-style settings rebuild detached the original `#settings-name` and `#settings-username` nodes.
 - Move the original ID-bearing nodes into the settings hero instead of creating disconnected mirror elements.
-- No database or user-data changes required.
+- No database or user-data changes.
 
 ## 2.15.5 — Restore compact v2.14 interface
 - Restore the compact horizontal profile card and grouped settings rows from v2.14; remove the oversized profile hero and flattened settings panel.
@@ -50,9 +58,4 @@
 - Restore the original v2.13 HTML/CSS interface baseline, five-tab navigation, compact settings profile card and grouped settings rows.
 - Stop loading the v2.15 UI overlay on top of the original interface.
 - Preserve the v2.14 feature module, Supabase integration, login/session repairs, offline workspace and existing user data.
-- No database changes.
-
-## 2.15.7 — Restore v2.13 interface
-- Restore the original v2.13 index shell, CSS, screen markup, compact grouped settings, and five-tab navigation.
-- Preserve current bounded session initialization and the v2.14 feature add-on.
 - No database changes.
