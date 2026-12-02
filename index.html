@@ -1162,6 +1162,14 @@ async function applySession(session) {
 let limoDeviceSessionId = null;
 let limoDeviceSessionOwner = null;
 let limoDeviceChannel = null;
+function createDeviceSessionUuid() {
+  try { if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID(); } catch {}
+  const bytes = new Uint8Array(16);
+  try { window.crypto.getRandomValues(bytes); } catch { for (let i=0;i<16;i++) bytes[i]=Math.floor(Math.random()*256); }
+  bytes[6] = (bytes[6] & 15) | 64; bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, value => value.toString(16).padStart(2,'0')).join('');
+  return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+}
 const sessionDeviceId = () => {
   const owner=currentUserData?.uid||'anonymous';
   const storageKey='limo_device_session_id_'+owner;
@@ -1169,7 +1177,7 @@ const sessionDeviceId = () => {
   limoDeviceSessionOwner=owner;
   try { limoDeviceSessionId = sessionStorage.getItem(storageKey); } catch {}
   if (!limoDeviceSessionId) {
-    limoDeviceSessionId = crypto.randomUUID();
+    limoDeviceSessionId = createDeviceSessionUuid();
     try { sessionStorage.setItem(storageKey, limoDeviceSessionId); } catch {}
   }
   return limoDeviceSessionId;
@@ -1338,11 +1346,13 @@ async function initializeSession(session) {
   }
   if (!rendered) showToast('حساب وارد شد؛ یک بخش نمایشی پروفایل با خطا روبه‌رو شد. کد UI-01');
 
-  const optionalLoads = await Promise.allSettled([loadPrefs(), loadChatStates(), loadBlockedUsers()]);
-  optionalLoads.forEach((result, index) => {
-    if (result.status === 'rejected') console.warn('Optional account data load failed [' + index + ']:', result.reason);
-  });
+  void Promise.allSettled([loadPrefs(), loadChatStates(), loadBlockedUsers()]).then(optionalLoads => {
+    optionalLoads.forEach((result, index) => {
+      if (result.status === 'rejected') console.warn('Optional account data load failed [' + index + ']:', result.reason);
+    });
+  }).catch(error => console.warn('Optional account initialization failed:', error));
   safeStep('chat-realtime', () => ensureChatListChannel());
+  safeStep('chat-list-load', () => loadChatList());
   safeStep('incoming-calls', () => watchIncomingCalls());
   safeStep('session-ready-event', () => window.dispatchEvent(new Event('limo:session-ready')));
   safeStep('device-session', () => registerLimoDeviceSession());
