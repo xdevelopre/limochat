@@ -1,27 +1,44 @@
-# Limo Chat 2.14 — Feature status
+# Limo Chat 2.15.8 — وضعیت قابلیت‌ها
 
-## Existing platform retained
-- Existing Persian RTL messenger, chats, groups/channels, profile, account switching, sessions, notifications and current Supabase data.
-- Existing offline app shell, local notes/drafts, account-scoped text outbox, calls and voice-message capabilities remain.
+## پایه محصول و تجربه پیام‌رسان
+- رابط اصلی از پوسته، CSS، صفحه تنظیمات گروه‌بندی‌شده و نوار پنج‌تب نسخه ۲.۱۳ استفاده می‌کند.
+- پنج بخش پایین: چت‌ها، تماس‌ها، برنامه‌ها، تنظیمات و پروفایل.
+- چت خصوصی، فضای عمومی، گروه/کانال، جست‌وجو، سنجاق، بایگانی، فیلترهای صندوق، نشان خوانده‌نشده، پاسخ، فوروارد، واکنش و مدیریت نشست‌ها در پایه موجود باقی می‌مانند.
+- ورود و بازیابی نشست به‌روزرسانی شده است: خطای خواندن مستقیم پروفایل می‌تواند از RPC محدود به کاربر احرازشده استفاده کند؛ خطای رندر یا داده اختیاری نباید نشست معتبر را باطل کند.
+- داده‌ها و پروژه موجود Supabase حفظ می‌شوند؛ این نسخه مهاجرت دیتابیس ندارد.
 
-## 2.14 additions
-- Limo Shell: Aero, Light, Dark, Carbon and Neon themes plus custom accent color and reset.
-- Contact Notebook: account-scoped contacts with private notes, username linking, search, edit/delete and private-chat shortcut.
-- Security Chat (Beta): client-side AES-256-GCM using Web Crypto and PBKDF2-derived shared passphrase; only ciphertext and IV are stored.
-- Security limitation: this is not Signal or a full audited E2EE protocol; no authenticated key exchange, ratchet, forward secrecy or recovery.
-- Limo App Center: integrated launcher for built-in features.
-- Limo Games: local dice and number-guessing mini games.
-- Limo Music: local browser playback of audio files selected by the user; no upload or streaming service.
-- Limo Market: RLS-protected product/service listings and seller contact details; no checkout, payments or escrow.
-- Limo News: community updates drawn from user posts; they are not editorially verified external news.
-- Live Poster Board: RLS-protected event announcements with date, location and optional HTTPS poster image; not live video streaming.
-- Limo World Professional: social feed, comments, likes, follows and job listings.
+## قابلیت‌های فعال موجود
+- **Limo Shell:** پوسته‌های Aero، Light، Dark، Carbon و Neon به‌همراه رنگ اصلی سفارشی.
+- **Contact Notebook:** دفترچه خصوصی حساب با جست‌وجو، ویرایش، حذف، یادداشت و پیوند به آیدی.
+- **Limo World Professional:** پست، نظر، پسندیدن، دنبال‌کردن و آگهی‌های شغلی.
+- **Limo Games:** بازی محلی تاس و حدس عدد.
+- **Limo Music:** پخش محلی فایل صوتی انتخاب‌شده از دستگاه؛ فایل به سرور آپلود نمی‌شود.
+- **Limo Market:** فهرست آگهی و راه ارتباط با فروشنده؛ پرداخت و تسویه درون‌برنامه‌ای ندارد.
+- **Limo Search:** جست‌وجو در پیام‌ها و محتوایی که سیاست‌های دسترسی Supabase به کاربر اجازه می‌دهد.
+- **Limo News:** نمایش پست‌های جامعه؛ خبرها تحریریه‌ای راستی‌آزمایی‌شده نیستند.
+- **Live Poster Board:** ایجاد و مرور اطلاعیه رویداد؛ این بخش پخش زنده صوتی/تصویری نیست.
+- **Limo Offline:** یادداشت‌ها، پیش‌نویس‌ها، دفترچه محلی و صف پیام متنی روی دستگاه؛ ارسال و همگام‌سازی نیازمند اینترنت است.
+- **Limo Time:** زمان‌بندی و انقضای پیام با امکانات موجود هسته پیام‌رسان.
+- **Limo Inbox:** مسیر یکپارچه به فیلترها، بایگانی، سنجاق و نشان خوانده‌نشده چت‌ها.
+- **Limo Shield / Limo Ghost:** استفاده از تنظیمات حریم خصوصی و مدیریت نشست‌های موجود؛ امتیاز جدیدی به سطح دسترسی دیتابیس اضافه نمی‌شود.
+- **Limo ID:** پیوند به امکانات شناسه و پروفایل موجود، نه یک سامانه احراز هویت مستقل.
+- **Limo Studio:** استفاده از ابزارهای موجود انتشار پست World و پوستر رویداد.
 
-## Database
-- Additive migrations only. New tables are protected by RLS and explicitly granted to authenticated users for the Data API.
-- Anonymous table privileges are revoked on the new tables; authenticated privileges follow least-privilege ACLs.
-- No existing production table is dropped or rewritten by these migrations.
+## قابلیت‌های آزمایشی یا محدود
+- **Limo Live:** ابزار دستی انتقال متن به Google Translate با اقدام صریح کاربر؛ ترجمه خودکار یا درون‌خطی پیام‌های چت نیست. متن انتخاب‌شده به سرویس بیرونی ارسال می‌شود.
+- **Limo Decision:** نمونه اولیه نظرسنجی در localStorage همان مرورگر و حساب؛ رأی‌گیری مشترک و زنده بین اعضا یا دستگاه‌ها نیست.
+- **Limo Voice:** پیوند به تماس صوتی یک‌به‌یک WebRTC موجود؛ تماس تصویری، تماس گروهی و TURN اختصاصی در این انتشار پیکربندی نشده‌اند.
+- **Limo AI:** پاسخ‌های راهنمای محلی و از پیش تعریف‌شده؛ به مدل هوش مصنوعی آنلاین متصل نیست.
+- **Security Chat (Beta):** رمزنگاری AES-GCM سمت مرورگر با کلید مشتق‌شده از عبارت مشترک. این قابلیت پروتکل Signal یا E2EE ممیزی‌شده نیست و فاقد تبادل کلید تأییدشده، ratchet و forward secrecy است. عبارت مشترک را از مسیر دیگری مبادله کنید.
 
-## Limitations
-- External music services, payment processing, job verification and third-party app installation are not claimed as live features.
-- Online authentication, realtime messaging and server synchronization require internet.
+## در حال طراحی
+- **Limo Reputation:** سیستم امتیازدهی هنوز فعال نیست؛ هیچ رتبه یا امتیاز ساختگی نمایش داده نمی‌شود.
+- تماس تصویری و گروهی، ترجمه خودکار، رأی‌گیری گروهی سمت سرور و ادغام مدل AI آنلاین نیازمند طراحی امنیتی، زیرساخت و تست جداگانه‌اند.
+- نصب مینی‌اپ‌های شخص ثالث و پرداخت درون‌برنامه‌ای در این انتشار ارائه نمی‌شوند.
+
+## امنیت و داده
+- مهاجرت دیتابیس این نسخه: ندارد.
+- از همان پروژه Supabase و سیاست‌های RLS موجود استفاده می‌شود.
+- هیچ جدول تولیدی حذف، بازنویسی یا truncate نمی‌شود.
+- کلید Service Role، رمز OAuth یا کلید خصوصی سرویس نباید در فایل‌های سمت مرورگر قرار گیرد.
+- آزمون ایستا جایگزین تست واقعی ورود، چت دونفره، تماس بین دو شبکه، OAuth و تجربه Chrome/Opera روی دستگاه نیست.
