@@ -234,7 +234,7 @@
       db.from('messages').select('id,chat_id,sender_name,text,created_at').ilike('text',pattern).order('created_at',{ascending:false}).limit(20),
       db.from('global_messages').select('id,sender_name,text,created_at').ilike('text',pattern).order('created_at',{ascending:false}).limit(20),
       db.from('limo_world_posts').select('id,body,created_at').ilike('body',pattern).order('created_at',{ascending:false}).limit(20),
-      db.from('limo_contacts').select('id,display_name,username,notes').eq('owner_id',uid()).or('display_name.ilike.'+pattern+',username.ilike.'+pattern+',notes.ilike.'+pattern).limit(20)
+      db.from('limo_contacts').select('id,display_name,username,notes').eq('owner_id',uid()).ilike('display_name',pattern).limit(20)
     ]);
     const results=[];
     (privateResult.data||[]).forEach(x=>results.push({kind:t('پیام خصوصی','Private message'),date:x.created_at,text:x.sender_name+': '+x.text,meta:x.chat_id.slice(0,8)}));
