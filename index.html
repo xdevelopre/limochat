@@ -480,6 +480,7 @@ button:focus-visible,.setting-row:focus-visible{outline:2px solid var(--primary)
   window.__limoClearBootGuard = function () { window.clearTimeout(guardTimer); };
 })();
 </script>
+<script src="./src/offline.js"></script>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -1975,6 +1976,25 @@ document.addEventListener('pointerdown', event => {
   if (menu && !menu.hidden && !event.target.closest('#expiry-popover') && !event.target.closest('#message-send-button')) window.closeExpiryMenu();
 }, { passive: true });
 
+async function flushLimoOfflineOutbox() {
+  if (!currentUserData?.uid || !navigator.onLine || !window.LimoOffline) return;
+  const owner = currentUserData.uid;
+  const result = await window.LimoOffline.flush(owner, async item => {
+    if (item.ownerId !== owner || item.payload?.sender_id !== owner) throw new Error('offline queue owner mismatch');
+    const { error } = await supabase.from(item.table).insert(item.payload);
+    if (error && error.code === '23505') {
+      const { data, error: lookupError } = await supabase.from(item.table).select('id').eq('sender_id', owner).eq('client_message_id', item.payload.client_message_id).maybeSingle();
+      if (lookupError || !data) throw error;
+    } else if (error) throw error;
+    if (item.table === 'messages' && item.payload.chat_id) {
+      const { error: previewError } = await supabase.from('chats').update({ last_message: item.payload.text.slice(0,120), updated_at: new Date().toISOString() }).eq('id', item.payload.chat_id);
+      if (previewError) console.warn('Queued message preview update:', previewError);
+    }
+  });
+  if (result.sent) showToast(result.sent + ' پیام در صف آفلاین ارسال شد.');
+}
+window.addEventListener('limo:online', () => { void flushLimoOfflineOutbox().catch(error => console.warn('Offline outbox sync:', error)); });
+
 window.sendMessage = async () => {
   const input = $('message-input');
   const text = input.value.trim();
@@ -2008,6 +2028,13 @@ window.sendMessage = async () => {
   if (replyTarget) payload.reply_to = { id: replyTarget.id, text: replyTarget.text || 'تصویر' };
 
   try {
+    if (!navigator.onLine) {
+      await window.LimoOffline.enqueue({ ownerId: currentUserData.uid, table: messageTable(), payload });
+      input.value = '';
+      window.clearReply();
+      showToast('پیام روی همین دستگاه در صف ارسال ذخیره شد؛ هنوز به مخاطب نرسیده است.');
+      return;
+    }
     const { data: insertedRow, error } = await supabase.from(messageTable()).insert(payload).select('id').single();
     let insertedMessageId=insertedRow?.id||null;
     if (error && error.code === '23505' && payload.client_message_id) {
@@ -2028,6 +2055,15 @@ window.sendMessage = async () => {
     void renderMessagesFromServer(currentChatId);
   } catch (error) {
     console.error('Message insert failed:', { code: error?.code, message: error?.message, details: error?.details, hint: error?.hint });
+    if (window.LimoOffline && (!navigator.onLine || /network|fetch|failed to fetch|load failed|connection/i.test(String(error?.message || '')))) {
+      try {
+        await window.LimoOffline.enqueue({ ownerId: currentUserData.uid, table: messageTable(), payload });
+        input.value = '';
+        window.clearReply();
+        showToast('اتصال قطع شد؛ پیام در صف محلی ماند و هنوز ارسال نشده است.');
+        return;
+      } catch (queueError) { console.error('Offline queue failed:', queueError); }
+    }
     showToast(friendlyMessageError(error));
   } finally {
     messageSendInProgress = false;
