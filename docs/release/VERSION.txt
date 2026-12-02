@@ -1,5 +1,5 @@
-Limo Chat 2.11
-Release date: 2026-11-29
-Target: GitHub Pages / Cloudflare Pages (static PWA)
-Database migrations: 2.05 through 2.10 already applied to connected Supabase project; no new DB migration required for multi-account switching or OAuth redirect code.
-Static checks: 75 passed, 0 failed.
+Limo Chat v2.13
+Release date: 2026-12-02
+Frontend: GitHub Pages static PWA
+Backend: Existing Supabase project retained; no database migration required for this release.
+Offline: cached application shell, IndexedDB notes, local draft queue. Live messaging, authentication, calls and cross-device sync require connectivity.
