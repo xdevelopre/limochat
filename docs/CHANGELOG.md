@@ -1,12 +1,13 @@
-# Changelog
+# Limo Chat 2.16.0 — Shared Limo Decision\n\n- Replace local-only polls with persistent community polls backed by Supabase.\n- Enforce one vote per authenticated account, validate options and poll state in Postgres, and let poll creators close polls.\n- Keep individual ballot rows private; return only aggregate counts and the current user's vote state through a restricted RPC.\n- Broadcast poll activity using only the poll identifier, without disclosing voter identity or selected option.\n- Preserve the original v2.13 UI shell and five-tab navigation.\n- Additive migrations only; existing chat, profile and message data remain unchanged.\n\n# Changelog
 
-## 2.15.8 — Stabilization and feature hub
+## 2.16.0 — Shared polls and feature hub
 - Preserve the exact v2.13 UI shell, grouped settings and five-tab navigation.
 - Harden profile recovery with the authenticated `ensure_limo_profile` RPC fallback and isolate non-critical post-login UI/data steps from valid auth sessions.
 - Fix lazy loading so all v2.14 and new feature routes load through the feature module.
 - Add a searchable Apps entry point for the Limo feature hub, with explicit active, experimental and planned statuses.
 - Add Limo Live as a manual, disclosed handoff to an external translation service; no automatic chat translation is claimed.
-- Add Limo Decision as a local-only poll prototype; it is not shared or synchronized across devices.
+- Upgrade Limo Decision to shared Supabase-backed polls with one vote per account, optional expiry, owner close action and realtime refresh.
+- Restrict raw vote-row reads to the current voter; expose only aggregate option counts and the caller's own-vote flag through a security-definer RPC.
 - Add scoped landing pages for Limo Voice, Inbox, Offline, Studio and Reputation without claiming missing video/group calls, server voting or a live reputation score.
 - Refresh the service-worker cache and query matching for the v2.15.8 modules.
 - No Supabase migration, destructive schema operation or user-data rewrite.

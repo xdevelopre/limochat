@@ -116,7 +116,7 @@
       ['fa-phone','Limo Voice','تماس صوتی','voice','تماس صوتی دونفره؛ تماس تصویری و گروهی فعال نیست.','صوتی'],
       ['fa-cubes','Limo Mini','مینی‌اپ‌ها و ابزارها','mini','ابزارهای سبک داخلی.','داخلی'],
       ['fa-inbox','Limo Inbox','مدیریت پیام‌ها','inbox','فیلترها، بایگانی، خوانده‌نشده و سنجاق چت‌ها.','داخلی'],
-      ['fa-square-poll-vertical','Limo Decision','نظرسنجی و تصمیم‌گیری','decision','نمونه اولیه؛ داده فقط روی همین دستگاه ذخیره می‌شود.','آزمایشی محلی'],
+      ['fa-square-poll-vertical','Limo Decision','نظرسنجی و تصمیم‌گیری','decision','نظرسنجی مشترک با رأی‌گیری زنده','فعال'],
       ['fa-cloud-arrow-down','Limo Offline','ابزارهای آفلاین','offline','یادداشت، پیش‌نویس و صف محلی؛ همگام‌سازی نیازمند اینترنت است.','محلی'],
       ['fa-clock','Limo Time','پیام‌های زمان‌دار','schedule','زمان‌بندی و انقضای پیام.','داخلی'],
       ['fa-shield-halved','Limo Shield','امنیت حساب و دستگاه','sessions','مشاهده نشست‌ها و مدیریت دستگاه‌های متصل.','داخلی'],
@@ -627,61 +627,108 @@
     window.open(url.toString(),'_blank','noopener,noreferrer');
   }
 
-  const decisionKey = () => 'limo_decisions_local_v1_' + uid();
-  function readDecisionPolls() {
-    try {
-      const rows = JSON.parse(localStorage.getItem(decisionKey()) || '[]');
-      if (!Array.isArray(rows)) return [];
-      return rows.filter(poll => poll && typeof poll.id === 'string' && typeof poll.title === 'string' && Array.isArray(poll.options))
-        .slice(0,30)
-        .map(poll => ({
-          ...poll,
-          title: poll.title.slice(0,120),
-          options: poll.options.filter(option => option && typeof option.label === 'string').slice(0,6)
-            .map(option => ({label:option.label.slice(0,70),votes:Number.isSafeInteger(option.votes) && option.votes >= 0 ? option.votes : 0})),
-          voterIds: Array.isArray(poll.voterIds) ? poll.voterIds.filter(id => typeof id === 'string').slice(0,1000) : []
-        }))
-        .filter(poll => poll.options.length >= 2);
-    } catch (error) { console.warn('Local decision storage:',error); return []; }
-  }
-  function writeDecisionPolls(rows) {
-    try { localStorage.setItem(decisionKey(),JSON.stringify(rows.slice(0,30))); return true; }
-    catch (error) { toast(t('ذخیره محلی نظرسنجی انجام نشد.','Could not save local poll.')); return false; }
-  }
+  let decisionChannel = null;
+  let decisionLoading = false;
   function renderDecision() {
     if (!requireUser()) return;
-    setPage('Limo Decision', '<div class="l14-card"><h3>' + t('ساخت نظرسنجی محلی','Create a local poll') + '</h3><input id="l14-decision-title" class="l14-input" maxlength="120" placeholder="' + t('موضوع تصمیم‌گیری','Poll question') + '"><textarea id="l14-decision-options" class="l14-textarea" maxlength="500" placeholder="' + t('هر گزینه را در یک خط بنویسید (۲ تا ۶ گزینه)','Enter one option per line (2–6 options)') + '"></textarea><button class="l14-btn" onclick="LimoV214.createDecisionPoll()">' + t('ساخت نظرسنجی','Create poll') + '</button></div><div class="l14-card"><h3>' + t('نظرسنجی‌های این دستگاه','Polls on this device') + '</h3><div id="l14-decision-list" class="l14-list"></div></div><div class="l14-status">' + t('محدودیت: این نمونه اولیه فقط روی همین مرورگر و دستگاه ذخیره می‌شود؛ هنوز رأی‌گیری مشترک و زنده بین اعضای گروه ندارد.','Limitation: this prototype is stored only in this browser and device; shared live group voting is not available yet.') + '</div>');
-    renderDecisionPolls();
+    setPage('Limo Decision', '<div class="l14-card"><h3>' + t('ساخت نظرسنجی عمومی','Create a community poll') + '</h3><input id="l14-decision-title" class="l14-input" maxlength="160" placeholder="' + t('سؤال نظرسنجی','Poll question') + '"><textarea id="l14-decision-options" class="l14-textarea" maxlength="500" placeholder="' + t('هر گزینه را در یک خط بنویسید (۲ تا ۶ گزینه)','Enter one option per line (2–6 options)') + '"></textarea><div class="l14-row"><select id="l14-decision-expiry" class="l14-input"><option value="0">' + t('بدون انقضا','No expiry') + '</option><option value="24">' + t('۲۴ ساعت','24 hours') + '</option><option value="168">' + t('۷ روز','7 days') + '</option></select><button class="l14-btn" onclick="LimoV214.createDecisionPoll()">' + t('انتشار نظرسنجی','Publish poll') + '</button></div><p class="l14-muted">' + t('نظرسنجی برای کاربران واردشده قابل مشاهده است؛ هر حساب فقط یک رأی ثبت می‌کند.','Polls are visible to signed-in users; each account gets one vote.') + '</p></div><div class="l14-card"><div class="l14-item-head"><h3>' + t('نظرسنجی‌های جامعه','Community polls') + '</h3><button class="l14-btn secondary" onclick="LimoV214.refreshDecisionPolls()">' + t('تازه‌سازی','Refresh') + '</button></div><div id="l14-decision-list" class="l14-list"><div class="l14-status">' + t('در حال بارگذاری…','Loading…') + '</div></div></div>');
+    loadDecisionPolls();
+    subscribeDecisionPolls();
   }
-  function renderDecisionPolls() {
+  async function loadDecisionPolls() {
+    const target = $('l14-decision-list');
+    if (!target || decisionLoading) return;
+    decisionLoading = true;
+    try {
+      const pollResult = await db.from('limo_decision_polls')
+        .select('id,created_by,question,options,is_open,expires_at,created_at')
+        .order('created_at',{ascending:false}).limit(40);
+      if (pollResult.error) throw pollResult.error;
+      const polls = Array.isArray(pollResult.data) ? pollResult.data : [];
+      const ids = polls.map(p => p.id);
+      let votes = [];
+      if (ids.length) {
+        const voteResult = await db.rpc('limo_get_decision_poll_results',{p_poll_ids:ids});
+        if (voteResult.error) throw voteResult.error;
+        votes = Array.isArray(voteResult.data) ? voteResult.data : [];
+      }
+      renderDecisionPollRows(polls,votes);
+    } catch (error) {
+      console.error('Limo Decision load:',error);
+      if (target.isConnected) target.innerHTML = '<div class="l14-status">' + esc(t('بارگذاری نظرسنجی‌ها ناموفق بود. اتصال و مهاجرت نسخه ۲.۱۶ را بررسی کنید.','Could not load polls. Check the connection and v2.16 migration.')) + '</div>';
+    } finally { decisionLoading = false; }
+  }
+  function renderDecisionPollRows(polls,votes) {
     const target = $('l14-decision-list');
     if (!target) return;
-    const rows = readDecisionPolls();
-    target.innerHTML = rows.length ? rows.map(poll => {
-      const voted = Array.isArray(poll.voterIds) && poll.voterIds.includes(uid());
-      const total = poll.options.reduce((sum,option) => sum + Number(option.votes || 0),0);
-      return '<article class="l14-item"><div class="l14-item-head"><b>' + esc(poll.title) + '</b><small>' + total + ' ' + t('رأی','votes') + '</small></div>' +
-        poll.options.map((option,index) => '<button class="l14-btn ' + (voted ? 'secondary' : '') + '" ' + (voted ? 'disabled' : '') + ' data-poll="' + esc(poll.id) + '" data-option="' + index + '" onclick="LimoV214.voteDecisionPoll(this.dataset.poll,Number(this.dataset.option))">' + esc(option.label) + ' · ' + Number(option.votes || 0) + '</button>').join('') +
-        '<small class="l14-muted" style="display:block">' + (voted ? t('رأی شما ثبت شده است.','Your vote is recorded.') : t('یک گزینه انتخاب کنید.','Choose one option.')) + '</small></article>';
-    }).join('') : '<div class="l14-status">' + t('هنوز نظرسنجی‌ای نساخته‌اید.','No polls have been created.') + '</div>';
+    if (!polls.length) {
+      target.innerHTML = '<div class="l14-status">' + t('هنوز نظرسنجی‌ای منتشر نشده است.','No community polls yet.') + '</div>';
+      return;
+    }
+    target.innerHTML = polls.map(poll => {
+      const options = Array.isArray(poll.options) ? poll.options : [];
+      const pollVotes = votes.filter(v => v.poll_id === poll.id);
+      const mine = pollVotes.some(v => v.voted_by_me === true);
+      const expired = !!poll.expires_at && new Date(poll.expires_at).getTime() <= Date.now();
+      const open = !!poll.is_open && !expired;
+      const total = pollVotes.reduce((sum,row) => sum + Number(row.vote_count || 0),0);
+      const choices = options.map((label,index) => {
+        const count = Number(pollVotes.find(v => Number(v.option_index) === index)?.vote_count || 0);
+        const percent = total ? Math.round(count * 100 / total) : 0;
+        const button = open && !mine
+          ? '<button class="l14-btn" data-poll="' + esc(poll.id) + '" data-option="' + index + '" onclick="LimoV214.voteDecisionPoll(this.dataset.poll,Number(this.dataset.option))">' + esc(label) + '</button>'
+          : '<div class="l14-item-head"><b>' + esc(label) + '</b><small>' + count + ' · ' + percent + '%</small></div>';
+        return '<div class="l14-poll-choice">' + button + '<div style="height:6px;border-radius:8px;background:var(--border);overflow:hidden;margin:6px 0 10px"><div style="height:100%;width:' + percent + '%;background:var(--primary);border-radius:8px"></div></div>' + (open && !mine ? '<small class="l14-muted">' + count + ' ' + t('رأی','votes') + '</small>' : '') + '</div>';
+      }).join('');
+      const ownerAction = poll.created_by === uid() && open
+        ? '<button class="l14-btn secondary" data-poll="' + esc(poll.id) + '" onclick="LimoV214.closeDecisionPoll(this.dataset.poll)">' + t('بستن نظرسنجی','Close poll') + '</button>' : '';
+      const state = open ? t('فعال','Open') : t('بسته','Closed');
+      return '<article class="l14-item"><div class="l14-item-head"><b>' + esc(poll.question) + '</b><small>' + total + ' ' + t('رأی','votes') + '</small></div><div class="l14-row"><small class="l14-muted">' + state + '</small>' + ownerAction + '</div>' + choices + '<small class="l14-muted">' + (mine ? t('رأی شما ثبت شده است.','Your vote is recorded.') : open ? t('یک گزینه را انتخاب کنید.','Choose one option.') : t('این نظرسنجی دیگر رأی نمی‌پذیرد.','This poll is no longer accepting votes.')) + '</small></article>';
+    }).join('');
   }
-  function createDecisionPoll() {
-    const title = $('l14-decision-title')?.value.trim() || '';
-    const options = ($('l14-decision-options')?.value || '').split(/\n|,/).map(x => x.trim()).filter(Boolean);
-    if (title.length < 3 || options.length < 2 || options.length > 6 || options.some(x => x.length > 70)) return toast(t('یک عنوان و ۲ تا ۶ گزینه کوتاه وارد کنید.','Enter a question and 2–6 short options.'));
-    const rows = readDecisionPolls();
-    rows.unshift({id:crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),title,options:options.map(label=>({label,votes:0})),voterIds:[],createdAt:new Date().toISOString()});
-    if (writeDecisionPolls(rows)) { $('l14-decision-title').value=''; $('l14-decision-options').value=''; renderDecisionPolls(); }
+  function subscribeDecisionPolls() {
+    if (decisionChannel) { db.removeChannel(decisionChannel); decisionChannel = null; }
+    decisionChannel = db.channel('limo:decision')
+      .on('postgres_changes',{event:'*',schema:'public',table:'limo_decision_polls'},()=>loadDecisionPolls())
+      .on('broadcast',{event:'poll_vote'},()=>loadDecisionPolls())
+      .subscribe();
   }
-  function voteDecisionPoll(id,index) {
-    const rows = readDecisionPolls();
-    const poll = rows.find(row=>row.id===id);
-    if (!poll || !Number.isInteger(index) || index<0 || index>=poll.options.length) return;
-    poll.voterIds = Array.isArray(poll.voterIds) ? poll.voterIds : [];
-    if (poll.voterIds.includes(uid())) return toast(t('برای این نظرسنجی قبلاً رأی داده‌اید.','You have already voted in this poll.'));
-    poll.options[index].votes = Number(poll.options[index].votes || 0) + 1;
-    poll.voterIds.push(uid());
-    if (writeDecisionPolls(rows)) renderDecisionPolls();
+  function refreshDecisionPolls() { loadDecisionPolls(); }
+  async function createDecisionPoll() {
+    const question = $('l14-decision-title')?.value.trim() || '';
+    const options = ($('l14-decision-options')?.value || '').split(/\n|,/).map(x=>x.trim()).filter(Boolean);
+    const expiryHours = Number($('l14-decision-expiry')?.value || 0);
+    const normalized = options.map(x=>x.toLocaleLowerCase());
+    if (question.length < 3 || question.length > 160 || options.length < 2 || options.length > 6 || options.some(x=>x.length>70) || new Set(normalized).size !== options.length) {
+      return toast(t('یک سؤال و ۲ تا ۶ گزینه کوتاه و غیرتکراری وارد کنید.','Enter a question and 2–6 short, unique options.'));
+    }
+    const expires_at = expiryHours ? new Date(Date.now()+expiryHours*3600000).toISOString() : null;
+    const result = await db.from('limo_decision_polls').insert({created_by:uid(),question,options,expires_at}).select('id').single();
+    if (result.error) { console.error('Limo Decision create:',result.error); return toast(t('انتشار نظرسنجی انجام نشد.','Could not publish poll.')); }
+    $('l14-decision-title').value='';
+    $('l14-decision-options').value='';
+    toast(t('نظرسنجی منتشر شد.','Poll published.'));
+    loadDecisionPolls();
+  }
+  async function voteDecisionPoll(id,index) {
+    if (!id || !Number.isInteger(index) || index<0 || index>5) return;
+    const result = await db.from('limo_decision_votes').insert({poll_id:id,user_id:uid(),option_index:index});
+    if (result.error) {
+      const message = result.error.code === '23505'
+        ? t('برای این نظرسنجی قبلاً رأی داده‌اید.','You have already voted in this poll.')
+        : result.error.message === 'POLL_CLOSED' ? t('این نظرسنجی بسته شده است.','This poll is closed.')
+        : t('ثبت رأی انجام نشد.','Could not submit your vote.');
+      toast(message);
+      return loadDecisionPolls();
+    }
+    toast(t('رأی شما ثبت شد.','Your vote was recorded.'));
+    loadDecisionPolls();
+  }
+  async function closeDecisionPoll(id) {
+    const result = await db.from('limo_decision_polls').update({is_open:false}).eq('id',id).eq('created_by',uid()).select('id').maybeSingle();
+    if (result.error) return toast(t('بستن نظرسنجی انجام نشد.','Could not close poll.'));
+    toast(t('نظرسنجی بسته شد.','Poll closed.'));
+    loadDecisionPolls();
   }
 
   function renderVoiceHub() {
@@ -724,7 +771,7 @@
     if (typeof baseRender === 'function') return baseRender(key);
   };
   window.LimoV214 = {
-    go,renderAppCenter,renderLimoLive,translateLive,renderDecision,createDecisionPoll,voteDecisionPoll,renderVoiceHub,openCalls,renderInboxHub,openInbox,renderOfflineHub,openOfflinePage,renderStudio,openStudioWorld,openStudioPoster,renderReputation,renderShell,setTheme,applyAccent,resetShell,
+    go,renderAppCenter,renderLimoLive,translateLive,renderDecision,refreshDecisionPolls,createDecisionPoll,voteDecisionPoll,closeDecisionPoll,renderVoiceHub,openCalls,renderInboxHub,openInbox,renderOfflineHub,openOfflinePage,renderStudio,openStudioWorld,openStudioPoster,renderReputation,renderShell,setTheme,applyAccent,resetShell,
     renderGames,rollDice,newGuessGame,checkGuess,renderMusic,loadLocalAudio,clearLocalAudio,
     renderLimoSearch,runLimoSearch,
     renderMarket,loadMarketItems,createMarketItem,deleteMarketItem,renderNews,loadCommunityNews,renderPosters,loadPosters,createPoster,deletePoster,
