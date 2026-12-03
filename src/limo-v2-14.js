@@ -688,9 +688,9 @@
   }
   function subscribeDecisionPolls() {
     if (decisionChannel) { db.removeChannel(decisionChannel); decisionChannel = null; }
-    decisionChannel = db.channel('limo-decision-' + uid())
+    decisionChannel = db.channel('limo:decision')
       .on('postgres_changes',{event:'*',schema:'public',table:'limo_decision_polls'},()=>loadDecisionPolls())
-      .on('postgres_changes',{event:'*',schema:'public',table:'limo_decision_votes'},()=>loadDecisionPolls())
+      .on('broadcast',{event:'poll_vote'},()=>loadDecisionPolls())
       .subscribe();
   }
   function refreshDecisionPolls() { loadDecisionPolls(); }
