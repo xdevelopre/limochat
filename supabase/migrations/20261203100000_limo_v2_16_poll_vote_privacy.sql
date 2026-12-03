@@ -21,6 +21,7 @@ as $$
   join public.limo_decision_polls p on p.id = v.poll_id
   where v.poll_id = any(coalesce(p_poll_ids, array[]::uuid[]))
     and (select auth.uid()) is not null
+    and cardinality(coalesce(p_poll_ids,array[]::uuid[])) <= 40
   group by v.poll_id, v.option_index
 $$;
 revoke all on function public.limo_get_decision_poll_results(uuid[]) from public, anon;
