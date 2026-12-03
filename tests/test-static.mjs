@@ -172,12 +172,12 @@ check('Limo Decision uses persistent shared polls and votes with RLS',pollSql.in
 check('shared polls restrict creation, edits and deletion to the creator',pollSql.includes('created_by = (select auth.uid())')&&pollSql.includes('limo_decision_polls_update_owner')&&pollSql.includes('limo_decision_polls_delete_owner'));
 check('votes are one per authenticated account and option-validated',pollSql.includes('primary key (poll_id, user_id)')&&pollSql.includes('limo_validate_decision_vote')&&pollSql.includes('INVALID_POLL_OPTION'));
 check('shared poll tables are enabled for Realtime and authenticated Data API',pollSql.includes('alter publication supabase_realtime add table public.limo_decision_polls')&&pollSql.includes('alter publication supabase_realtime add table public.limo_decision_votes')&&pollSql.includes('grant select, insert on public.limo_decision_votes to authenticated'));
-check('Limo Decision subscribes to live poll and vote changes',addon.includes("table:'limo_decision_polls'")&&addon.includes("table:'limo_decision_votes'")&&addon.includes('function subscribeDecisionPolls'));
+check('Limo Decision subscribes to live poll and vote changes',addon.includes("table:'limo_decision_polls'")&&addon.includes("event:'poll_vote'")&&addon.includes("channel('limo:decision')")&&addon.includes('function subscribeDecisionPolls'));
 
-const privacySql=read('supabase/migrations/20261203100000_limo_v2_16_poll_vote_privacy.sql');
+const privacySql=read('supabase/migrations/20261203045935_limo_v2_16_poll_vote_privacy.sql');
 check('raw vote rows are visible only to the voter',privacySql.includes('using (user_id = (select auth.uid()))'));
-check('aggregate results RPC does not expose voter UUIDs',privacySql.includes('limo_get_decision_poll_results')&&privacySql.includes('vote_count bigint')&&privacySql.includes('voted_by_me boolean')&&privacySql.includes('security definer'));
-check('client fetches aggregate vote counts rather than raw vote identities',addon.includes("rpc('limo_get_decision_poll_results'")&&!addon.includes("select('poll_id,user_id,option_index')"));
+check('aggregate results RPC does not expose voter UUIDs',privacySql.includes('limo_get_decision_poll_results')&&privacySql.includes('vote_count bigint')&&privacySql.includes('voted_by_me boolean')&&privacySql.includes('security definer')&&privacySql.includes('grant execute on function public.limo_get_decision_poll_results(uuid[]) to authenticated'));
+check('client fetches aggregate vote counts rather than raw vote identities',addon.includes("rpc('limo_get_decision_poll_results'")&&!addon.includes("select('poll_id,user_id,option_index')")&&addon.includes("event:'poll_vote'"));
 const report=`Limo Chat 2.16.0 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
 
