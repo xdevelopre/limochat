@@ -16,6 +16,12 @@ for(const f of ['index.html','admin.html']){
   const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(x=>! /\bsrc\s*=/.test(x[1]));
   scripts.forEach((x,i)=>nodeCheck(x[2],`${f}: inline module ${i+1} syntax`));
 }
+const sessionsUi = read('index.html');
+const sessionsSql = read('supabase/migrations/20261203110000_limo_v2_17_3_revoke_other_sessions.sql');
+check('2.17.3 session page offers sign out of all other devices',sessionsUi.includes('خروج از همه نشست‌ها به‌جز این دستگاه')&&sessionsUi.includes("limo_revoke_other_device_sessions"));
+check('2.17.3 bulk revocation requires a registered active current session',sessionsSql.includes('CURRENT_SESSION_NOT_ACTIVE')&&sessionsSql.includes('p_current_session_id')&&sessionsSql.includes('revoked_at is null'));
+check('2.17.3 bulk revocation is restricted to the authenticated owner and preserves current device',sessionsSql.includes('auth.uid()')&&sessionsSql.includes('id <> p_current_session_id')&&sessionsSql.includes('to authenticated'));
+
 nodeCheck(read('src/limo-v2.js'),'limo-v2.js syntax');
 nodeCheck(read('src/limo-v2-14.js'),'Limo v2.14 extension syntax');
 nodeCheck(read('src/limo-app-center.js'),'Limo App Center v2.17 syntax');

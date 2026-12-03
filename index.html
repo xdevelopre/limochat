@@ -1389,6 +1389,27 @@ window.loadDeviceSessions = async () => {
   const {data,error}=await supabase.from('limo_device_sessions').select('id,device_label,ip_address,user_agent,created_at,last_seen_at,revoked_at').eq('user_id',currentUserData.uid).order('last_seen_at',{ascending:false}).limit(50);
   if(error){root.textContent='دریافت نشست‌ها ناموفق بود: '+error.message;return;}
   root.replaceChildren();
+  const activeOthers=(data||[]).filter(row=>!row.revoked_at && row.id!==sessionDeviceId());
+  if(activeOthers.length){
+    const bulk=document.createElement('button');
+    bulk.type='button'; bulk.className='btn outline full';
+    bulk.textContent='خروج از همه نشست‌ها به‌جز این دستگاه';
+    bulk.onclick=async()=>{
+      if(bulk.disabled)return;
+      if(!confirm('از تمام دستگاه‌ها و نشست‌های دیگر خارج شوید؟ نشست همین دستگاه فعال می‌ماند.'))return;
+      bulk.disabled=true; bulk.textContent='در حال پایان دادن به نشست‌ها…';
+      try{
+        const {data:revokedCount,error:revokeError}=await supabase.rpc('limo_revoke_other_device_sessions',{p_current_session_id:sessionDeviceId()});
+        if(revokeError)throw revokeError;
+        showToast(` ${Number(revokedCount)||0} نشست دیگر پایان یافت. این دستگاه فعال ماند.`);
+        await loadDeviceSessions();
+      }catch(error){
+        showToast('پایان نشست‌های دیگر ناموفق بود: '+(error?.message||'خطای نامشخص'));
+        bulk.disabled=false;bulk.textContent='خروج از همه نشست‌ها به‌جز این دستگاه';
+      }
+    };
+    root.append(bulk);
+  }
   if(!data?.length){root.textContent='نشستی ثبت نشده است.';return;}
   for(const row of data){
     const card=document.createElement('div');card.className='setting-card';
