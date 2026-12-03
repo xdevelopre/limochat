@@ -262,5 +262,16 @@ check('2.17.1 wallpaper has separate Aero White and Carbon Black contrast tuning
 check('2.17.1 custom per-chat uploaded wallpaper remains supported',app.includes('window.pickChatWallpaper=')&&app.includes('root.style.backgroundImage=')&&app.includes("root.style.removeProperty('background-image')"));
 check('2.17.1 service worker cache is bumped for the new wallpaper release',sw.includes('limo-chat-v2.17.1-generated-wallpaper')&&sw.includes('limo-static-v2171'));
 
+
+check('2.17.4 document title is the clean LimoChat brand without version text',app.includes('<title>LimoChat</title>')&&!/<title>[^<]*2\\.17\\.4/i.test(app.slice(0,1200)));
+check('2.17.4 App Center uses a fresh module build URL',app.includes('limo-app-center.js?build=2174-appcenter'));
+check('2.17.4 App Center has native app search and persisted recent apps',appCenter.includes('la-app-search')&&appCenter.includes('limo.appcenter.prefs.v1')&&appCenter.includes('la-recent'));
+check('2.17.4 game arcade supports local best-score persistence and complete memory pairs',appCenter.includes('limo.arcade.best.v1')&&appCenter.includes('st.memoryOpen')&&appCenter.includes('همه جفت‌ها پیدا شدند'));
+check('2.17.4 tic-tac-toe has win, draw and computer turns',appCenter.includes("id==='ttt'")&&appCenter.includes('const wins=')&&appCenter.includes('رایانه برنده شد.'));
+check('2.17.4 App Center pages provide navigation back to the app hub',appCenter.includes("id=\"la-home\"")&&appCenter.includes("onclick=home"));
+check('2.17.4 store iframe uses a restricted sandbox and explicit fallback',appCenter.includes('sandbox="allow-forms allow-scripts allow-popups"')&&appCenter.includes('بازکردن نتیجه در سایت اصلی'));
+check('2.17.4 news feed has a direct fallback when RSS aggregation is unavailable',appCenter.includes('news.google.com/search?q=')&&appCenter.includes('بازکردن نتایج خبر در مرورگر'));
+check('2.17.4 service worker cache is bumped for App Center release',sw.includes('limo-chat-v2.17.4-appcenter')&&sw.includes('limo-static-v2174'));
+
 const report = `Limo Chat 2.17.1 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
