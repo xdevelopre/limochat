@@ -18,6 +18,7 @@ for(const f of ['index.html','admin.html']){
 }
 nodeCheck(read('src/limo-v2.js'),'limo-v2.js syntax');
 nodeCheck(read('src/limo-v2-14.js'),'Limo v2.14 extension syntax');
+nodeCheck(read('src/limo-app-center.js'),'Limo App Center v2.17 syntax');
 nodeCheck(read('src/limo-v2-15-ui.js'),'Limo v2.15 organized UI syntax');
 nodeCheck(read('src/offline.js'),'offline workspace module syntax');
 const offlineHtml=read('offline.html');const offlineInline=offlineHtml.split('<script>\n')[1]?.split('</script>')[0]||'';nodeCheck(offlineInline,'offline.html inline script syntax');
