@@ -759,7 +759,7 @@ window.ensureLimoV2 = async () => {
     window.LimoV2Ready = (async () => {
       if (location.protocol === 'file:') throw new Error('اجرای مستقیم index.html با file:// پشتیبانی نمی‌شود؛ پروژه را روی HTTPS مانند GitHub Pages یا Cloudflare Pages منتشر کنید.');
       // Resolve beside this inline module, not against a possibly changed document base URL.
-      const moduleUrl = new URL('./src/limo-v2.js?build=2166-accent-fix', import.meta.url).href;
+      const moduleUrl = new URL('./src/limo-v2.js?build=2167-appearance', import.meta.url).href;
       const probe = await fetch(moduleUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
       if (!probe.ok) throw new Error(`فایل ماژول از سرور دریافت نشد (HTTP ${probe.status}). مسیر مورد انتظار: ${moduleUrl}`);
       const mime = (probe.headers.get('content-type') || '').toLowerCase();
@@ -768,7 +768,7 @@ window.ensureLimoV2 = async () => {
       if (sample.startsWith('<!doctype html') || sample.startsWith('<html')) throw new Error('به‌جای limo-v2.js صفحه HTML یا صفحه 404 دریافت شد؛ فایل باید کنار index.html قرار داشته باشد.');
       await import(moduleUrl);
       if (!window.LimoV2) throw new Error('فایل بارگذاری شد اما API نسخه دوم ثبت نشد؛ خطاهای کنسول را بررسی کنید.');
-      const addonUrl = new URL('./src/limo-v2-14.js?build=2166-accent-fix', import.meta.url).href;
+      const addonUrl = new URL('./src/limo-v2-14.js?build=2167-appearance', import.meta.url).href;
       const addonProbe = await fetch(addonUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
       if (!addonProbe.ok) throw new Error('ماژول ۲.۱۴ دریافت نشد (HTTP ' + addonProbe.status + '). مسیر: ' + addonUrl);
       const addonMime = (addonProbe.headers.get('content-type') || '').toLowerCase();
@@ -1381,7 +1381,7 @@ async function initializeSession(session) {
     if (cachedProfile?.id === user.id && cachedProfile?.username) {
       currentSessionUid = user.id; currentAuthUser = user; currentUserData = mapProfile(cachedProfile);
       try { userPrefs = { ...userPrefs, ...JSON.parse(localStorage.getItem('limo_prefs_' + user.id) || '{}') }; } catch {}
-      document.documentElement.dataset.theme = userPrefs.theme || 'aero'; applyAccent(userPrefs.primary || DEFAULT_ACCENT);
+      userPrefs.theme = ['carbon','dark'].includes(userPrefs.theme) ? 'carbon' : 'aero'; document.documentElement.dataset.theme = userPrefs.theme; applyAccent(userPrefs.primary || DEFAULT_ACCENT);
       renderProfile(); window.navigateTo('main');
       const cachedChats = await window.LimoOffline.getCachedChatList(user.id);
       if (Array.isArray(cachedChats)) renderChatList(cachedChats); else renderChatList([]);
@@ -1391,7 +1391,7 @@ async function initializeSession(session) {
   }
   if (currentSessionUid === user.id && currentUserData) { currentAuthUser = user; return; }
   currentSessionUid = user.id; currentAuthUser = user; lastChatListSig = ''; chatListAnimated = false;
-  userPrefs = { anonymous: false, readReceipts: true, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, theme: 'aero', primary: '#91d832' };
+  userPrefs = { anonymous: false, readReceipts: true, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, theme: 'aero', primary: '#91d832', textScale: 1 };
   try {
     // 1) دریافت نمایه موجود. select('*') برای سازگاری با نصب‌های قبلی حفظ شده است.
     let { data: profile, error: profileError } = await supabase
