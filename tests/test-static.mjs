@@ -233,3 +233,12 @@ check('2.16.8 buttons, FAB, avatars, active tabs and sliders use selected accent
 check('2.16.8 theme selector remains limited to Aero White and Carbon Black',addon.includes("{id:'aero',name:'Aero White'")&&addon.includes("{id:'carbon',name:'Carbon Black'")&&!addon.includes("id:'neon'"));
 check('2.16.8 text size preview excludes icon and media elements from font scaling',app.includes("node.matches('i,svg,path,img,video,canvas,input[type=\"checkbox\"],input[type=\"color\"],input[type=\"range\"]')")&&app.includes('window.previewTextScale')&&app.includes('window.setTextScale'));
 check('2.16.8 service worker uses a fresh accent-fix cache key',sw.includes('limo-chat-v2.16.8-accent-fix')&&sw.includes('limo-static-v2168'));
+
+const appCenter=read('src/limo-app-center.js');
+check('2.17 App Center loads as a dedicated module after the feature add-on',app.includes('limo-app-center.js?build=2170-native-apps')&&app.includes('window.LimoAppCenter')&&appCenter.includes('Limo App Center 2.17 ready'));
+check('2.17 App Center includes four native categories and 20 game entries',appCenter.includes("['games','🎮','بازی‌ها'")&&appCenter.includes("['store','🛍️','فروشگاه'")&&appCenter.includes("['music','🎧','موسیقی'")&&appCenter.includes("['news','📰','اخبار'")&&((appCenter.match(/\['(?:dice|guess|coin|rps|reaction|math|memory|ttt|word|color|tap|higher|parity|sequence|count|typing|maze|lights|shuffle|lucky)'/g)||[]).length===20));
+check('2.17 games render and execute within Limo UI',appCenter.includes('function play(id)')&&appCenter.includes('function gamesPage()')&&appCenter.includes('function bind'));
+check('2.17 store includes embedded Digikala, Torob and Divar search',appCenter.includes('digikala.com/search')&&appCenter.includes('torob.com/search')&&appCenter.includes('divar.ir/s/tehran')&&appCenter.includes('la-store-frame'));
+check('2.17 music embeds Spotify and supports local audio playback',appCenter.includes('open.spotify.com/embed/playlist/')&&appCenter.includes('la-player')&&appCenter.includes('avamusic.ir'));
+check('2.17 news feed loads RSS categories and displays source links',appCenter.includes('news.google.com/rss/search')&&appCenter.includes('api.rss2json.com')&&appCenter.includes('async function loadNews'));
+check('2.17 service worker caches App Center module with fresh cache version',sw.includes('limo-chat-v2.17.0-native-apps')&&sw.includes('./src/limo-app-center.js')&&sw.includes('limo-static-v2170'));
