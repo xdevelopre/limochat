@@ -820,7 +820,7 @@ window.ensureLimoV2 = async () => {
       const addonSample = (await addonProbe.clone().text()).slice(0, 240).trimStart().toLowerCase();
       if (addonSample.startsWith('<!doctype html') || addonSample.startsWith('<html')) throw new Error('به‌جای ماژول ۲.۱۴ صفحه HTML یا 404 دریافت شد.');
       await import(addonUrl);
-      const appCenterUrl = new URL('./src/limo-app-center.js?build=2174-appcenter', import.meta.url).href;
+      const appCenterUrl = new URL('./src/limo-app-center.js?build=2175-appcenter', import.meta.url).href;
       const appCenterProbe = await fetch(appCenterUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
       if (!appCenterProbe.ok) throw new Error('ماژول App Center نسخه ۲.۱۷ دریافت نشد (HTTP ' + appCenterProbe.status + ').');
       await import(appCenterUrl);
