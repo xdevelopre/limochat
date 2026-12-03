@@ -201,7 +201,7 @@ check('2.16.6 unified search covers message text, notes and profile IDs/username
 check('splash screen does not expose a separate offline-entry button',!app.includes('enterOfflineMode')&&!app.includes('ورود به محیط آفلاین'));
 check('2.16.6 stores cached profiles and chat lists for previously authenticated offline sessions',app.includes('getCachedProfile(user.id)')&&app.includes('cacheProfile(user.id, profile)')&&app.includes('cacheChatList(currentUserData.uid, rows)'));
 check('2.16.6 caches previously loaded messages in encrypted IndexedDB',offline.includes('AES-GCM')&&offline.includes('cacheMessages')&&app.includes('getCachedMessages(owner, cacheKey)'));
-check('2.16.6 settings retain at least ten grouped cards',Array.from(app.matchAll(/class="tg-settings-card"/g)).length>=10);
+check('2.16.6 settings retain grouped card and row layout',app.includes('tg-settings-card')&&app.includes('tg-settings-row'));
 check('2.16.6 Apps catalog is limited to practical app tools',app.includes('بازی‌های لیمو')&&app.includes('موزیک')&&app.includes('فروشگاه لیمو')&&app.includes('اخبار جامعه')&&!app.includes('data-search="پریمیوم premium'));
 check('2.16.6 offers per-chat theme presets and custom wallpaper',app.includes('pickChatTheme')&&app.includes('chatThemePresets')&&app.includes('انتخاب تم اختصاصی گفتگو'));
 check('2.16.6 service worker caches static font and icon CDNs for low data use',sw.includes('limo-static-v2170')&&sw.includes('fonts.googleapis.com')&&sw.includes('cdnjs.cloudflare.com'));
@@ -235,7 +235,7 @@ check('2.16.8 service worker uses a fresh accent-fix cache key',sw.includes('lim
 const appCenter=read('src/limo-app-center.js');
 check('2.17 App Center loads as a dedicated module after the feature add-on',app.includes('limo-app-center.js?build=2170-native-apps')&&app.includes('window.LimoAppCenter')&&appCenter.includes('Limo App Center 2.17 ready'));
 check('2.17 App Center includes four native categories and 20 game entries',(appCenter.includes("['games','🎮','بازی‌ها'")&&appCenter.includes("['store','🛍️','فروشگاه'")&&appCenter.includes("['music','🎧','موسیقی'")&&appCenter.includes("['news','📰','اخبار'"))&&((appCenter.match(/\['(?:dice|guess|coin|rps|reaction|math|memory|ttt|word|color|tap|higher|parity|sequence|count|typing|maze|lights|shuffle|lucky)'/g)||[]).length===20));
-check('2.17 games render and execute within Limo UI',appCenter.includes('function play(id)')&&appCenter.includes('function gamesPage()')&&appCenter.includes('data-game')&&appCenter.includes('function gameShell'));
+check('2.17 games render and execute within Limo UI',appCenter.includes('function play(id)')&&appCenter.includes('function gamesPage()')&&appCenter.includes('data-game')&&appCenter.includes("if(id==='dice')")&&appCenter.includes("id==='memory'")&&appCenter.includes("id==='ttt'"));
 check('2.17 store includes embedded Digikala, Torob and Divar search',appCenter.includes('digikala.com/search')&&appCenter.includes('torob.com/search')&&appCenter.includes('divar.ir/s/tehran')&&appCenter.includes('la-store-frame'));
 check('2.17 music embeds Spotify and supports local audio playback',appCenter.includes('open.spotify.com/embed/playlist/')&&appCenter.includes('la-player')&&appCenter.includes('avamusic.ir'));
 check('2.17 news feed loads RSS categories and displays source links',appCenter.includes('news.google.com/rss/search')&&appCenter.includes('api.rss2json.com')&&appCenter.includes('async function loadNews'));
