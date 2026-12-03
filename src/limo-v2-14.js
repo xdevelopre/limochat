@@ -116,7 +116,7 @@
       ['fa-phone','Limo Voice','تماس صوتی','voice','تماس صوتی دونفره؛ تماس تصویری و گروهی فعال نیست.','صوتی'],
       ['fa-cubes','Limo Mini','مینی‌اپ‌ها و ابزارها','mini','ابزارهای سبک داخلی.','داخلی'],
       ['fa-inbox','Limo Inbox','مدیریت پیام‌ها','inbox','فیلترها، بایگانی، خوانده‌نشده و سنجاق چت‌ها.','داخلی'],
-      ['fa-square-poll-vertical','Limo Decision','نظرسنجی و تصمیم‌گیری','decision','نمونه اولیه؛ داده فقط روی همین دستگاه ذخیره می‌شود.','آزمایشی محلی'],
+      ['fa-square-poll-vertical','Limo Decision','نظرسنجی و تصمیم‌گیری','decision','نظرسنجی مشترک با رأی‌گیری زنده','فعال'],
       ['fa-cloud-arrow-down','Limo Offline','ابزارهای آفلاین','offline','یادداشت، پیش‌نویس و صف محلی؛ همگام‌سازی نیازمند اینترنت است.','محلی'],
       ['fa-clock','Limo Time','پیام‌های زمان‌دار','schedule','زمان‌بندی و انقضای پیام.','داخلی'],
       ['fa-shield-halved','Limo Shield','امنیت حساب و دستگاه','sessions','مشاهده نشست‌ها و مدیریت دستگاه‌های متصل.','داخلی'],
@@ -772,7 +772,7 @@
     if (typeof baseRender === 'function') return baseRender(key);
   };
   window.LimoV214 = {
-    go,renderAppCenter,renderLimoLive,translateLive,renderDecision,createDecisionPoll,voteDecisionPoll,renderVoiceHub,openCalls,renderInboxHub,openInbox,renderOfflineHub,openOfflinePage,renderStudio,openStudioWorld,openStudioPoster,renderReputation,renderShell,setTheme,applyAccent,resetShell,
+    go,renderAppCenter,renderLimoLive,translateLive,renderDecision,refreshDecisionPolls,createDecisionPoll,voteDecisionPoll,closeDecisionPoll,renderVoiceHub,openCalls,renderInboxHub,openInbox,renderOfflineHub,openOfflinePage,renderStudio,openStudioWorld,openStudioPoster,renderReputation,renderShell,setTheme,applyAccent,resetShell,
     renderGames,rollDice,newGuessGame,checkGuess,renderMusic,loadLocalAudio,clearLocalAudio,
     renderLimoSearch,runLimoSearch,
     renderMarket,loadMarketItems,createMarketItem,deleteMarketItem,renderNews,loadCommunityNews,renderPosters,loadPosters,createPoster,deletePoster,
