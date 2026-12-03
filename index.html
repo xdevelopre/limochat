@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#a7ef45">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<title>Limo Chat 2.17.1</title>
+<title>LimoChat</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -812,7 +812,7 @@ window.ensureLimoV2 = async () => {
       const addonSample = (await addonProbe.clone().text()).slice(0, 240).trimStart().toLowerCase();
       if (addonSample.startsWith('<!doctype html') || addonSample.startsWith('<html')) throw new Error('به‌جای ماژول ۲.۱۴ صفحه HTML یا 404 دریافت شد.');
       await import(addonUrl);
-      const appCenterUrl = new URL('./src/limo-app-center.js?build=2170-native-apps', import.meta.url).href;
+      const appCenterUrl = new URL('./src/limo-app-center.js?build=2174-appcenter', import.meta.url).href;
       const appCenterProbe = await fetch(appCenterUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
       if (!appCenterProbe.ok) throw new Error('ماژول App Center نسخه ۲.۱۷ دریافت نشد (HTTP ' + appCenterProbe.status + ').');
       await import(appCenterUrl);
