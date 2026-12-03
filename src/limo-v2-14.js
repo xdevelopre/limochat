@@ -528,7 +528,7 @@
     if (!requireUser()) return;
     worldTab = 'feed';
     setPage('Limo World · Professional',
-      '<div class="l14-card"><h3>' + t('جامعه و فرصت‌های حرفه‌ای','Community and professional opportunities') + '</h3><p class="l14-muted">' + t('پست‌های عمومی، دنبال‌کردن کاربران و آگهی‌های شغلی در یک فضای مشترک.','Public posts, follows and job listings in one community.') + '</p><div class="l14-tabs"><button id="l14-world-tab-feed" class="active" onclick="LimoV214.worldTab(\'feed\')">' + t('فید اجتماعی','Social feed') + '</button><button id="l14-world-tab-stories" onclick="LimoV214.worldTab(\\'stories\\')">' + t('داستان‌ها','Stories') + '</button><button id="l14-world-tab-jobs" onclick="LimoV214.worldTab(\'jobs\')">' + t('فرصت‌های شغلی','Jobs') + '</button></div><div id="l14-world-content"></div></div>');
+      '<div class="l14-card"><h3>' + t('جامعه و فرصت‌های حرفه‌ای','Community and professional opportunities') + '</h3><p class="l14-muted">' + t('پست‌های عمومی، دنبال‌کردن کاربران و آگهی‌های شغلی در یک فضای مشترک.','Public posts, follows and job listings in one community.') + '</p><div class="l14-tabs"><button id="l14-world-tab-feed" class="active" onclick="LimoV214.worldTab(\'feed\')">' + t('فید اجتماعی','Social feed') + '</button><button id="l14-world-tab-stories" onclick="LimoV214.worldTab(\'stories\')">' + t('داستان‌ها','Stories') + '</button><button id="l14-world-tab-jobs" onclick="LimoV214.worldTab(\'jobs\')">' + t('فرصت‌های شغلی','Jobs') + '</button></div><div id="l14-world-content"></div></div>');
     worldTab('feed');
   }
   function worldTab(name) {
