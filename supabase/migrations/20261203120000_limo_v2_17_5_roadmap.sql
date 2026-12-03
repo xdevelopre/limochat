@@ -82,6 +82,9 @@ create policy limo_world_stories_insert_premium on public.limo_world_stories
         and p.is_premium = true
         and (p.premium_expires_at is null or p.premium_expires_at > now())
     )
+    and created_at <= now() + interval '1 minute'
+    and expires_at > now()
+    and expires_at <= now() + interval '24 hours'
   );
 create policy limo_world_stories_delete_self on public.limo_world_stories
   for delete to authenticated using (author_id = (select auth.uid()));
