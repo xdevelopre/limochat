@@ -198,8 +198,6 @@ check('2.16.6 contact list combines recent chats and private contact notebook',a
 check('2.16.6 phone contacts are imported only through explicit Contact Picker user action',app.includes('navigator.contacts.select')&&app.includes('importPhoneContacts'));
 check('2.16.6 main inbox exposes a unified search page',app.includes('main-search-launch')&&app.includes('screen-global-search')&&app.includes('runGlobalSearch'));
 check('2.16.6 unified search covers message text, notes and profile IDs/usernames',addon.includes('notes.ilike')&&addon.includes('profileUserResult')&&addon.includes('globalResult'));
-const report=`Limo Chat 2.16.6 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
-fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
 check('splash screen does not expose a separate offline-entry button',!app.includes('enterOfflineMode')&&!app.includes('ورود به محیط آفلاین'));
 check('2.16.6 stores cached profiles and chat lists for previously authenticated offline sessions',app.includes('getCachedProfile(user.id)')&&app.includes('cacheProfile(user.id, profile)')&&app.includes('cacheChatList(currentUserData.uid, rows)'));
 check('2.16.6 caches previously loaded messages in encrypted IndexedDB',offline.includes('AES-GCM')&&offline.includes('cacheMessages')&&app.includes('getCachedMessages(owner, cacheKey)'));
@@ -243,8 +241,6 @@ check('2.17 music embeds Spotify and supports local audio playback',appCenter.in
 check('2.17 news feed loads RSS categories and displays source links',appCenter.includes('news.google.com/rss/search')&&appCenter.includes('api.rss2json.com')&&appCenter.includes('async function loadNews'));
 check('2.17 service worker caches App Center module with fresh cache version',sw.includes('limo-chat-v2.17.0-native-apps')&&sw.includes('./src/limo-app-center.js')&&sw.includes('limo-static-v2170'));
 
-const report=`Limo Chat 2.16.6 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
-fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
 check('splash screen does not expose a separate offline-entry button',!app.includes('enterOfflineMode')&&!app.includes('ورود به محیط آفلاین'));
 check('2.16.6 stores cached profiles and chat lists for previously authenticated offline sessions',app.includes('getCachedProfile(user.id)')&&app.includes('cacheProfile(user.id, profile)')&&app.includes('cacheChatList(currentUserData.uid, rows)'));
 check('2.16.6 caches previously loaded messages in encrypted IndexedDB',offline.includes('AES-GCM')&&offline.includes('cacheMessages')&&app.includes('getCachedMessages(owner, cacheKey)'));
@@ -287,3 +283,6 @@ check('2.17 store includes embedded Digikala, Torob and Divar search',appCenter.
 check('2.17 music embeds Spotify and supports local audio playback',appCenter.includes('open.spotify.com/embed/playlist/')&&appCenter.includes('la-player')&&appCenter.includes('avamusic.ir'));
 check('2.17 news feed loads RSS categories and displays source links',appCenter.includes('news.google.com/rss/search')&&appCenter.includes('api.rss2json.com')&&appCenter.includes('async function loadNews'));
 check('2.17 service worker caches App Center module with fresh cache version',sw.includes('limo-chat-v2.17.0-native-apps')&&sw.includes('./src/limo-app-center.js')&&sw.includes('limo-static-v2170'));
+
+const report = `Limo Chat 2.17.0 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
+fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
