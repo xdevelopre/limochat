@@ -33,12 +33,12 @@ const settingsUi=read('src/limo-v2-15-ui.js');
 check('v2.13 settings profile card and original grouped rows are restored',app.includes('id="settings-avatar"')&&app.includes('id="settings-name"')&&app.includes('id="settings-username"')&&app.includes('class="settings-scroll settings-v205"'));
 check('v2.15 UI layer is not injected over the original v2.13 interface',!app.includes("await import('./src/limo-v2-15-ui.js"));
 check('v2.13 five-tab navigation remains in original document markup',app.includes("switchTab('main',this)")&&app.includes("switchTab('calls',this)")&&app.includes("switchTab('apps',this)")&&app.includes("switchTab('settings',this)")&&app.includes("switchTab('profile',this)") );
-check('v2.14 feature modules load while v2.15 UI override stays disabled',app.includes("await window.ensureLimoV2()")&&app.includes("new URL('./src/limo-v2-14.js?build=2158-stabilize', import.meta.url)")&&!app.includes("await import('./src/limo-v2-15-ui.js"));
-check('module loader resolves the v2.14 module in src/',app.includes("new URL('./src/limo-v2.js?build=2158-stabilize', import.meta.url)"));
+check('v2.14 feature modules load while v2.15 UI override stays disabled',app.includes("await window.ensureLimoV2()")&&app.includes("new URL('./src/limo-v2-14.js?build=2160-shared-polls', import.meta.url)")&&!app.includes("await import('./src/limo-v2-15-ui.js"));
+check('module loader resolves the v2.14 module in src/',app.includes("new URL('./src/limo-v2.js?build=2160-shared-polls', import.meta.url)"));
 check('module loader preflights HTTP status, MIME and HTML fallbacks',app.includes('await fetch(moduleUrl')&&app.includes('probe.ok')&&app.includes("probe.headers.get('content-type')")&&app.includes("sample.startsWith('<html')"));
 check('module loader gives a useful file protocol warning',app.includes("location.protocol === 'file:'")&&app.includes('HTTPS'));
 check('module file exists beside index.html',fs.existsSync(path.join(root,'src/limo-v2.js')));
-check('v2.14 extension file exists and is loaded',fs.existsSync(path.join(root,'src/limo-v2-14.js'))&&app.includes("new URL('./src/limo-v2-14.js?build=2158-stabilize', import.meta.url)")&&app.includes('await import(addonUrl)')&&app.includes('window.LimoV214'));
+check('v2.14 extension file exists and is loaded',fs.existsSync(path.join(root,'src/limo-v2-14.js'))&&app.includes("new URL('./src/limo-v2-14.js?build=2160-shared-polls', import.meta.url)")&&app.includes('await import(addonUrl)')&&app.includes('window.LimoV214'));
 check('module loader checks exposed API',app.includes('if (!window.LimoV2) throw new Error'));
 check('module bridge initialized before import',app.indexOf('window.LimoCore = {')<app.indexOf('window.ensureLimoV2().catch'));
 check('feature module requires bridge',mod.includes('const core = window.LimoCore'));
@@ -152,11 +152,11 @@ check('All App Center and new roadmap routes are included in lazy loading',['app
 check('2.16.0 preserves v2.13 base HTML and CSS shell',app.includes('<title>Limo Chat 2.16.0</title>')&&app.includes('.bottom-nav{position:absolute;bottom:0')&&app.includes('.settings-v205{background:var(--bg)')&&app.includes('id="screen-settings"'));
 check('2.16.0 preserves the five requested bottom tabs', ['چت‌ها','تماس‌ها','برنامه‌ها','تنظیمات','پروفایل'].every(x=>app.includes(x)));
 check('2.16.0 preserves bounded current session initialization',app.includes('async function applySession(session)')&&app.includes('sessionInitPromise'));
-check('2.16.0 loads the v2.14 feature add-on with the restored v2.13 shell',app.includes('limo-v2.js?build=2158-stabilize')&&app.includes('limo-v2-14.js?build=2158-stabilize'));
+check('2.16.0 loads the v2.14 feature add-on with the restored v2.13 shell',app.includes('limo-v2.js?build=2160-shared-polls')&&app.includes('limo-v2-14.js?build=2160-shared-polls'));
 
 check('Limo 2.16.0 exposes the App Center from the five-tab Apps screen',app.includes("onclick=\"openSubMenu('appcenter')\"")&&app.includes('مرکز قابلیت‌های لیمو'));
 check('Limo Live is manual, privacy-disclosed translation handoff',addon.includes('function renderLimoLive()')&&addon.includes('translate.google.com')&&addon.includes('ترجمه خودکار پیام‌های چت نیست'));
-check('Limo Decision is explicitly a local-only prototype',addon.includes("from('limo_decision_polls')")&&addon.includes("from('limo_decision_votes')")&&addon.includes('function voteDecisionPoll')&&addon.includes('postgres_changes'));
+check('Limo Decision uses persistent community voting',addon.includes("from('limo_decision_polls')")&&addon.includes("from('limo_decision_votes')")&&addon.includes('function voteDecisionPoll')&&addon.includes('postgres_changes'));
 check('Limo Voice labels current one-to-one audio limitations',addon.includes('function renderVoiceHub()')&&addon.includes('تماس تصویری، تماس گروهی و TURN اختصاصی'));
 check('Limo Inbox routes to the existing inbox instead of duplicating message storage',addon.includes('function renderInboxHub()')&&addon.includes("window.switchTab?.('main')"));
 check('Limo Offline points to the existing local workspace',addon.includes('function renderOfflineHub()')&&addon.includes("./offline.html")&&addon.includes('همگام‌سازی نیازمند اینترنت است'));
@@ -170,7 +170,7 @@ check('valid auth profile is retained when optional UI initialization throws',ap
 const pollSql=read('supabase/migrations/20261203090000_limo_v2_16_shared_decision_polls.sql');
 check('Limo Decision uses persistent shared polls and votes with RLS',pollSql.includes('create table if not exists public.limo_decision_polls')&&pollSql.includes('create table if not exists public.limo_decision_votes')&&pollSql.includes('enable row level security'));
 check('shared polls restrict creation, edits and deletion to the creator',pollSql.includes('created_by = (select auth.uid())')&&pollSql.includes('limo_decision_polls_update_owner')&&pollSql.includes('limo_decision_polls_delete_owner'));
-check('votes are one per authenticated account and option-validated',pollSql.includes('primary key (poll_id, user_id)')&&pollSql.includes('limo_validate_decision_vote')&&pollSql.includes('INVALID_POLL_OPTION'));
+check('votes are one per authenticated account and option-validated',pollSql.includes('primary key (poll_id, user_id)')&&pollSql.includes('limo_validate_decision_vote')&&pollSql.includes('INVALID_POLL_OPTION')&&pollSql.includes('POLL_OPTIONS_LOCKED_AFTER_VOTES')&&pollSql.includes('POLL_CANNOT_BE_REOPENED'));
 check('shared poll tables are enabled for Realtime and authenticated Data API',pollSql.includes('alter publication supabase_realtime add table public.limo_decision_polls')&&pollSql.includes('alter publication supabase_realtime add table public.limo_decision_votes')&&pollSql.includes('grant select, insert on public.limo_decision_votes to authenticated'));
 check('Limo Decision subscribes to live poll and vote changes',addon.includes("table:'limo_decision_polls'")&&addon.includes("table:'limo_decision_votes'")&&addon.includes('function subscribeDecisionPolls'));
 
