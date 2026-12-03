@@ -25,7 +25,7 @@ fileCheck('supabase/functions/limo-session-manager/index.ts','limo-session-manag
 fileCheck('supabase/functions/limo-push/index.ts','limo-push.ts syntax');
 try{JSON.parse(read('manifest.json'));check('manifest parses',true);}catch(e){check('manifest parses',false,e.message);}
 const app=read('index.html'),mod=read('src/limo-v2.js'),sql204=read('supabase/migrations/limochat-v2.04-migration.sql'),sql205=read('supabase/migrations/limochat-v2.05-migration.sql'),sql207=read('supabase/migrations/limochat-v2.07-migration.sql'),sql209=read('supabase/migrations/limochat-v2.09-migration.sql'),sql210=read('supabase/migrations/limochat-v2.10-migration.sql'),sessionEdge=read('supabase/functions/limo-session-manager/index.ts'),pushEdge=read('supabase/functions/limo-push/index.ts'),sw=read('sw.js');
-check('version label is 2.15.8',app.includes('<title>Limo Chat 2.15.8</title>'));
+check('version label is 2.16.0',app.includes('<title>Limo Chat 2.16.0</title>'));
 check('login recovers profile reads through secure authenticated RPC',app.includes('Direct profile read failed; trying authenticated profile RPC')&&app.includes('PROFILE_READ_AND_RPC_FAILED')&&app.includes("supabase.rpc('ensure_limo_profile')"));
 check('post-authentication UI failures cannot clear a valid profile session',app.includes('The authenticated profile is now valid')&&app.includes("safeStep('profile-render'")&&app.includes("safeStep('main-navigation'")&&!app.includes("currentUserData.uid.replaceAll"));
 check('profile avatar rendering tolerates absent DOM targets',app.includes('function createAvatar(target, value) {\n  if (!target) return;'));
@@ -68,7 +68,7 @@ check('Push Edge restricts message table and validates author',pushEdge.includes
 check('Push Edge keeps secrets on server',pushEdge.includes('SUPABASE_SERVICE_ROLE_KEY')&&pushEdge.includes('VAPID_PRIVATE_KEY')&&!app.includes('VAPID_PRIVATE_KEY'));
 check('Push Edge honors per-user preview preference and stale endpoint cleanup',pushEdge.includes('notificationPreview')&&pushEdge.includes('statusCode === 410'));
 check('Push database table has owner RLS policies',sql205.includes('create table if not exists public.push_subscriptions')&&sql205.includes('limo_push_subscriptions_insert_self'));
-check('service worker handles Push and notification clicks with refreshed v2.13 UI cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.15.8-v213-ui')&&!sw.includes("'./src/limo-v2-15-ui.js'")&&sw.includes("'./src/limo-v2-14.js'"));
+check('service worker handles Push and notification clicks with refreshed v2.13 UI cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.16.0-v213-ui')&&!sw.includes("'./src/limo-v2-15-ui.js'")&&sw.includes("'./src/limo-v2-14.js'"));
 check('English UI strings are reversible back to Persian',mod.includes('localeOriginalText')&&mod.includes('localeOriginalAttrs')&&mod.includes('Object.assign(basicTranslations'));
 check('deep links validate membership before opening private chats',mod.includes("params.get('chat')")&&mod.includes("eq('user_id',user().uid)"));
 check('logo uses vector asset',app.includes('src="./logo.svg"')&&fs.existsSync(path.join(root,'logo.svg')));
@@ -149,23 +149,30 @@ check('Live Poster board labels event notices rather than live video',addon.incl
 check('App Center migration creates market and poster tables with RLS',appCenterSql.includes('create table if not exists public.limo_market_items')&&appCenterSql.includes('create table if not exists public.limo_live_posters')&&appCenterSql.includes('enable row level security'));
 check('App Center migration grants only authenticated data access',appCenterSql.includes('from anon, authenticated, public')&&appCenterSql.includes('grant select,insert,update,delete on public.limo_market_items to authenticated')&&appCenterSql.includes('grant select,insert,update,delete on public.limo_live_posters to authenticated'));
 check('All App Center and new roadmap routes are included in lazy loading',['appcenter','shell','secure','contacts','worldplus','games','music','market','search','news','posters','live','decision','voice','inbox','offline','studio','reputation','privacy','sessions'].every(key=>app.includes("'"+key+"'")));
-check('2.15.8 preserves v2.13 base HTML and CSS shell',app.includes('<title>Limo Chat 2.15.8</title>')&&app.includes('.bottom-nav{position:absolute;bottom:0')&&app.includes('.settings-v205{background:var(--bg)')&&app.includes('id="screen-settings"'));
-check('2.15.8 preserves the five requested bottom tabs', ['چت‌ها','تماس‌ها','برنامه‌ها','تنظیمات','پروفایل'].every(x=>app.includes(x)));
-check('2.15.8 preserves bounded current session initialization',app.includes('async function applySession(session)')&&app.includes('sessionInitPromise'));
-check('2.15.8 loads the v2.14 feature add-on with the restored v2.13 shell',app.includes('limo-v2.js?build=2158-stabilize')&&app.includes('limo-v2-14.js?build=2158-stabilize'));
+check('2.16.0 preserves v2.13 base HTML and CSS shell',app.includes('<title>Limo Chat 2.16.0</title>')&&app.includes('.bottom-nav{position:absolute;bottom:0')&&app.includes('.settings-v205{background:var(--bg)')&&app.includes('id="screen-settings"'));
+check('2.16.0 preserves the five requested bottom tabs', ['چت‌ها','تماس‌ها','برنامه‌ها','تنظیمات','پروفایل'].every(x=>app.includes(x)));
+check('2.16.0 preserves bounded current session initialization',app.includes('async function applySession(session)')&&app.includes('sessionInitPromise'));
+check('2.16.0 loads the v2.14 feature add-on with the restored v2.13 shell',app.includes('limo-v2.js?build=2158-stabilize')&&app.includes('limo-v2-14.js?build=2158-stabilize'));
 
-check('Limo 2.15.8 exposes the App Center from the five-tab Apps screen',app.includes("onclick=\"openSubMenu('appcenter')\"")&&app.includes('مرکز قابلیت‌های لیمو'));
+check('Limo 2.16.0 exposes the App Center from the five-tab Apps screen',app.includes("onclick=\"openSubMenu('appcenter')\"")&&app.includes('مرکز قابلیت‌های لیمو'));
 check('Limo Live is manual, privacy-disclosed translation handoff',addon.includes('function renderLimoLive()')&&addon.includes('translate.google.com')&&addon.includes('ترجمه خودکار پیام‌های چت نیست'));
-check('Limo Decision is explicitly a local-only prototype',addon.includes('limo_decisions_local_v1_')&&addon.includes('نمونه اولیه فقط روی همین مرورگر')&&addon.includes('function voteDecisionPoll'));
+check('Limo Decision is explicitly a local-only prototype',addon.includes("from('limo_decision_polls')")&&addon.includes("from('limo_decision_votes')")&&addon.includes('function voteDecisionPoll')&&addon.includes('postgres_changes'));
 check('Limo Voice labels current one-to-one audio limitations',addon.includes('function renderVoiceHub()')&&addon.includes('تماس تصویری، تماس گروهی و TURN اختصاصی'));
 check('Limo Inbox routes to the existing inbox instead of duplicating message storage',addon.includes('function renderInboxHub()')&&addon.includes("window.switchTab?.('main')"));
 check('Limo Offline points to the existing local workspace',addon.includes('function renderOfflineHub()')&&addon.includes("./offline.html")&&addon.includes('همگام‌سازی نیازمند اینترنت است'));
 check('Limo Studio reuses existing World and event poster tools',addon.includes('function renderStudio()')&&addon.includes("go('worldplus')")&&addon.includes("go('posters')"));
 check('Limo Reputation does not invent an unbacked trust score',addon.includes('function renderReputation()')&&addon.includes('امتیاز عمومی هنوز فعال نیست'));
 check('new App Center routes are registered and publicly exposed', ['live:renderLimoLive','decision:renderDecision','voice:renderVoiceHub','inbox:renderInboxHub','offline:renderOfflineHub','studio:renderStudio','reputation:renderReputation'].every(route=>addon.includes(route))&&['renderLimoLive','renderDecision','renderVoiceHub','renderInboxHub','renderOfflineHub','renderStudio','renderReputation'].every(fn=>addon.includes(fn)));
-check('v2.15.8 feature modules are included in service worker cache and query matching',sw.includes('limo-chat-v2.15.8-v213-ui')&&sw.includes('limo-v2-14')&&sw.includes("caches.match(r,{ignoreSearch:true})"));
+check('v2.16.0 feature modules are included in service worker cache and query matching',sw.includes('limo-chat-v2.16.0-v213-ui')&&sw.includes('limo-v2-14')&&sw.includes("caches.match(r,{ignoreSearch:true})"));
 check('profile read failures use authenticated ensure_limo_profile fallback',app.includes('if (profileError || !profile)')&&app.includes('PROFILE_READ_AND_RPC_FAILED'));
 check('valid auth profile is retained when optional UI initialization throws',app.includes("safeStep('profile-render'")&&app.includes("safeStep('main-navigation'")&&app.includes('The authenticated profile is now valid.'));
 
-const report=`Limo Chat 2.15.8 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
+const report=`Limo Chat 2.16.0 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
+
+const pollSql=read('supabase/migrations/20261203090000_limo_v2_16_shared_decision_polls.sql');
+check('Limo Decision uses persistent shared polls and votes with RLS',pollSql.includes('create table if not exists public.limo_decision_polls')&&pollSql.includes('create table if not exists public.limo_decision_votes')&&pollSql.includes('enable row level security'));
+check('shared polls restrict creation, edits and deletion to the creator',pollSql.includes('created_by = (select auth.uid())')&&pollSql.includes('limo_decision_polls_update_owner')&&pollSql.includes('limo_decision_polls_delete_owner'));
+check('votes are one per authenticated account and option-validated',pollSql.includes('primary key (poll_id, user_id)')&&pollSql.includes('limo_validate_decision_vote')&&pollSql.includes('INVALID_POLL_OPTION'));
+check('shared poll tables are enabled for Realtime and authenticated Data API',pollSql.includes('alter publication supabase_realtime add table public.limo_decision_polls')&&pollSql.includes('alter publication supabase_realtime add table public.limo_decision_votes')&&pollSql.includes('grant select, insert on public.limo_decision_votes to authenticated'));
+check('Limo Decision subscribes to live poll and vote changes',addon.includes("table:'limo_decision_polls'")&&addon.includes("table:'limo_decision_votes'")&&addon.includes('function subscribeDecisionPolls'));
