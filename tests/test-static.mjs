@@ -226,3 +226,10 @@ check('2.16.6 power saving reduces visual animations and persists preference',ap
 check('2.16.6 language and direction preferences are saved and applied',app.includes("key === 'language'")&&app.includes('window.setAppLanguage')&&app.includes('window.setAppDirection'));
 check('2.16.6 Settings Help links route to real support, app center, about and privacy destinations',app.includes('openLimoSupport')&&app.includes("openSubMenu('appcenter')")&&app.includes("openSubMenu('about')")&&app.includes("openSubMenu('privacy')"));
 check('2.16.6 dark Settings presentation does not alter five-tab app navigation',app.includes('#screen-settings.tg-settings-screen')&&app.includes('body.settings-mode .bottom-nav')&&['چت‌ها','تماس‌ها','برنامه‌ها','تنظیمات','پروفایل'].every(x=>app.includes(x)));
+
+
+check('2.16.8 accent updates every legacy UI surface through shared tokens',app.includes('window.applyLimoAccent || window.LimoV214?.syncAccent')&&app.includes('Limo 2.16.8: one accent token')&&addon.includes('limo-accent-token-fix')&&addon.includes("['--accent-rgb',rgb]"));
+check('2.16.8 buttons, FAB, avatars, active tabs and sliders use selected accent tokens',addon.includes('.fab,.avatar,.brand-mark{background:linear-gradient(135deg,var(--accent-light),var(--primary))!important}')&&addon.includes('.btn:not(.outline):not(.google):not(.danger)')&&addon.includes('accent-color:var(--primary)'));
+check('2.16.8 theme selector remains limited to Aero White and Carbon Black',addon.includes("{id:'aero',name:'Aero White'")&&addon.includes("{id:'carbon',name:'Carbon Black'")&&!addon.includes("id:'neon'"));
+check('2.16.8 text size preview excludes icon and media elements from font scaling',app.includes("node.matches('i,svg,path,img,video,canvas,input[type=\"checkbox\"],input[type=\"color\"],input[type=\"range\"]')")&&app.includes('window.previewTextScale')&&app.includes('window.setTextScale'));
+check('2.16.8 service worker uses a fresh accent-fix cache key',sw.includes('limo-chat-v2.16.8-accent-fix')&&sw.includes('limo-static-v2168'));
