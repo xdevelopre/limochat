@@ -798,7 +798,7 @@ window.toggleAuthMode = () => {
 };
 window.LimoV2Ready = null;
 window.ensureLimoV2 = async () => {
-  if (window.LimoV2 && window.LimoV214) return window.LimoV2;
+  if (window.LimoV2 && window.LimoV214 && window.LimoAppCenter && window.LimoV2175) return window.LimoV2;
   if (!window.LimoV2Ready) {
     window.LimoV2Ready = (async () => {
       if (location.protocol === 'file:') throw new Error('اجرای مستقیم index.html با file:// پشتیبانی نمی‌شود؛ پروژه را روی HTTPS مانند GitHub Pages یا Cloudflare Pages منتشر کنید.');
@@ -846,7 +846,7 @@ window.openSubMenu = async key => {
     'appcenter','shell','secure','contacts','worldplus','games','music','market','search','news','posters',
     'live','decision','voice','inbox','offline','studio','reputation','privacy','sessions'];
   $('submenu').classList.add('active');
-  if (featureKeys.includes(key) && (!window.LimoV2 || !window.LimoV214)) {
+  if (featureKeys.includes(key) && (!window.LimoV2 || !window.LimoV214 || !window.LimoAppCenter || !window.LimoV2175)) {
     $('submenu-title').textContent='در حال بارگذاری…';
     $('submenu-body').textContent='در حال اتصال به ماژول قابلیت‌ها…';
     try { await window.ensureLimoV2(); }
