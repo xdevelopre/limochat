@@ -55,11 +55,8 @@
 
   /* ------------------------------ LIMO SHELL ------------------------------ */
   const themes = [
-    {id:'aero',name:'Aero Glass',fa:'شیشه‌ای روشن',color:'#91d832'},
-    {id:'light',name:'Pure Light',fa:'روشن ساده',color:'#58ae24'},
-    {id:'dark',name:'Midnight',fa:'تیره',color:'#a5e65c'},
-    {id:'carbon',name:'Carbon Black',fa:'کربن مشکی',color:'#c6f36a'},
-    {id:'neon',name:'Neon Lime',fa:'نئون لیمویی',color:'#c6ff00'}
+    {id:'aero',name:'Aero White',fa:'سفید آرو · روشن',color:'#ffffff'},
+    {id:'carbon',name:'Carbon Black',fa:'کربن بلک · تاریک',color:'#15191f'}
   ];
   function renderShell() {
     if (!requireUser()) return;
@@ -89,6 +86,7 @@
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', value);
     return value;
   }
+  window.applyLimoAccent = syncAccent;
   async function setTheme(name) {
     if (!themes.some(x => x.id === name)) return;
     document.documentElement.dataset.theme = name;
@@ -106,8 +104,7 @@
   }
   async function resetShell() {
     document.documentElement.dataset.theme = 'aero';
-    ['--primary','--primary-dark','--primary-soft','--accent','--accent-soft','--accent-light','--on-primary'].forEach(name => document.documentElement.style.removeProperty(name));
-    try { await core.setPref('theme', 'aero'); await core.setPref('primary', '#91d832'); toast(t('ظاهر پیش‌فرض بازیابی شد.','Default appearance restored.')); }
+    try { await core.setPref('theme', 'aero'); await core.setPref('primary', '#91d832'); syncAccent('#91d832'); toast(t('ظاهر پیش‌فرض بازیابی شد.','Default appearance restored.')); }
     catch (error) { toast(error.message); }
     renderShell();
   }
@@ -790,7 +787,7 @@
     if (typeof baseRender === 'function') return baseRender(key);
   };
   window.LimoV214 = {
-    go,renderAppCenter,renderLimoLive,translateLive,renderDecision,refreshDecisionPolls,createDecisionPoll,voteDecisionPoll,closeDecisionPoll,renderVoiceHub,openCalls,renderInboxHub,openInbox,renderOfflineHub,openOfflinePage,renderStudio,openStudioWorld,openStudioPoster,renderReputation,renderShell,setTheme,applyAccent,resetShell,
+    go,renderAppCenter,renderLimoLive,translateLive,renderDecision,refreshDecisionPolls,createDecisionPoll,voteDecisionPoll,closeDecisionPoll,renderVoiceHub,openCalls,renderInboxHub,openInbox,renderOfflineHub,openOfflinePage,renderStudio,openStudioWorld,openStudioPoster,renderReputation,renderShell,setTheme,applyAccent,resetShell,syncAccent,
     renderGames,rollDice,newGuessGame,checkGuess,renderMusic,loadLocalAudio,clearLocalAudio,
     renderLimoSearch,runLimoSearch,
     renderMarket,loadMarketItems,createMarketItem,deleteMarketItem,renderNews,loadCommunityNews,renderPosters,loadPosters,createPoster,deletePoster,
