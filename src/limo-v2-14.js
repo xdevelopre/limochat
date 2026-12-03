@@ -71,9 +71,28 @@
       '<div class="l14-card"><h3>' + t('رنگ اختصاصی','Custom accent color') + '</h3><div class="l14-row"><input id="l14-accent" type="color" value="' + accent + '" style="height:46px;max-width:90px;border:0;background:transparent"><button class="l14-btn" onclick="LimoV214.applyAccent()">' + t('اعمال رنگ','Apply color') + '</button></div><p class="l14-muted">' + t('رنگ انتخابی به‌عنوان رنگ اصلی رابط استفاده می‌شود.','The selected color becomes the primary interface accent.') + '</p></div>' +
       '<div class="l14-card"><h3>' + t('بازنشانی ظاهر','Reset appearance') + '</h3><button class="l14-btn secondary" onclick="LimoV214.resetShell()">' + t('بازگشت به Aero','Restore Aero defaults') + '</button></div>');
   }
+  // Keep every accent token in sync so controls that use legacy aliases
+  // (not only --primary) follow the user's selected color.
+  function syncAccent(color) {
+    const value = /^#[0-9a-f]{6}$/i.test(String(color || '')) ? String(color) : '#91d832';
+    const root = document.documentElement;
+    const r = parseInt(value.slice(1, 3), 16), g = parseInt(value.slice(3, 5), 16), b = parseInt(value.slice(5, 7), 16);
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    const onPrimary = luminance > 0.58 ? '#1b2a12' : '#ffffff';
+    const soft = 'color-mix(in srgb,' + value + ' 16%, transparent)';
+    const light = 'color-mix(in srgb,' + value + ' 68%, #fff)';
+    const dark = 'color-mix(in srgb,' + value + ' 62%, #000)';
+    [['--primary',value],['--primary-dark',dark],['--primary-soft',soft],
+     ['--accent',value],['--accent-soft',soft],['--accent-light',light],
+     ['--on-primary',onPrimary]].forEach(([name,token]) => root.style.setProperty(name,token));
+    root.style.colorScheme = root.dataset.theme === 'dark' || root.dataset.theme === 'carbon' || root.dataset.theme === 'neon' ? 'dark' : (root.dataset.theme === 'light' ? 'light' : '');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', value);
+    return value;
+  }
   async function setTheme(name) {
     if (!themes.some(x => x.id === name)) return;
     document.documentElement.dataset.theme = name;
+    if (/^#[0-9a-f]{6}$/i.test(prefs().primary || '')) syncAccent(prefs().primary);
     try { await core.setPref('theme', name); toast(t('پوسته ذخیره شد.','Theme saved.')); }
     catch (error) { toast(t('ذخیره پوسته ناموفق بود: ','Could not save theme: ') + error.message); }
     renderShell();
@@ -81,17 +100,13 @@
   async function applyAccent() {
     const input = $('l14-accent'), value = input ? input.value : '';
     if (!/^#[0-9a-f]{6}$/i.test(value)) return toast(t('کد رنگ معتبر نیست.','Invalid color value.'));
-    document.documentElement.style.setProperty('--primary', value);
-    document.documentElement.style.setProperty('--primary-dark', value);
-    document.documentElement.style.setProperty('--primary-soft', 'color-mix(in srgb,' + value + ' 16%, transparent)');
+    syncAccent(value);
     try { await core.setPref('primary', value); toast(t('رنگ دلخواه ذخیره شد.','Custom accent saved.')); }
     catch (error) { toast(t('ذخیره رنگ ناموفق بود: ','Could not save accent: ') + error.message); }
   }
   async function resetShell() {
     document.documentElement.dataset.theme = 'aero';
-    document.documentElement.style.removeProperty('--primary');
-    document.documentElement.style.removeProperty('--primary-dark');
-    document.documentElement.style.removeProperty('--primary-soft');
+    ['--primary','--primary-dark','--primary-soft','--accent','--accent-soft','--accent-light','--on-primary'].forEach(name => document.documentElement.style.removeProperty(name));
     try { await core.setPref('theme', 'aero'); await core.setPref('primary', '#91d832'); toast(t('ظاهر پیش‌فرض بازیابی شد.','Default appearance restored.')); }
     catch (error) { toast(error.message); }
     renderShell();
@@ -784,10 +799,7 @@
     renderWorldPlus,worldTab,loadWorldFeed,createWorldPost,toggleLike,toggleFollow,commentPost,
     renderJobs,loadJobs,createJob,deleteJob
   };
-  // Apply the persisted 2.14 theme accent without changing the existing preference model.
-  if (/^#[0-9a-f]{6}$/i.test(prefs().primary || '')) {
-    document.documentElement.style.setProperty('--primary',prefs().primary);
-    document.documentElement.style.setProperty('--primary-dark',prefs().primary);
-    document.documentElement.style.setProperty('--primary-soft','color-mix(in srgb,' + prefs().primary + ' 16%, transparent)');
-  }
+  // Restore all accent aliases at startup so the selected color survives reloads
+  // and is shared by the main UI, legacy controls and Limo Shell modules.
+  if (/^#[0-9a-f]{6}$/i.test(prefs().primary || '')) syncAccent(prefs().primary);
 })();
