@@ -394,7 +394,7 @@ button:focus-visible,.setting-row:focus-visible{outline:2px solid var(--primary)
 </head>
 <body>
 <div id="app">
-  <section id="screen-splash" class="screen splash active"><div class="logo"><img src="./logo.svg" alt="Limo Chat"></div><h1>لیمو چت</h1><p>گفت‌وگویی تازه، ساده و سبز</p><button class="btn outline" style="margin-top:24px;background:#ffffffdd;color:#244017" onclick="enterOfflineMode()"><i class="fa-solid fa-wifi-slash"></i> ورود به محیط آفلاین</button></section>
+  <section id="screen-splash" class="screen splash active"><div class="logo"><img src="./logo.svg" alt="Limo Chat"></div><h1>لیمو چت</h1><p>گفت‌وگویی تازه، ساده و سبز</p></section>
   <section id="screen-auth" class="screen auth-screen"><div class="auth-card"><div class="brand-mark"><img src="./logo.svg" alt="Limo Chat"></div><h1 class="auth-title" id="auth-title">ورود به لیمو چت</h1><p class="auth-sub" id="auth-sub">با آیدی لیموچت و رمز عبور وارد شوید.</p><div class="field"><i class="fa-solid fa-user"></i><input id="auth-username" autocomplete="username" placeholder="آیدی کاربری" dir="ltr"></div><div class="field"><i class="fa-solid fa-lock"></i><input id="auth-password" type="password" autocomplete="current-password" placeholder="رمز عبور (حداقل ۶ کاراکتر)" dir="ltr"></div><button class="btn full" id="auth-submit" onclick="handleAuth()">ورود</button><button class="btn outline full" id="google-auth-button" type="button" onclick="signInWithGoogle()"><i class="fa-brands fa-google"></i> ادامه با Google</button><p class="auth-switch" onclick="toggleAuthMode()"><span id="auth-switch-text">حساب ندارید؟ <b>ثبت‌نام کنید</b></span></p><p class="tiny-note">برای ورود و ثبت‌نام از آیدی لیموچت و رمز عبور استفاده کنید.</p></div></section>
   <section id="screen-main" class="screen"><header class="topbar"><div class="top-title">لیمو چت</div><div class="top-actions"><button class="icon-btn" aria-label="جستجو" onclick="openSubMenu('search')"><i class="fa-solid fa-magnifying-glass"></i></button><button class="icon-btn" aria-label="مخاطبان" onclick="openSubMenu('contacts')"><i class="fa-solid fa-user-group"></i></button><button class="icon-btn" aria-label="جهان لیمو" onclick="openSubMenu('world')"><i class="fa-solid fa-earth-americas"></i></button><button class="icon-btn" aria-label="تنظیمات" onclick="switchTab('settings')"><i class="fa-solid fa-gear"></i></button></div></header><div class="inbox-filters" id="chat-inbox-filters"><button class="active" data-filter="all" onclick="setInboxFilter('all')">همه</button><button class="inbox-add-filter" type="button" onclick="addInboxFilter()" aria-label="افزودن بخش"><i class="fa-solid fa-plus"></i></button></div><div class="scroll-area" id="chat-list"></div><button class="fab" onclick="openCreateMenu()" aria-label="ایجاد گفتگو، گروه یا کانال"><i class="fa-solid fa-plus"></i></button></section>
   <section id="screen-apps" class="screen">
@@ -2910,15 +2910,7 @@ window.__limoClearBootGuard?.();
 
 <script>
 // Offline shell entry and per-chat visual themes (local-only; no server write).
-window.enterOfflineMode = function(){
-  if(currentUserData){window.navigateTo('main');return;}
-  window.__limoOfflineGuest=true;
-  document.querySelectorAll('.screen').forEach(screen=>screen.classList.remove('active'));
-  const main=document.getElementById('screen-main');if(main)main.classList.add('active');
-  const nav=document.getElementById('bottom-nav');nav?.classList.remove('hidden');nav?.setAttribute('aria-hidden','false');
-  const list=document.getElementById('chat-list');if(list)list.innerHTML='<div class="empty-state"><i class="fa-solid fa-wifi-slash"></i><p>حالت آفلاین محلی فعال است.</p><p>یادداشت‌ها، پیش‌نویس‌ها، بازی‌های محلی و تنظیمات ظاهری در دسترس‌اند. برای چت و همگام‌سازی باید آنلاین شوید.</p><button class="btn" onclick="location.href=\'./offline.html\'">بازکردن فضای آفلاین</button></div>';
-  window.showToast?.('وارد محیط آفلاین محلی شدید؛ ورود به حساب جدید نیازمند اینترنت است.');
-};
+
 const chatThemePresets=[
  {id:'mint',name:'نعنایی',bg:'linear-gradient(145deg,#d9f7e7,#b9e8d0)',out:'#c5f3d9',in:'#ffffff'},
  {id:'sky',name:'آسمانی',bg:'linear-gradient(145deg,#dceeff,#b9d9f7)',out:'#c8e5ff',in:'#ffffff'},

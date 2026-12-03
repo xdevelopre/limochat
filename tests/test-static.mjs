@@ -183,7 +183,7 @@ check('poll vote broadcast contains only poll ID and is private-ballot safe',bro
 check('poll results are refreshed by broadcast, not raw vote row subscriptions',addon.includes(".on('broadcast',{event:'poll_vote'}")&&!addon.includes("table:'limo_decision_votes'"));
 const report=`Limo Chat 2.16.1 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
-check('2.16.1 provides explicit local offline entry without auth bypass',app.includes('enterOfflineMode')&&app.includes('ورود به محیط آفلاین'));
+check('splash screen does not expose a separate offline-entry button',!app.includes('enterOfflineMode')&&!app.includes('ورود به محیط آفلاین'));
 check('2.16.1 stores cached profiles and chat lists for previously authenticated offline sessions',app.includes('getCachedProfile(user.id)')&&app.includes('cacheProfile(user.id, profile)')&&app.includes('cacheChatList(currentUserData.uid, rows)'));
 check('2.16.1 caches previously loaded messages in encrypted IndexedDB',offline.includes('AES-GCM')&&offline.includes('cacheMessages')&&app.includes('getCachedMessages(owner, cacheKey)'));
 check('2.16.1 settings are organized into ten main categories',Array.from(app.matchAll(/<div class="section-label">[۰-۹]+\./g)).length===10);
