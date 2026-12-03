@@ -109,6 +109,9 @@ check('standalone splash watchdog runs before external Supabase module and has a
 check('boot watchdog is cleared only after the main module initializes',app.includes('window.__limoClearBootGuard?.();'));
 
 check('offline shell assets cached by service worker',sw.includes("./offline.html")&&sw.includes("./src/offline.js")&&app.includes("location.href='./offline.html'"));
+check('authenticated sessions end after 30 minutes of inactivity',app.includes('LIMO_IDLE_LIMIT_MS = 30 * 60 * 1000')&&app.includes('scheduleLimoIdleCheck')&&app.includes("supabase.auth.signOut({ scope: 'local' })"));
+check('referrer policy limits cross-origin referrer disclosure',app.includes('name="referrer" content="strict-origin-when-cross-origin"'));
+check('service worker cache is versioned for security hardening',sw.includes('limo-chat-v2.17.2-security-idle')&&sw.includes('limo-static-v2172'));
 check('service worker caches full esm.sh dependency graph',sw.includes("u.hostname==='esm.sh'"));
 check('offline workspace and local outbox are implemented',read('src/offline.js').includes('ownerId')&&read('src/offline.js').includes('client_message_id'));
 check('offline page provides notes, drafts, local contacts and export',read('offline.html').includes('id="notes"')&&read('offline.html').includes('id="drafts"')&&read('offline.html').includes('id="contacts"')&&read('offline.html').includes('limo-offline-backup.json'));
