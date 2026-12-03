@@ -26,7 +26,7 @@ fileCheck('supabase/functions/limo-session-manager/index.ts','limo-session-manag
 fileCheck('supabase/functions/limo-push/index.ts','limo-push.ts syntax');
 try{JSON.parse(read('manifest.json'));check('manifest parses',true);}catch(e){check('manifest parses',false,e.message);}
 const app=read('index.html'),offline=read('src/offline.js'),mod=read('src/limo-v2.js'),sql204=read('supabase/migrations/limochat-v2.04-migration.sql'),sql205=read('supabase/migrations/limochat-v2.05-migration.sql'),sql207=read('supabase/migrations/limochat-v2.07-migration.sql'),sql209=read('supabase/migrations/limochat-v2.09-migration.sql'),sql210=read('supabase/migrations/limochat-v2.10-migration.sql'),sessionEdge=read('supabase/functions/limo-session-manager/index.ts'),pushEdge=read('supabase/functions/limo-push/index.ts'),sw=read('sw.js');
-check('version label is 2.17.0',app.includes('<title>Limo Chat 2.17.0</title>'));
+check('version label is 2.17.1',app.includes('<title>Limo Chat 2.17.1</title>'));
 check('login recovers profile reads through secure authenticated RPC',app.includes('Direct profile read failed; trying authenticated profile RPC')&&app.includes('PROFILE_READ_AND_RPC_FAILED')&&app.includes("supabase.rpc('ensure_limo_profile')"));
 check('post-authentication UI failures cannot clear a valid profile session',app.includes('The authenticated profile is now valid')&&app.includes("safeStep('profile-render'")&&app.includes("safeStep('main-navigation'")&&!app.includes("currentUserData.uid.replaceAll"));
 check('profile avatar rendering tolerates absent DOM targets',app.includes('function createAvatar(target, value) {\n  if (!target) return;'));
@@ -161,7 +161,7 @@ check('Live Poster board labels event notices rather than live video',addon.incl
 check('App Center migration creates market and poster tables with RLS',appCenterSql.includes('create table if not exists public.limo_market_items')&&appCenterSql.includes('create table if not exists public.limo_live_posters')&&appCenterSql.includes('enable row level security'));
 check('App Center migration grants only authenticated data access',appCenterSql.includes('from anon, authenticated, public')&&appCenterSql.includes('grant select,insert,update,delete on public.limo_market_items to authenticated')&&appCenterSql.includes('grant select,insert,update,delete on public.limo_live_posters to authenticated'));
 check('All App Center and new roadmap routes are included in lazy loading',['appcenter','shell','secure','contacts','worldplus','games','music','market','search','news','posters','live','decision','voice','inbox','offline','studio','reputation','privacy','sessions'].every(key=>app.includes("'"+key+"'")));
-check('2.17.0 preserves v2.13 base HTML and CSS shell',app.includes('<title>Limo Chat 2.17.0</title>')&&app.includes('.bottom-nav{position:absolute;bottom:0')&&app.includes('.settings-v205{background:var(--bg)')&&app.includes('id="screen-settings"'));
+check('2.17.1 preserves v2.13 base HTML and CSS shell',app.includes('<title>Limo Chat 2.17.1</title>')&&app.includes('.bottom-nav{position:absolute;bottom:0')&&app.includes('.settings-v205{background:var(--bg)')&&app.includes('id="screen-settings"'));
 check('2.16.6 preserves the five requested bottom tabs', ['چت‌ها','تماس‌ها','برنامه‌ها','تنظیمات','پروفایل'].every(x=>app.includes(x)));
 check('2.16.6 preserves bounded current session initialization',app.includes('async function applySession(session)')&&app.includes('sessionInitPromise'));
 check('2.16.6 loads the v2.14 feature add-on with the restored v2.13 shell',app.includes('limo-v2.js?build=2168-accent-fix')&&app.includes('limo-v2-14.js?build=2168-accent-fix'));
@@ -253,5 +253,5 @@ check('2.17.1 wallpaper has separate Aero White and Carbon Black contrast tuning
 check('2.17.1 custom per-chat uploaded wallpaper remains supported',app.includes('window.pickChatWallpaper=')&&app.includes('root.style.backgroundImage=')&&app.includes("root.style.removeProperty('background-image')"));
 check('2.17.1 service worker cache is bumped for the new wallpaper release',sw.includes('limo-chat-v2.17.1-generated-wallpaper')&&sw.includes('limo-static-v2171'));
 
-const report = `Limo Chat 2.17.0 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
+const report = `Limo Chat 2.17.1 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
