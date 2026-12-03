@@ -282,7 +282,7 @@ check('2.17.5 profile avatar compression enforces the 100 KB limit',app.includes
 check('2.17.5 composer offers the animated sticker picker',app.includes('openLimoStickerPicker')&&app.includes('limo-live-sticker')&&app.includes('limo-sticker-bubble'));
 check('2.17.5 Saved Messages are owner-scoped and support saved chat messages',road.includes('limo_saved_messages')&&road.includes('owner_id')&&road.includes('window.openMessageActions'));
 check('2.17.5 Calendar stores reminder events and describes browser-open limitation',road.includes('limo_calendar_events')&&road.includes('remind_at')&&road.includes('اعلان زمان‌بندی‌شده تضمین نمی‌شود'));
-check('2.17.5 Stories appear in World and expire after 24 hours',addon.includes("worldTab(\'stories\')")&&road.includes('limo_world_stories')&&migration.includes("interval '24 hours'"));
+check('2.17.5 Stories appear in World and expire after 24 hours',addon.includes('l14-world-tab-stories')&&road.includes('limo_world_stories')&&migration.includes("interval '24 hours'"));
 check('2.17.5 Story insertion is Premium-only in client code and RLS',addon.includes('انتشار پست در Limo World مخصوص کاربران Premium')&&migration.includes('limo_world_stories_insert_premium')&&migration.includes('expires_at <= now() + interval \'24 hours\''));
 check('2.17.5 World posts have Premium-only insert RLS',migration.includes('limo_world_posts_insert_self')&&migration.includes('premium_expires_at'));
 check('2.17.5 Video Center validates YouTube IDs and supports local playback',road.includes('youtube-nocookie.com/embed/')&&road.includes('l175-local-video')&&road.includes('A-Za-z0-9_-]{11}'));
