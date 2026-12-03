@@ -245,20 +245,24 @@
     if(q.length<2)return toast(t('حداقل دو نویسه وارد کنید.','Enter at least two characters.'));
     target.innerHTML='<div class="l14-status">'+t('در حال جستجو…','Searching…')+'</div>';
     const pattern='%'+q.replace(/[\\%_]/g,'\\$&')+'%';
-    const [privateResult,globalResult,worldResult,contactResult]=await Promise.all([
+    const [privateResult,globalResult,worldResult,contactResult,profileUserResult,profileNameResult]=await Promise.all([
       db.from('messages').select('id,chat_id,sender_name,text,created_at').ilike('text',pattern).order('created_at',{ascending:false}).limit(20),
       db.from('global_messages').select('id,sender_name,text,created_at').ilike('text',pattern).order('created_at',{ascending:false}).limit(20),
       db.from('limo_world_posts').select('id,body,created_at').ilike('body',pattern).order('created_at',{ascending:false}).limit(20),
-      db.from('limo_contacts').select('id,display_name,username,notes').eq('owner_id',uid()).ilike('display_name',pattern).limit(20)
+      db.from('limo_contacts').select('id,display_name,username,phone,notes').eq('owner_id',uid()).or('display_name.ilike.'+pattern+',username.ilike.'+pattern+',phone.ilike.'+pattern+',notes.ilike.'+pattern).limit(20),
+      db.from('profiles').select('id,username,display_name,avatar_url').ilike('username',pattern).limit(20),
+      db.from('profiles').select('id,username,display_name,avatar_url').ilike('display_name',pattern).limit(20)
     ]);
     const results=[];
     (privateResult.data||[]).forEach(x=>results.push({kind:t('پیام خصوصی','Private message'),date:x.created_at,text:x.sender_name+': '+x.text,meta:x.chat_id.slice(0,8)}));
     (globalResult.data||[]).forEach(x=>results.push({kind:t('پیام عمومی','Public message'),date:x.created_at,text:x.sender_name+': '+x.text}));
     (worldResult.data||[]).forEach(x=>results.push({kind:'Limo World',date:x.created_at,text:x.body}));
-    (contactResult.data||[]).forEach(x=>results.push({kind:t('مخاطب','Contact'),text:x.display_name+(x.username?' · @'+x.username:'')+(x.notes?' — '+x.notes:'')}));
+    (contactResult.data||[]).forEach(x=>results.push({kind:t('مخاطب و یادداشت','Contact / note'),text:x.display_name+(x.username?' · @'+x.username:'')+(x.phone?' · '+x.phone:'')+(x.notes?' — '+x.notes:'')}));
+    const foundProfiles=new Map();[...(profileUserResult.data||[]),...(profileNameResult.data||[])].forEach(x=>foundProfiles.set(x.id,x));
+    [...foundProfiles.values()].forEach(x=>results.push({kind:t('کاربر لیمو','Limo user'),text:(x.display_name||x.username)+' · @'+x.username,meta:x.id.slice(0,8)}));
     const ordered=results.slice(0,60);
     target.innerHTML=ordered.length?ordered.map(x=>'<article class="l14-item"><div class="l14-item-head"><b>'+esc(x.kind)+'</b><small>'+(x.date?new Date(x.date).toLocaleString():'')+'</small></div><p style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;font-size:12px">'+esc(x.text)+'</p>'+(x.meta?'<small>'+esc(x.meta)+'</small>':'')+'</article>').join(''):'<div class="l14-status">'+t('نتیجه‌ای پیدا نشد.','No results found.')+'</div>';
-    const errors=[privateResult.error,globalResult.error,worldResult.error,contactResult.error].filter(Boolean);
+    const errors=[privateResult.error,globalResult.error,worldResult.error,contactResult.error,profileUserResult.error,profileNameResult.error].filter(Boolean);
     if(errors.length)target.insertAdjacentHTML('afterbegin','<div class="l14-status">'+t('برخی منابع جستجو در دسترس نبودند: ','Some search sources were unavailable: ')+esc(errors.map(e=>e.message).join(' · '))+'</div>');
   }
 
