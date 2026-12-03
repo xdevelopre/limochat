@@ -1,4 +1,4 @@
-# Changelog
+# Limo Chat 2.16.0 — Shared Limo Decision\n\n- Replace local-only polls with persistent community polls backed by Supabase.\n- Enforce one vote per authenticated account, validate options and poll state in Postgres, and let poll creators close polls.\n- Keep individual ballot rows private; return only aggregate counts and the current user's vote state through a restricted RPC.\n- Broadcast poll activity using only the poll identifier, without disclosing voter identity or selected option.\n- Preserve the original v2.13 UI shell and five-tab navigation.\n- Additive migrations only; existing chat, profile and message data remain unchanged.\n\n# Changelog
 
 ## 2.16.0 — Shared polls and feature hub
 - Preserve the exact v2.13 UI shell, grouped settings and five-tab navigation.
