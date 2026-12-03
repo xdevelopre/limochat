@@ -2291,9 +2291,9 @@ window.chooseImage = async event => {
   if (file.size > 20 * 1024 * 1024) return showToast('حجم فایل اولیه نباید بیش از ۲۰ مگابایت باشد');
   if (currentChatType === 'bot') return showToast('ارسال تصویر به لیمو بات فعال نیست');
   try {
-    const blob = await compressImage(file, 0.8); preparedImage = { file, blob, name: file.name || 'image.jpg' };
-    setPreviewBlob(blob); $('image-quality').value = 80; $('quality-label').textContent = '۸۰٪';
-    $('image-size-label').textContent = formatBytes(blob.size) + ' از حداکثر ۵ مگابایت'; $('send-image-button').disabled = blob.size > 5 * 1024 * 1024; $('image-preview').classList.add('show');
+    const blob = await compressImage(file, 0.68); preparedImage = { file, blob, name: file.name || 'image.jpg' };
+    setPreviewBlob(blob); $('image-quality').value = 68; $('quality-label').textContent = '۶۸٪';
+    $('image-size-label').textContent = formatBytes(blob.size) + ' از حداکثر ۲ مگابایت'; $('send-image-button').disabled = blob.size > 5 * 1024 * 1024; $('image-preview').classList.add('show');
   } catch (error) { console.error(error); showToast('خواندن یا فشرده‌سازی تصویر ناموفق بود'); }
 };
 function compressImage(file, quality) {
@@ -2301,12 +2301,12 @@ function compressImage(file, quality) {
     const img = new Image(); const url = URL.createObjectURL(file);
     img.onload = async () => {
       try {
-        const canvas = document.createElement('canvas'); let scale = Math.min(1, 2000 / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas'); let scale = Math.min(1, 1600 / Math.max(img.width, img.height));
         canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
         const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         let q = quality; let blob = await new Promise(resolveBlob => canvas.toBlob(resolveBlob, 'image/jpeg', q));
-        while (blob && blob.size > 5 * 1024 * 1024 && q > 0.36) { q -= 0.08; blob = await new Promise(resolveBlob => canvas.toBlob(resolveBlob, 'image/jpeg', q)); }
-        while (blob && blob.size > 5 * 1024 * 1024 && canvas.width > 500) { canvas.width = Math.round(canvas.width * 0.82); canvas.height = Math.round(canvas.height * 0.82); ctx.drawImage(img, 0, 0, canvas.width, canvas.height); blob = await new Promise(resolveBlob => canvas.toBlob(resolveBlob, 'image/jpeg', Math.max(0.35,q))); }
+        while (blob && blob.size > 2 * 1024 * 1024 && q > 0.32) { q -= 0.08; blob = await new Promise(resolveBlob => canvas.toBlob(resolveBlob, 'image/jpeg', q)); }
+        while (blob && blob.size > 5 * 1024 * 1024 && canvas.width > 400) { canvas.width = Math.round(canvas.width * 0.82); canvas.height = Math.round(canvas.height * 0.82); ctx.drawImage(img, 0, 0, canvas.width, canvas.height); blob = await new Promise(resolveBlob => canvas.toBlob(resolveBlob, 'image/jpeg', Math.max(0.35,q))); }
         URL.revokeObjectURL(url); if (!blob) reject(new Error('Image compression failed')); else resolve(blob);
       } catch (error) { URL.revokeObjectURL(url); reject(error); }
     };
@@ -2338,7 +2338,7 @@ window.cancelImage = () => { clearTimeout(imageQualityTimer); imageQualitySeq++;
 window.sendPreparedImage = async () => {
   if (!preparedImage || !currentChatId) return;
   if (!canSendMessageLocally()) return;
-  if (preparedImage.blob.size > 5 * 1024 * 1024) return showToast('تصویر باید حداکثر ۵ مگابایت باشد');
+  if (preparedImage.blob.size > 2 * 1024 * 1024) return showToast('تصویر باید حداکثر ۲ مگابایت باشد');
   if (messageSendInProgress) return; messageSendInProgress = true;
   const button = $('send-image-button'); button.disabled = true; button.textContent = 'در حال ارسال...';
   let uploadedPath = null;
