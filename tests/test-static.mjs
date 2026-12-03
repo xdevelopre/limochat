@@ -69,7 +69,7 @@ check('Push Edge restricts message table and validates author',pushEdge.includes
 check('Push Edge keeps secrets on server',pushEdge.includes('SUPABASE_SERVICE_ROLE_KEY')&&pushEdge.includes('VAPID_PRIVATE_KEY')&&!app.includes('VAPID_PRIVATE_KEY'));
 check('Push Edge honors per-user preview preference and stale endpoint cleanup',pushEdge.includes('notificationPreview')&&pushEdge.includes('statusCode === 410'));
 check('Push database table has owner RLS policies',sql205.includes('create table if not exists public.push_subscriptions')&&sql205.includes('limo_push_subscriptions_insert_self'));
-check('service worker handles Push and notification clicks with refreshed v2.16.6 Settings cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.17.0-native-apps')&&!sw.includes("'./src/limo-v2-15-ui.js'")&&sw.includes("'./src/limo-v2-14.js'"));
+check('service worker handles Push and notification clicks with refreshed v2.16.6 Settings cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.17.1-generated-wallpaper')&&!sw.includes("'./src/limo-v2-15-ui.js'")&&sw.includes("'./src/limo-v2-14.js'"));
 check('English UI strings are reversible back to Persian',mod.includes('localeOriginalText')&&mod.includes('localeOriginalAttrs')&&mod.includes('Object.assign(basicTranslations'));
 check('deep links validate membership before opening private chats',mod.includes("params.get('chat')")&&mod.includes("eq('user_id',user().uid)"));
 check('logo uses vector asset',app.includes('src="./logo.svg"')&&fs.existsSync(path.join(root,'logo.svg')));
@@ -175,7 +175,7 @@ check('Limo Offline points to the existing local workspace',addon.includes('func
 check('Limo Studio reuses existing World and event poster tools',addon.includes('function renderStudio()')&&addon.includes("go('worldplus')")&&addon.includes("go('posters')"));
 check('Limo Reputation does not invent an unbacked trust score',addon.includes('function renderReputation()')&&addon.includes('امتیاز عمومی هنوز فعال نیست'));
 check('new App Center routes are registered and publicly exposed', ['live:renderLimoLive','decision:renderDecision','voice:renderVoiceHub','inbox:renderInboxHub','offline:renderOfflineHub','studio:renderStudio','reputation:renderReputation'].every(route=>addon.includes(route))&&['renderLimoLive','renderDecision','renderVoiceHub','renderInboxHub','renderOfflineHub','renderStudio','renderReputation'].every(fn=>addon.includes(fn)));
-check('v2.17.0 feature modules are included in service worker cache and query matching',sw.includes('limo-chat-v2.17.0-native-apps')&&sw.includes('limo-v2-14')&&sw.includes("caches.match(r,{ignoreSearch:true})"));
+check('v2.17.0 feature modules are included in service worker cache and query matching',sw.includes('limo-chat-v2.17.1-generated-wallpaper')&&sw.includes('limo-v2-14')&&sw.includes("caches.match(r,{ignoreSearch:true})"));
 check('profile read failures use authenticated ensure_limo_profile fallback',app.includes('if (profileError || !profile)')&&app.includes('PROFILE_READ_AND_RPC_FAILED'));
 check('valid auth profile is retained when optional UI initialization throws',app.includes("safeStep('profile-render'")&&app.includes("safeStep('main-navigation'")&&app.includes('The authenticated profile is now valid.'));
 
@@ -205,7 +205,7 @@ check('2.16.6 caches previously loaded messages in encrypted IndexedDB',offline.
 check('2.16.6 settings retain grouped card and row layout',app.includes('tg-settings-card')&&app.includes('tg-settings-row'));
 check('2.16.6 Apps catalog is limited to practical app tools',app.includes('بازی‌های لیمو')&&app.includes('موزیک')&&app.includes('فروشگاه لیمو')&&app.includes('اخبار جامعه')&&!app.includes('data-search="پریمیوم premium'));
 check('2.16.6 offers per-chat theme presets and custom wallpaper',app.includes('pickChatTheme')&&app.includes('chatThemePresets')&&app.includes('انتخاب تم اختصاصی گفتگو'));
-check('2.16.6 service worker caches static font and icon CDNs for low data use',sw.includes('limo-static-v2170')&&sw.includes('fonts.googleapis.com')&&sw.includes('cdnjs.cloudflare.com'));
+check('2.16.6 service worker caches static font and icon CDNs for low data use',sw.includes('limo-static-v2171')&&sw.includes('fonts.googleapis.com')&&sw.includes('cdnjs.cloudflare.com'));
 
 check('2.16.6 New Message launcher is assigned inside the Supabase app module, not a late classic script',app.includes('window.openCreateMenu=()=>window.openNewMessagePage()')&&app.indexOf('window.openCreateMenu=()=>window.openNewMessagePage()')<app.indexOf('window.LimoCore = {')&&!app.includes('let newMessageContacts=[]'));
 check('2.16.6 New Message page uses module-scoped account and Supabase state',app.includes('async function loadNewMessageContacts()')&&app.includes('supabase.from(\'limo_contacts\')')&&app.includes('currentUserData.uid'));
@@ -231,7 +231,7 @@ check('2.16.8 accent updates every legacy UI surface through shared tokens',app.
 check('2.16.8 buttons, FAB, avatars, active tabs and sliders use selected accent tokens',addon.includes('.fab,.avatar,.brand-mark{background:linear-gradient(135deg,var(--accent-light),var(--primary))!important}')&&addon.includes('.btn:not(.outline):not(.google):not(.danger)')&&addon.includes('accent-color:var(--primary)'));
 check('2.16.8 theme selector remains limited to Aero White and Carbon Black',addon.includes("{id:'aero',name:'Aero White'")&&addon.includes("{id:'carbon',name:'Carbon Black'")&&!addon.includes("id:'neon'"));
 check('2.16.8 text size preview excludes icon and media elements from font scaling',app.includes("node.matches('i,svg,path,img,video,canvas,input[type=\"checkbox\"],input[type=\"color\"],input[type=\"range\"]')")&&app.includes('window.previewTextScale')&&app.includes('window.setTextScale'));
-check('2.16.8 service worker uses a fresh accent-fix cache key',sw.includes('limo-chat-v2.17.0-native-apps')&&sw.includes('limo-static-v2170'));
+check('2.16.8 service worker uses a fresh accent-fix cache key',sw.includes('limo-chat-v2.17.1-generated-wallpaper')&&sw.includes('limo-static-v2171'));
 
 const appCenter=read('src/limo-app-center.js');
 check('2.17 App Center loads as a dedicated module after the feature add-on',app.includes('limo-app-center.js?build=2170-native-apps')&&app.includes('window.LimoAppCenter')&&appCenter.includes('Limo App Center 2.17 ready'));
@@ -240,11 +240,18 @@ check('2.17 games render and execute within Limo UI',appCenter.includes('functio
 check('2.17 store includes embedded Digikala, Torob and Divar search',appCenter.includes('digikala.com/search')&&appCenter.includes('torob.com/search')&&appCenter.includes('divar.ir/s/tehran')&&appCenter.includes('la-store-frame'));
 check('2.17 music embeds Spotify and supports local audio playback',appCenter.includes('open.spotify.com/embed/playlist/')&&appCenter.includes('la-player')&&appCenter.includes('avamusic.ir'));
 check('2.17 news feed loads RSS categories and displays source links',appCenter.includes('news.google.com/rss/search')&&appCenter.includes('api.rss2json.com')&&appCenter.includes('async function loadNews'));
-check('2.17 service worker caches App Center module with fresh cache version',sw.includes('limo-chat-v2.17.0-native-apps')&&sw.includes('./src/limo-app-center.js')&&sw.includes('limo-static-v2170'));
+check('2.17 service worker caches App Center module with fresh cache version',sw.includes('limo-chat-v2.17.1-generated-wallpaper')&&sw.includes('./src/limo-app-center.js')&&sw.includes('limo-static-v2171'));
 
 
 
 
+
+
+check('2.17.1 generated wallpaper is CSS-only and uses no remote image asset',app.includes('Limo generated wallpaper — CSS only')&&!/background-image:[^;]*url\(/i.test(app.slice(app.indexOf('Limo generated wallpaper — CSS only'),app.indexOf('</style>',app.indexOf('Limo generated wallpaper — CSS only')))));
+check('2.17.1 generated wallpaper follows the selected accent token',app.includes('--limo-wallpaper-line:color-mix(in srgb,var(--primary)')&&app.includes('--limo-wallpaper-dot:color-mix(in srgb,var(--primary)'));
+check('2.17.1 wallpaper has separate Aero White and Carbon Black contrast tuning',app.includes('html[data-theme="carbon"]')&&app.includes('--limo-wallpaper-line:color-mix(in srgb,var(--primary) 15%,transparent)'));
+check('2.17.1 custom per-chat uploaded wallpaper remains supported',app.includes("root.style.backgroundImage='linear-gradient(rgba(8,12,8,.22),rgba(8,12,8,.22)),url(\\"'+data+'\\")'")&&app.includes("root.style.removeProperty('background-image')"));
+check('2.17.1 service worker cache is bumped for the new wallpaper release',sw.includes('limo-chat-v2.17.1-generated-wallpaper')&&sw.includes('limo-static-v2171'));
 
 const report = `Limo Chat 2.17.0 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
