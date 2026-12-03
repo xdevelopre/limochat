@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#a7ef45">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<title>Limo Chat 2.16.4</title>
+<title>Limo Chat 2.16.5</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -465,6 +465,15 @@ body.settings-mode .bottom-nav .nav-item.active{color:#a7dd69;background:#222b19
 .limo-reduced-motion *, .limo-reduced-motion *::before, .limo-reduced-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 @media(min-width:520px){#screen-settings .tg-settings-scroll{max-width:520px;width:100%;align-self:center}}
 @media(max-width:360px){#screen-settings .tg-settings-row{min-height:68px;gap:9px}#screen-settings .tg-settings-row-copy b{font-size:13px}}
+
+/* Settings catalog search: filters actual settings categories locally. */
+#screen-settings .tg-settings-search-empty{margin:8px 0 16px;padding:24px 18px;border:1px dashed #454347;border-radius:18px;background:#191819;color:#a8a8aa;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+#screen-settings .tg-settings-search-empty[hidden]{display:none}
+#screen-settings .tg-settings-search-empty i{font-size:23px;color:#91d832;margin-bottom:3px}
+#screen-settings .tg-settings-search-empty b{font-size:14px;color:#f5f5f5}
+#screen-settings .tg-settings-search-empty span{font-size:11px;line-height:1.8}
+#screen-settings .tg-settings-row[hidden],#screen-settings .tg-settings-card[hidden],#screen-settings .tg-settings-profile[hidden],#screen-settings .tg-settings-version[hidden]{display:none!important}
+#screen-settings .tg-settings-row.search-match{background:#ffffff08}
 </style>
 </head>
 <body>
@@ -497,13 +506,13 @@ body.settings-mode .bottom-nav .nav-item.active{color:#a7dd69;background:#222b19
   <header class="tg-settings-toolbar">
     <button class="tg-toolbar-action" type="button" aria-label="شناسه لیمو" onclick="copyMyLimoId()"><i class="fa-solid fa-id-card"></i></button>
     <div class="tg-toolbar-spacer"></div>
-    <button class="tg-toolbar-action" type="button" aria-label="جستجو" onclick="openGlobalSearch()"><i class="fa-solid fa-magnifying-glass"></i></button>
+    <button class="tg-toolbar-action" type="button" aria-label="جستجو" onclick="focusSettingsSearch()"><i class="fa-solid fa-magnifying-glass"></i></button>
     <button class="tg-toolbar-action" type="button" aria-label="بیشتر" onclick="showSettingsMore()"><i class="fa-solid fa-ellipsis-vertical"></i></button>
   </header>
   <form class="tg-settings-search" onsubmit="event.preventDefault();openSettingsGlobalSearch(document.getElementById('settings-global-query').value)">
     <i class="fa-solid fa-magnifying-glass"></i>
-    <input id="settings-global-query" type="search" autocomplete="off" placeholder="جستجوی آیدی، پیام، مخاطب، یادداشت…" aria-label="جستجوی سراسری لیمو">
-    <button type="submit" aria-label="شروع جستجو"><i class="fa-solid fa-arrow-left"></i></button>
+    <input id="settings-global-query" type="search" autocomplete="off" oninput="filterSettingsCatalog(this.value)" onkeydown="if(event.key==='Escape'){this.value='';filterSettingsCatalog('')}" placeholder="جستجوی تنظیمات؛ مثل والپیپر، اعلان، امنیت…" aria-label="جستجوی تنظیمات لیمو">
+    <button type="submit" aria-label="فیلتر تنظیمات"><i class="fa-solid fa-arrow-left"></i></button>
   </form>
   <div class="tg-settings-scroll">
     <div class="tg-settings-profile">
@@ -514,6 +523,7 @@ body.settings-mode .bottom-nav .nav-item.active{color:#a7dd69;background:#222b19
       <span class="tg-settings-username" id="settings-username">@user</span>
       <span class="tg-settings-public-id" id="settings-public-id">Limo ID</span>
     </div>
+    <div id="settings-search-empty" class="tg-settings-search-empty" hidden><i class="fa-solid fa-magnifying-glass"></i><b>تنظیمی پیدا نشد</b><span>عبارت دیگری مثل «حریم خصوصی»، «والپیپر» یا «اعلان» را امتحان کن.</span></div>
 
     <section class="tg-settings-card tg-accounts-card">
       <div class="tg-settings-card-heading">حساب‌ها <small>Accounts</small></div>
@@ -567,7 +577,7 @@ body.settings-mode .bottom-nav .nav-item.active{color:#a7dd69;background:#222b19
         <span class="tg-settings-icon tg-green"><i class="fa-solid fa-shield-halved"></i></span><span class="tg-settings-row-copy"><b>حریم خصوصی</b><small>اطلاعات و کنترل‌های امنیتی حساب</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
     </section>
-    <div class="tg-settings-version">Limo Chat 2.16.4<br><small>پیام‌رسان لیمو چت</small></div>
+    <div class="tg-settings-version">Limo Chat 2.16.5<br><small>پیام‌رسان لیمو چت</small></div>
   </div>
 </section>
   <section id="screen-profile" class="screen"><header class="topbar"><button class="icon-btn" onclick="switchTab('settings')" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title" style="color:var(--text);font-size:19px">پروفایل من</div><button class="icon-btn" onclick="openSubMenu('account')" aria-label="ویرایش پروفایل"><i class="fa-solid fa-pen"></i></button></header><div class="profile-page-scroll"><div class="profile-hero-card"><button type="button" class="profile-avatar-button" onclick="openProfileAvatarPicker()" aria-label="تغییر تصویر پروفایل"><div class="avatar profile-page-avatar" id="profile-page-avatar">ل</div><span class="profile-camera-badge"><i class="fa-solid fa-camera"></i></span></button><h1 class="profile-hero-name" id="profile-page-name">کاربر لیمو</h1><p class="profile-hero-username" id="profile-page-username">@user</p><p class="profile-hero-bio" id="profile-page-bio">برای معرفی خود، بیوگرافی اضافه کنید.</p><span class="profile-status-pill" id="profile-page-status"><i class="fa-solid fa-user-check"></i> حساب رایگان</span><div class="profile-action-grid"><button class="btn" onclick="openSubMenu('account')"><i class="fa-solid fa-user-pen"></i> ویرایش پروفایل</button><button class="btn outline" onclick="shareMyProfile()"><i class="fa-solid fa-share-nodes"></i> اشتراک‌گذاری</button></div></div><div class="profile-info-card"><div class="profile-info-row"><span>نام نمایشی</span><b id="profile-info-name">—</b></div><div class="profile-info-row"><span>آیدی کاربری</span><b id="profile-info-username" dir="ltr">—</b></div><div class="profile-info-row"><span>شناسه Limo</span><b id="profile-info-id" dir="ltr">—</b></div><div class="profile-info-row"><span>وضعیت اشتراک</span><b id="profile-info-premium">رایگان</b></div></div><div id="profile-avatar-access" class="profile-avatar-premium-note"></div><button class="btn outline full" onclick="openSubMenu('premium')"><i class="fa-solid fa-crown"></i> امکانات اشتراک ویژه</button></div></section>
@@ -3182,7 +3192,77 @@ window.openGlobalSearch = async (initialQuery = '') => {
   try { await window.ensureLimoV2(); if (String(initialQuery || '').trim().length >= 2) await window.runGlobalSearch(); }
   catch (error) { console.error(error); showToast('ماژول جستجو بارگذاری نشد.'); }
 };
-window.openSettingsGlobalSearch = value => window.openGlobalSearch(value || '');
+
+const settingsSearchTerms = {
+  'حساب کاربری':'account profile user phone number username id name bio email password حساب نمایه شماره آیدی نام بیو رمز گذرواژه',
+  'تنظیمات گفتگو':'chat chats wallpaper walpaper background theme night mode dark light animation bubble appearance گفتگو والپیپر پس زمینه پس‌زمینه کاغذدیواری تم پوسته شب تاریک روشن انیمیشن حباب',
+  'حریم خصوصی و امنیت':'privacy security last seen block blocked passkey encryption anonymous visibility private حریم امنیت آخرین بازدید مسدود بلاک گذرکلید رمزنگاری ناشناس عمومی خصوصی',
+  'اعلان‌ها':'notification notifications sound call calls badge push ringtone vibration alerts اعلان اعلانات صدا تماس زنگ لرزش نشان',
+  'داده و حافظه':'data storage internet network download media auto download cache memory files video photo image مصرف اینترنت دیتا حافظه ذخیره دانلود رسانه خودکار کش فایل فیلم عکس تصویر',
+  'پوشه‌های گفتگو':'folder folders chat filter archive archived pinned pin unread sort inbox گفتگو پوشه فیلتر بایگانی سنجاق خوانده نشده صندوق مرتب سازی',
+  'دستگاه‌ها':'device devices session sessions active logged phone computer desktop laptop revoke logout signout دستگاه نشست نشستها فعال موبایل گوشی رایانه لپتاپ خروج قطع دسترسی',
+  'صرفه‌جویی انرژی':'power saving battery energy reduce motion animation performance low battery saver battery mode low power صرفه جویی صرفه‌جویی انرژی مصرف باتری انرژی ذخیره کاهش انیمیشن حرکت جلوه عملکرد کم',
+  'زبان':'language locale direction rtl ltr english persian فارسی انگلیسی زبان جهت راست چین چپ چین',
+  'ارسال پرسش و گزارش':'support ask question report issue feedback contact help request پشتیبانی پرسش سؤال سوال گزارش مشکل بازخورد ارتباط تماس درخواست',
+  'راهنمای لیمو چت':'help faq guide tutorial manual support راهنما آموزش پرسش پاسخ سوالات',
+  'قابلیت‌های لیمو':'features apps applications tools mini world live secure studio امکانات قابلیت برنامه ابزار مینی جهان لایو امن استودیو'
+};
+function normalizeSettingsSearch(value) {
+  return String(value || '').toLocaleLowerCase()
+    .replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u0640\u200c\u200e\u200f]/g,'')
+    .replace(/[ًٌٍَُِّْـ]/g,'').replace(/\s+/g,' ').trim();
+}
+window.filterSettingsCatalog = value => {
+  const root = document.querySelector('#screen-settings .tg-settings-scroll');
+  const field = $('settings-global-query');
+  const query = normalizeSettingsSearch(value ?? field?.value ?? '');
+  const tokens = query.split(' ').filter(Boolean);
+  if (!root) return 0;
+  let matchCount = 0;
+  const profile = root.querySelector('.tg-settings-profile');
+  if (profile) profile.hidden = tokens.length > 0;
+  root.querySelectorAll('.tg-settings-card').forEach(card => {
+    const rows = [...card.querySelectorAll('.tg-settings-row')];
+    if (!rows.length) {
+      const accountTerms = 'accounts account switch add multiple حساب حسابها حساب‌ها افزودن تغییر تعویض چندگانه';
+      const text = normalizeSettingsSearch(card.textContent + ' ' + accountTerms);
+      const matched = !tokens.length || tokens.every(token => text.includes(token));
+      card.hidden = !matched;
+      if (matched) matchCount += 1;
+      return;
+    }
+    let visibleRows = 0;
+    rows.forEach(row => {
+      const title = row.querySelector('.tg-settings-row-copy b')?.textContent || '';
+      const keywords = settingsSearchTerms[title] || '';
+      const text = normalizeSettingsSearch(row.textContent + ' ' + keywords);
+      const matched = !tokens.length || tokens.every(token => text.includes(token));
+      row.hidden = !matched;
+      row.classList.toggle('search-match', matched && tokens.length > 0);
+      if (matched) { visibleRows += 1; matchCount += 1; }
+    });
+    card.hidden = visibleRows === 0;
+  });
+  const empty = $('settings-search-empty');
+  if (empty) empty.hidden = !(tokens.length > 0 && matchCount === 0);
+  const version = root.querySelector('.tg-settings-version');
+  if (version) version.hidden = tokens.length > 0;
+  return matchCount;
+};
+window.focusSettingsSearch = () => {
+  const field = $('settings-global-query');
+  if (!field) return;
+  field.focus({preventScroll:true});
+  field.scrollIntoView({block:'nearest',behavior:'smooth'});
+};
+window.openSettingsGlobalSearch = value => {
+  const field = $('settings-global-query');
+  if (!field) return;
+  field.value = String(value || '');
+  window.filterSettingsCatalog(field.value);
+  field.focus({preventScroll:true});
+};
+
 window.copyMyLimoId = async () => {
   const id = currentUserData?.uid ? 'limo_' + currentUserData.uid.replace(/-/g,'').slice(0,12) : '';
   if (!id) return showToast('ابتدا وارد حساب شوید.');
