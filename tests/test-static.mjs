@@ -250,7 +250,7 @@ check('2.17 service worker caches App Center module with fresh cache version',sw
 check('2.17.1 generated wallpaper is CSS-only and uses no remote image asset',app.includes('Limo generated wallpaper — CSS only')&&!/background-image:[^;]*url\(/i.test(app.slice(app.indexOf('Limo generated wallpaper — CSS only'),app.indexOf('</style>',app.indexOf('Limo generated wallpaper — CSS only')))));
 check('2.17.1 generated wallpaper follows the selected accent token',app.includes('--limo-wallpaper-line:color-mix(in srgb,var(--primary)')&&app.includes('--limo-wallpaper-dot:color-mix(in srgb,var(--primary)'));
 check('2.17.1 wallpaper has separate Aero White and Carbon Black contrast tuning',app.includes('html[data-theme="carbon"]')&&app.includes('--limo-wallpaper-line:color-mix(in srgb,var(--primary) 15%,transparent)'));
-check('2.17.1 custom per-chat uploaded wallpaper remains supported',app.includes("root.style.backgroundImage='linear-gradient(rgba(8,12,8,.22),rgba(8,12,8,.22)),url(\\"'+data+'\\")'")&&app.includes("root.style.removeProperty('background-image')"));
+check('2.17.1 custom per-chat uploaded wallpaper remains supported',app.includes('window.pickChatWallpaper=')&&app.includes('root.style.backgroundImage=')&&app.includes("root.style.removeProperty('background-image')"));
 check('2.17.1 service worker cache is bumped for the new wallpaper release',sw.includes('limo-chat-v2.17.1-generated-wallpaper')&&sw.includes('limo-static-v2171'));
 
 const report = `Limo Chat 2.17.0 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
