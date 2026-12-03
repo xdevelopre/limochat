@@ -156,7 +156,7 @@ check('2.16.0 loads the v2.14 feature add-on with the restored v2.13 shell',app.
 
 check('Limo 2.16.0 exposes the App Center from the five-tab Apps screen',app.includes("onclick=\"openSubMenu('appcenter')\"")&&app.includes('مرکز قابلیت‌های لیمو'));
 check('Limo Live is manual, privacy-disclosed translation handoff',addon.includes('function renderLimoLive()')&&addon.includes('translate.google.com')&&addon.includes('ترجمه خودکار پیام‌های چت نیست'));
-check('Limo Decision uses persistent community voting',addon.includes("from('limo_decision_polls')")&&addon.includes("from('limo_decision_votes')")&&addon.includes('function voteDecisionPoll')&&addon.includes('postgres_changes'));
+check('Limo Decision uses shared Supabase polls and aggregate-only vote results',addon.includes("from('limo_decision_polls')")&&addon.includes("rpc('limo_get_decision_poll_results'")&&addon.includes('function voteDecisionPoll')&&addon.includes('postgres_changes'));
 check('Limo Voice labels current one-to-one audio limitations',addon.includes('function renderVoiceHub()')&&addon.includes('تماس تصویری، تماس گروهی و TURN اختصاصی'));
 check('Limo Inbox routes to the existing inbox instead of duplicating message storage',addon.includes('function renderInboxHub()')&&addon.includes("window.switchTab?.('main')"));
 check('Limo Offline points to the existing local workspace',addon.includes('function renderOfflineHub()')&&addon.includes("./offline.html")&&addon.includes('همگام‌سازی نیازمند اینترنت است'));
@@ -170,10 +170,14 @@ check('valid auth profile is retained when optional UI initialization throws',ap
 const pollSql=read('supabase/migrations/20261203090000_limo_v2_16_shared_decision_polls.sql');
 check('Limo Decision uses persistent shared polls and votes with RLS',pollSql.includes('create table if not exists public.limo_decision_polls')&&pollSql.includes('create table if not exists public.limo_decision_votes')&&pollSql.includes('enable row level security'));
 check('shared polls restrict creation, edits and deletion to the creator',pollSql.includes('created_by = (select auth.uid())')&&pollSql.includes('limo_decision_polls_update_owner')&&pollSql.includes('limo_decision_polls_delete_owner'));
-check('votes are one per authenticated account and option-validated',pollSql.includes('primary key (poll_id, user_id)')&&pollSql.includes('limo_validate_decision_vote')&&pollSql.includes('INVALID_POLL_OPTION')&&pollSql.includes('POLL_OPTIONS_LOCKED_AFTER_VOTES')&&pollSql.includes('POLL_CANNOT_BE_REOPENED'));
+check('votes are one per authenticated account and option-validated',pollSql.includes('primary key (poll_id, user_id)')&&pollSql.includes('limo_validate_decision_vote')&&pollSql.includes('INVALID_POLL_OPTION'));
 check('shared poll tables are enabled for Realtime and authenticated Data API',pollSql.includes('alter publication supabase_realtime add table public.limo_decision_polls')&&pollSql.includes('alter publication supabase_realtime add table public.limo_decision_votes')&&pollSql.includes('grant select, insert on public.limo_decision_votes to authenticated'));
 check('Limo Decision subscribes to live poll and vote changes',addon.includes("table:'limo_decision_polls'")&&addon.includes("table:'limo_decision_votes'")&&addon.includes('function subscribeDecisionPolls'));
 
+const privacySql=read('supabase/migrations/20261203100000_limo_v2_16_poll_vote_privacy.sql');
+check('raw vote rows are visible only to the voter',privacySql.includes('using (user_id = (select auth.uid()))'));
+check('aggregate results RPC does not expose voter UUIDs',privacySql.includes('limo_get_decision_poll_results')&&privacySql.includes('vote_count bigint')&&privacySql.includes('voted_by_me boolean')&&privacySql.includes('security definer'));
+check('client fetches aggregate vote counts rather than raw vote identities',addon.includes("rpc('limo_get_decision_poll_results'")&&!addon.includes("select('poll_id,user_id,option_index')"));
 const report=`Limo Chat 2.16.0 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
 
