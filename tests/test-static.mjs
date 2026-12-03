@@ -181,3 +181,7 @@ check('client fetches aggregate vote counts rather than raw vote identities',add
 const report=`Limo Chat 2.16.0 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
 
+
+const broadcastSql=read('supabase/migrations/20261203050000_limo_v2_16_poll_realtime_broadcast.sql');
+check('poll vote broadcast contains only poll ID and is private-ballot safe',broadcastSql.includes("jsonb_build_object('poll_id', new.poll_id)")&&broadcastSql.includes("'poll_vote'")&&broadcastSql.includes("'limo:decision'")&&broadcastSql.includes('revoke all on function public.limo_broadcast_decision_vote() from public, anon, authenticated'));
+check('poll results are refreshed by broadcast, not raw vote row subscriptions',addon.includes(".on('broadcast',{event:'poll_vote'}")&&!addon.includes("table:'limo_decision_votes'"));
