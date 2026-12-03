@@ -1,8 +1,8 @@
-Limo Chat 2.16.2 — Telegram-style New Message page and unified global search
-- The + button opens a full-screen New Message page, not a temporary bottom sheet.
-- The page includes a contact search field, New Group and New Channel actions, recent private conversations and the account contact notebook.
-- Android browsers that support the Contact Picker API can import explicitly selected device contacts. Contacts are stored locally on this device; no silent address-book access is attempted.
-- The contact list uses last conversation activity, not fabricated last-seen presence. Real last-seen requires a dedicated presence service and privacy controls, which are not part of this change.
-- The main inbox now has a prominent global search entry. Search covers private/public message text, World posts, contact names, usernames, phone numbers, private notes and accessible profile usernames/display names, plus locally cached conversation names and previews.
+Limo Chat 2.16.3 — New Message runtime fix
+- Fix New Message + button binding by moving the launcher and page logic into the same JavaScript module as the authenticated Supabase session and chat state. The previous separate classic script was overwritten by the deferred module and could not access module-private variables.
+- Remove obsolete create-menu modal path; + now opens the full-screen New Message page.
+- Expose group/channel dialog from the app module and preserve the existing server-backed creation flow.
+- Include actual username fields in recent chat list rows, recent-chat contact selection, Contact Notebook entries, sorting by activity/name, and explicit Android Contact Picker import where supported.
+- Search entry on inbox uses unified search and now renders matching local conversations as well as messages, profile/usernames, World posts, and contact notes.
+- Move per-chat theme presets into the app module so they share the correct current account/chat context; keep custom image wallpaper option.
 - No database migration or destructive data change.
-- Actual phone contact picker support depends on browser capability; manual testing on Android remains required.

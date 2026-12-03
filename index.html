@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#a7ef45">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<title>Limo Chat 2.16.2</title>
+<title>Limo Chat 2.16.3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -397,7 +397,7 @@ button:focus-visible,.setting-row:focus-visible{outline:2px solid var(--primary)
 .new-message-scroll,.global-search-scroll{flex:1;overflow:auto;padding:12px 14px calc(28px + env(safe-area-inset-bottom));overscroll-behavior:contain}
 .new-message-search{height:54px;border-radius:20px;display:flex;align-items:center;gap:13px;padding:0 16px;background:var(--panel-solid);border:1px solid var(--border);box-shadow:0 5px 20px #00000008;color:var(--muted)}
 .new-message-search input{border:0;outline:0;min-width:0;flex:1;background:transparent;color:var(--text);font:15px Tahoma,Arial,sans-serif}
-.new-message-actions{display:grid;grid-template-columns:1fr;gap:10px;padding:17px 0 20px}.new-message-action{display:flex;align-items:center;gap:12px;min-height:76px;padding:12px;border:1px solid var(--border);border-radius:19px;background:var(--panel-solid);color:var(--text);text-align:right;box-shadow:0 5px 18px #00000008}
+.new-message-actions{display:flex;flex-direction:column;gap:0;padding:7px 12px;margin:17px 0 20px;border:1px solid var(--border);border-radius:23px;background:var(--panel-solid);box-shadow:0 7px 22px #00000008}.new-message-action{display:flex;align-items:center;gap:13px;min-height:82px;padding:12px 6px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;color:var(--text);text-align:right;box-shadow:none}.new-message-action:last-child{border-bottom:0}
 .new-action-icon{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;color:#fff;font-size:21px;flex:none}.new-action-icon.group{background:linear-gradient(145deg,#35b9f4,#087cc5)}.new-action-icon.channel{background:linear-gradient(145deg,#5bda67,#19a83c)}
 .new-message-section-head{display:flex;align-items:center;justify-content:space-between;margin:3px 2px 10px}.new-message-section-head b{font-size:14px}.new-message-section-head small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.new-message-section-head button{border:0;background:var(--primary-soft);color:var(--primary-dark);border-radius:12px;padding:9px 11px;font:11px Tahoma,Arial,sans-serif}
 .new-message-contact-list{background:var(--panel-solid);border:1px solid var(--border);border-radius:23px;padding:7px 10px;box-shadow:0 7px 22px #00000008}.new-contact-row{width:100%;display:flex;align-items:center;gap:13px;padding:10px 4px;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);text-align:right;min-height:78px}.new-contact-row:last-child{border-bottom:0}
@@ -412,7 +412,7 @@ button:focus-visible,.setting-row:focus-visible{outline:2px solid var(--primary)
   <section id="screen-splash" class="screen splash active"><div class="logo"><img src="./logo.svg" alt="Limo Chat"></div><h1>لیمو چت</h1><p>گفت‌وگویی تازه، ساده و سبز</p></section>
   <section id="screen-auth" class="screen auth-screen"><div class="auth-card"><div class="brand-mark"><img src="./logo.svg" alt="Limo Chat"></div><h1 class="auth-title" id="auth-title">ورود به لیمو چت</h1><p class="auth-sub" id="auth-sub">با آیدی لیموچت و رمز عبور وارد شوید.</p><div class="field"><i class="fa-solid fa-user"></i><input id="auth-username" autocomplete="username" placeholder="آیدی کاربری" dir="ltr"></div><div class="field"><i class="fa-solid fa-lock"></i><input id="auth-password" type="password" autocomplete="current-password" placeholder="رمز عبور (حداقل ۶ کاراکتر)" dir="ltr"></div><button class="btn full" id="auth-submit" onclick="handleAuth()">ورود</button><button class="btn outline full" id="google-auth-button" type="button" onclick="signInWithGoogle()"><i class="fa-brands fa-google"></i> ادامه با Google</button><p class="auth-switch" onclick="toggleAuthMode()"><span id="auth-switch-text">حساب ندارید؟ <b>ثبت‌نام کنید</b></span></p><p class="tiny-note">برای ورود و ثبت‌نام از آیدی لیموچت و رمز عبور استفاده کنید.</p></div></section>
   <section id="screen-main" class="screen"><header class="topbar"><div class="top-title">لیمو چت</div><div class="top-actions"><button class="icon-btn" aria-label="جستجو" onclick="openGlobalSearch()"><i class="fa-solid fa-magnifying-glass"></i></button><button class="icon-btn" aria-label="مخاطبان" onclick="openSubMenu('contacts')"><i class="fa-solid fa-user-group"></i></button><button class="icon-btn" aria-label="جهان لیمو" onclick="openSubMenu('world')"><i class="fa-solid fa-earth-americas"></i></button><button class="icon-btn" aria-label="تنظیمات" onclick="switchTab('settings')"><i class="fa-solid fa-gear"></i></button></div></header><button class="main-search-launch" type="button" onclick="openGlobalSearch()"><i class="fa-solid fa-magnifying-glass"></i><span>جستجوی آیدی، پیام، مخاطب و یادداشت…</span><kbd>⌕</kbd></button><div class="inbox-filters" id="chat-inbox-filters"><button class="active" data-filter="all" onclick="setInboxFilter('all')">همه</button><button class="inbox-add-filter" type="button" onclick="addInboxFilter()" aria-label="افزودن بخش"><i class="fa-solid fa-plus"></i></button></div><div class="scroll-area" id="chat-list"></div><button class="fab" onclick="openCreateMenu()" aria-label="پیام جدید"><i class="fa-solid fa-plus"></i></button></section>
-<section id="screen-new-message" class="screen new-message-screen"><header class="topbar new-message-topbar"><button class="icon-btn" onclick="closeNewMessagePage()" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title">پیام جدید</div><button class="icon-btn" onclick="importPhoneContacts()" aria-label="همگام‌سازی مخاطبان"><i class="fa-solid fa-address-book"></i></button></header><div class="new-message-scroll"><label class="new-message-search"><i class="fa-solid fa-magnifying-glass"></i><input id="new-message-query" type="search" placeholder="جستجوی مخاطب، آیدی یا شماره" oninput="filterNewMessageContacts(this.value)"></label><div class="new-message-actions"><button type="button" class="new-message-action" onclick="window.openCommunityCreateDialog('group')"><span class="new-action-icon group"><i class="fa-solid fa-user-group"></i></span><b>گروه جدید</b></button><button type="button" class="new-message-action" onclick="window.openCommunityCreateDialog('channel')"><span class="new-action-icon channel"><i class="fa-solid fa-bullhorn"></i></span><b>کانال جدید</b></button></div><div class="new-message-section-head"><div><b>مخاطبان</b><small id="new-message-contact-count">در حال بارگذاری مخاطبان…</small></div><button type="button" onclick="importPhoneContacts()"><i class="fa-solid fa-download"></i> همگام‌سازی گوشی</button></div><div id="new-message-contact-list" class="new-message-contact-list"><div class="new-message-loading">در حال بارگذاری…</div></div><p class="new-message-footnote">مخاطبان ثبت‌شده در لیمو و گفتگوهای قبلی نمایش داده می‌شوند. دسترسی به مخاطبان گوشی فقط با انتخاب و تأیید خودت انجام می‌شود.</p></div></section>
+<section id="screen-new-message" class="screen new-message-screen"><header class="topbar new-message-topbar"><button class="icon-btn" onclick="closeNewMessagePage()" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title">پیام جدید</div><button class="icon-btn" onclick="sortNewMessageContacts()" aria-label="مرتب‌سازی مخاطبان"><i class="fa-solid fa-arrow-down-a-z"></i></button></header><div class="new-message-scroll"><label class="new-message-search"><i class="fa-solid fa-magnifying-glass"></i><input id="new-message-query" type="search" placeholder="جستجوی مخاطب، آیدی یا شماره" oninput="filterNewMessageContacts(this.value)"></label><div class="new-message-actions"><button type="button" class="new-message-action" onclick="window.openCommunityCreateDialog('group')"><span class="new-action-icon group"><i class="fa-solid fa-user-group"></i></span><b>گروه جدید</b></button><button type="button" class="new-message-action" onclick="window.openCommunityCreateDialog('channel')"><span class="new-action-icon channel"><i class="fa-solid fa-bullhorn"></i></span><b>کانال جدید</b></button></div><div class="new-message-section-head"><div><b>مخاطبان</b><small id="new-message-contact-count">در حال بارگذاری مخاطبان…</small></div><button type="button" onclick="importPhoneContacts()"><i class="fa-solid fa-download"></i> همگام‌سازی گوشی</button></div><div id="new-message-contact-list" class="new-message-contact-list"><div class="new-message-loading">در حال بارگذاری…</div></div><p class="new-message-footnote">مخاطبان ثبت‌شده در لیمو و گفتگوهای قبلی نمایش داده می‌شوند. دسترسی به مخاطبان گوشی فقط با انتخاب و تأیید خودت انجام می‌شود.</p></div></section>
 <section id="screen-global-search" class="screen global-search-screen"><header class="topbar"><button class="icon-btn" onclick="closeGlobalSearch()" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title">جستجوی لیمو</div><span></span></header><div class="global-search-scroll"><label class="new-message-search global-search-field"><i class="fa-solid fa-magnifying-glass"></i><input id="l14-search-query" type="search" maxlength="100" placeholder="آیدی، نام، متن پیام، یادداشت…" onkeydown="if(event.key==='Enter')runGlobalSearch()"><button type="button" onclick="runGlobalSearch()"><i class="fa-solid fa-arrow-left"></i></button></label><div class="global-search-hints"><span>آیدی و نام کاربران</span><span>پیام‌ها</span><span>یادداشت‌ها</span><span>گفتگوها و World</span></div><div id="l14-search-results" class="l14-list global-search-results"></div></div></section>
   <section id="screen-apps" class="screen">
     <header class="topbar"><div class="top-title">برنامه‌ها</div><button class="icon-btn" aria-label="جستجوی برنامه‌ها" onclick="document.getElementById('apps-search').focus()"><i class="fa-solid fa-magnifying-glass"></i></button></header>
@@ -570,22 +570,7 @@ window.showToast = message => {
 };
 
 // Create launcher: contact search plus group/channel creation. Group RPC is supplied by v2.03 SQL.
-window.openCreateMenu=()=>{
-  if(!currentUserData)return openAuth();const old=document.getElementById('create-menu-overlay');if(old)old.remove();
-  const overlay=document.createElement('div');overlay.id='create-menu-overlay';overlay.className='modal-overlay';
-  overlay.innerHTML=`<div class="modal-card create-launcher" role="dialog" aria-modal="true"><div class="modal-head"><div><b>پیام جدید</b><small>یک راه برای شروع ارتباط انتخاب کنید</small></div><button class="icon-btn" type="button" aria-label="بستن" id="create-menu-close">×</button></div>
-    <button class="create-option" id="create-menu-contacts"><span class="create-option-icon tone-blue"><i class="fa-solid fa-user-plus"></i></span><span><b>گفتگوی خصوصی جدید</b><small>جستجوی کاربر با آیدی لیمو</small></span><i class="fa-solid fa-chevron-left"></i></button>
-    <button class="create-option" id="create-menu-group"><span class="create-option-icon tone-cyan"><i class="fa-solid fa-users"></i></span><span><b>گروه جدید</b><small>ساخت گروه و افزودن اعضا</small></span><i class="fa-solid fa-chevron-left"></i></button>
-    <button class="create-option" id="create-menu-channel"><span class="create-option-icon tone-green"><i class="fa-solid fa-bullhorn"></i></span><span><b>کانال جدید</b><small>انتشار پیام برای اعضای کانال</small></span><i class="fa-solid fa-chevron-left"></i></button>
-    <button class="create-option" id="create-menu-global"><span class="create-option-icon tone-teal"><i class="fa-solid fa-earth-americas"></i></span><span><b>گفتگوی عمومی</b><small>ورود به گفتگوی سراسری لیمو</small></span><i class="fa-solid fa-chevron-left"></i></button>
-    </div>`;
-  document.body.append(overlay);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
-  document.getElementById('create-menu-close').onclick=()=>overlay.remove();
-  document.getElementById('create-menu-contacts').onclick=()=>{overlay.remove();openSubMenu('contacts');};
-  document.getElementById('create-menu-group').onclick=()=>{overlay.remove();openCommunityCreateDialog('group');};
-  document.getElementById('create-menu-channel').onclick=()=>{overlay.remove();openCommunityCreateDialog('channel');};
-  document.getElementById('create-menu-global').onclick=()=>{overlay.remove();void window.openChatRoom('global','گفتگوی عمومی','./logo.svg',[],'global');};
-};
+window.openCreateMenu=()=>window.openNewMessagePage();
 function openCommunityCreateDialog(kind){
   const overlay=document.createElement('div');overlay.className='modal-overlay';overlay.id='community-create-overlay';
   const noun=kind==='channel'?'کانال':'گروه';
@@ -594,6 +579,7 @@ function openCommunityCreateDialog(kind){
   document.getElementById('community-create-close').onclick=()=>overlay.remove();
   document.getElementById('community-create-form').addEventListener('submit',async e=>{e.preventDefault();const name=document.getElementById('community-create-name').value.trim();const raw=document.getElementById('community-create-members').value;overlay.remove();await createPrivateCommunity(kind,name,raw);});
 }
+window.openCommunityCreateDialog = openCommunityCreateDialog;
 window.createPrivateCommunity = async (kind,name,raw='') => {
   if(!name?.trim())return;
   const usernames=(raw||'').split(',').map(x=>x.trim().replace(/^@/,'').toLowerCase()).filter(Boolean);
@@ -638,7 +624,7 @@ window.ensureLimoV2 = async () => {
     window.LimoV2Ready = (async () => {
       if (location.protocol === 'file:') throw new Error('اجرای مستقیم index.html با file:// پشتیبانی نمی‌شود؛ پروژه را روی HTTPS مانند GitHub Pages یا Cloudflare Pages منتشر کنید.');
       // Resolve beside this inline module, not against a possibly changed document base URL.
-      const moduleUrl = new URL('./src/limo-v2.js?build=2162-new-message-search', import.meta.url).href;
+      const moduleUrl = new URL('./src/limo-v2.js?build=2163-new-message-runtime', import.meta.url).href;
       const probe = await fetch(moduleUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
       if (!probe.ok) throw new Error(`فایل ماژول از سرور دریافت نشد (HTTP ${probe.status}). مسیر مورد انتظار: ${moduleUrl}`);
       const mime = (probe.headers.get('content-type') || '').toLowerCase();
@@ -647,7 +633,7 @@ window.ensureLimoV2 = async () => {
       if (sample.startsWith('<!doctype html') || sample.startsWith('<html')) throw new Error('به‌جای limo-v2.js صفحه HTML یا صفحه 404 دریافت شد؛ فایل باید کنار index.html قرار داشته باشد.');
       await import(moduleUrl);
       if (!window.LimoV2) throw new Error('فایل بارگذاری شد اما API نسخه دوم ثبت نشد؛ خطاهای کنسول را بررسی کنید.');
-      const addonUrl = new URL('./src/limo-v2-14.js?build=2162-new-message-search', import.meta.url).href;
+      const addonUrl = new URL('./src/limo-v2-14.js?build=2163-new-message-runtime', import.meta.url).href;
       const addonProbe = await fetch(addonUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
       if (!addonProbe.ok) throw new Error('ماژول ۲.۱۴ دریافت نشد (HTTP ' + addonProbe.status + '). مسیر: ' + addonUrl);
       const addonMime = (addonProbe.headers.get('content-type') || '').toLowerCase();
@@ -1613,7 +1599,7 @@ async function fetchAndRenderChatList() {
       const participants = participantsByChat.get(chat.id) || [currentUserData.uid];
       const otherUid = participants.find(id => id !== currentUserData.uid) || '';
       const profile = profilesById.get(otherUid);
-      const community = ['group','channel'].includes(chat.chat_type); return { id: chat.id, name: community ? (chat.name || (chat.chat_type === 'channel' ? 'کانال' : 'گروه')) : (profile?.display_name || profile?.username || chat.name || 'گفتگوی خصوصی'), avatar: community ? (chat.chat_type === 'channel' ? '▣' : '◉') : (profile?.avatar_url || profile?.display_name || 'ل'), lastMessage: chat.last_message || (community ? 'گفتگوی '+(chat.chat_type === 'channel' ? 'کانال' : 'گروهی') : 'شروع مکالمه...'), participants, otherUid, type: 'private', chatKind: chat.chat_type, updatedAt: chat.updated_at };
+      const community = ['group','channel'].includes(chat.chat_type); return { id: chat.id, name: community ? (chat.name || (chat.chat_type === 'channel' ? 'کانال' : 'گروه')) : (profile?.display_name || profile?.username || chat.name || 'گفتگوی خصوصی'), avatar: community ? (chat.chat_type === 'channel' ? '▣' : '◉') : (profile?.avatar_url || profile?.display_name || 'ل'), lastMessage: chat.last_message || (community ? 'گفتگوی '+(chat.chat_type === 'channel' ? 'کانال' : 'گروهی') : 'شروع مکالمه...'), participants, otherUid, username: profile?.username || '', type: 'private', chatKind: chat.chat_type, updatedAt: chat.updated_at };
     });
     await loadUnreadCounts(ids);
     if (window.LimoOffline) void window.LimoOffline.cacheChatList(currentUserData.uid, rows);
@@ -2248,6 +2234,7 @@ window.openChatActions = () => {
   if (currentChatType === 'private' && other) { items.push(['fa-flag','گزارش کاربر',() => window.reportUser(other,currentChatName)]); items.push(['fa-ban','مسدود کردن کاربر',() => window.blockUser(other,currentChatName)]); }
   items.push(['fa-thumbtack','پین / برداشتن پین گفتگو',() => window.togglePin({ id: currentChatId, name: currentChatName, type: currentChatType })]);
   items.push(['fa-image','انتخاب تصویر پس‌زمینه گفتگو',() => window.pickChatWallpaper()]);
+  items.push(['fa-palette','انتخاب تم اختصاصی گفتگو',() => window.pickChatTheme()]);
   if(window.hasChatWallpaper()) items.push(['fa-eraser','حذف تصویر پس‌زمینه',() => window.clearChatWallpaper()]);
   showActionSheet('گزینه‌های گفتگو', items);
 };
@@ -2906,6 +2893,234 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
 // Narrow runtime bridge: the feature module receives authenticated client methods,
 // never a service-role secret or mutable internal references.
+
+/* New Message page — kept inside the app module so it shares the authenticated session and Supabase client. */
+let newMessageContacts = [];
+let newMessageDeviceContacts = [];
+let newMessageSortMode = 'activity';
+const NEW_MESSAGE_DEVICE_KEY = 'limo_device_contacts_v1';
+const escapeNewMessageText = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+function loadDeviceContacts() {
+  try { const data = JSON.parse(localStorage.getItem(NEW_MESSAGE_DEVICE_KEY) || '[]'); return Array.isArray(data) ? data : []; }
+  catch { return []; }
+}
+window.closeNewMessagePage = () => window.navigateTo('main');
+window.openNewMessagePage = async () => {
+  if (!currentUserData) return openAuth();
+  window.navigateTo('new-message');
+  const field = $('new-message-query');
+  if (field) field.value = '';
+  await loadNewMessageContacts();
+  field?.focus({preventScroll:true});
+};
+window.filterNewMessageContacts = value => renderNewMessageContacts(value);
+window.sortNewMessageContacts = () => {
+  newMessageSortMode = newMessageSortMode === 'activity' ? 'name' : 'activity';
+  const button = document.querySelector('.new-message-topbar button[aria-label="مرتب‌سازی مخاطبان"]');
+  if (button) button.innerHTML = newMessageSortMode === 'activity'
+    ? '<i class="fa-solid fa-arrow-down-a-z"></i>' : '<i class="fa-solid fa-clock-rotate-left"></i>';
+  renderNewMessageContacts($('new-message-query')?.value || '');
+};
+function renderNewMessageContacts(query = '') {
+  const root = $('new-message-contact-list');
+  if (!root) return;
+  const q = String(query || '').trim().toLocaleLowerCase();
+  const combined = [...newMessageContacts, ...newMessageDeviceContacts.map((x, i) => ({...x, _device:true, _key:'device-'+i}))];
+  const filtered = combined.filter(x => [x.name,x.username,x.phone,x.notes,x.lastLabel].join(' ').toLocaleLowerCase().includes(q));
+  filtered.sort((a,b) => newMessageSortMode === 'name'
+    ? String(a.name || '').localeCompare(String(b.name || ''), 'fa')
+    : String(b.lastAt || '').localeCompare(String(a.lastAt || '')));
+  const count = $('new-message-contact-count');
+  if (count) count.textContent = filtered.length + ' مخاطب · ' + (newMessageSortMode === 'activity' ? 'مرتب‌شده بر اساس آخرین فعالیت' : 'مرتب‌شده بر اساس نام');
+  if (!filtered.length) {
+    root.innerHTML = '<div class="new-message-empty"><i class="fa-regular fa-address-book"></i><br>مخاطبی پیدا نشد.<br><small>از «همگام‌سازی گوشی» یا دفترچه مخاطبان لیمو استفاده کن.</small></div>';
+    return;
+  }
+  root.innerHTML = filtered.map(x =>
+    '<button class="new-contact-row" type="button"><span class="new-contact-avatar">' +
+    (x.avatar ? '<img src="' + escapeNewMessageText(x.avatar) + '" alt="">' : escapeNewMessageText((x.name || '؟').trim().slice(0,1))) +
+    '</span><span class="new-contact-copy"><b>' + escapeNewMessageText(x.name || 'مخاطب') +
+    '</b><small>' + escapeNewMessageText(x.username ? '@' + x.username : (x.phone || x.notes || 'مخاطب لیمو')) +
+    '</small></span><span class="new-contact-meta">' +
+    escapeNewMessageText(x.lastLabel || (x._device ? 'مخاطب گوشی' : 'لیمو چت')) + '</span></button>'
+  ).join('');
+  root.querySelectorAll('.new-contact-row').forEach((el, index) => el.addEventListener('click', () => openNewMessageContact(filtered[index])));
+}
+async function loadNewMessageContacts() {
+  const root = $('new-message-contact-list');
+  if (!root) return;
+  root.innerHTML = '<div class="new-message-loading"><i class="fa-solid fa-circle-notch fa-spin"></i> در حال دریافت مخاطبان…</div>';
+  newMessageDeviceContacts = loadDeviceContacts();
+  const byChat = new Map();
+  (Array.isArray(chatListCache) ? chatListCache : [])
+    .filter(x => !['group','channel'].includes(x.chatKind) && x.id !== 'global' && x.id !== 'bot')
+    .forEach(chat => byChat.set(chat.id, {
+      key:'chat-'+chat.id, chatId:chat.id, otherUid:chat.otherUid,
+      name:chat.name || 'کاربر لیمو', avatar:typeof chat.avatar === 'string' && /^https?:/.test(chat.avatar) ? chat.avatar : '',
+      username:chat.username || '', participants:chat.participants || [],
+      lastAt:chat.updatedAt || '', lastLabel:chat.updatedAt ? 'آخرین فعالیت ' + new Date(chat.updatedAt).toLocaleDateString('fa-IR') : 'گفتگوی قبلی'
+    }));
+  let notebook = [];
+  try {
+    const {data,error} = await supabase.from('limo_contacts')
+      .select('id,display_name,username,phone,notes,linked_user_id,updated_at')
+      .eq('owner_id',currentUserData.uid).order('updated_at',{ascending:false}).limit(150);
+    if (error) throw error;
+    notebook = data || [];
+  } catch (error) { console.warn('Contact notebook unavailable:', error); }
+  const linkedIds = [...new Set(notebook.map(x => x.linked_user_id).filter(Boolean))];
+  let profiles = [];
+  if (linkedIds.length) {
+    try {
+      const {data,error} = await supabase.from('profiles').select('id,username,display_name,avatar_url').in('id',linkedIds);
+      if (error) throw error;
+      profiles = data || [];
+    } catch (error) { console.warn('Contact profile lookup:',error); }
+  }
+  const profileMap = new Map(profiles.map(x => [x.id,x]));
+  const book = notebook.map(x => {
+    const p = profileMap.get(x.linked_user_id) || {};
+    return {key:'book-'+x.id,contactId:x.id,linkedUserId:x.linked_user_id,
+      name:x.display_name || p.display_name || x.username || 'مخاطب',username:x.username || p.username || '',
+      avatar:p.avatar_url || '',phone:x.phone || '',notes:x.notes || '',lastAt:x.updated_at || '',lastLabel:'دفترچه مخاطبان'};
+  });
+  const usernames = new Set(book.map(x => (x.username || '').toLowerCase()).filter(Boolean));
+  newMessageContacts = [...byChat.values()].filter(x => !x.username || !usernames.has(x.username.toLowerCase())).concat(book);
+  renderNewMessageContacts($('new-message-query')?.value || '');
+}
+async function openNewMessageContact(contact) {
+  if (contact._device) return showToast('این مخاطب هنوز به حساب لیمو متصل نیست؛ برای شروع گفتگو آیدی او را جستجو کن.');
+  if (contact.linkedUserId) return window.startPrivateChat(contact.linkedUserId,contact.name,contact.avatar);
+  if (contact.username) {
+    try {
+      const {data,error} = await supabase.from('profiles').select('id,username,display_name,avatar_url')
+        .eq('username',contact.username.replace(/^@/,'')).maybeSingle();
+      if (error) throw error;
+      if (data) return window.startPrivateChat(data.id,data.display_name || data.username,data.avatar_url);
+    } catch (error) { console.warn('Contact username resolve:',error); }
+  }
+  if (contact.otherUid && contact.otherUid !== currentUserData.uid) return window.startPrivateChat(contact.otherUid,contact.name,contact.avatar);
+  if (contact.chatId) {
+    const row = (chatListCache || []).find(x => x.id === contact.chatId);
+    if (row) return window.openChatRoom(row.id,row.name,row.avatar,row.participants || [],'private');
+  }
+  showToast('برای این مخاطب حساب لیمو یا گفتگوی قابل‌دسترسی ثبت نشده است.');
+}
+window.importPhoneContacts = async () => {
+  if (!('contacts' in navigator) || typeof navigator.contacts.select !== 'function') {
+    showToast('این مرورگر انتخاب مستقیم مخاطبان گوشی را پشتیبانی نمی‌کند. می‌توانی از دفترچه مخاطبان لیمو استفاده کنی.');
+    return;
+  }
+  try {
+    const rows = await navigator.contacts.select(['name','tel','email'],{multiple:true});
+    const normalized = rows.map(x => ({name:x.name?.[0] || x.tel?.[0] || 'مخاطب',tel:x.tel || [],email:x.email || [],phone:x.tel?.[0] || ''}));
+    const map = new Map([...loadDeviceContacts(),...normalized].map(x => [(x.phone || x.name).replace(/\s/g,''),x]));
+    newMessageDeviceContacts = [...map.values()];
+    localStorage.setItem(NEW_MESSAGE_DEVICE_KEY,JSON.stringify(newMessageDeviceContacts));
+    renderNewMessageContacts($('new-message-query')?.value || '');
+    showToast(newMessageDeviceContacts.length + ' مخاطب روی همین دستگاه ذخیره شد.');
+  } catch (error) { if (error.name !== 'AbortError') showToast('دسترسی به مخاطبان انجام نشد.'); }
+};
+window.openGlobalSearch = async () => {
+  if (!currentUserData) return openAuth();
+  window.navigateTo('global-search');
+  const field = $('l14-search-query');
+  if (field) { field.value = ''; field.focus({preventScroll:true}); }
+  try { await window.ensureLimoV2(); }
+  catch (error) { console.error(error); showToast('ماژول جستجو بارگذاری نشد.'); }
+};
+window.closeGlobalSearch = () => window.navigateTo('main');
+window.runGlobalSearch = async () => {
+  const field = $('l14-search-query');
+  const target = $('l14-search-results');
+  if (!field || !target) return;
+  const query = field.value.trim();
+  if (query.length < 2) { showToast('حداقل دو نویسه وارد کن.'); return; }
+  target.replaceChildren();
+  try {
+    await window.ensureLimoV2();
+    if (!window.LimoV214?.runLimoSearch) throw new Error('جستجوی یکپارچه در دسترس نیست.');
+    await window.LimoV214.runLimoSearch();
+    const localChats = (chatListCache || []).filter(x => [x.name,x.lastMessage,x.username].join(' ').toLocaleLowerCase().includes(query.toLocaleLowerCase())).slice(0,12);
+    if (localChats.length) {
+      const heading = document.createElement('h3');
+      heading.textContent = 'گفتگوها';
+      heading.style.cssText = 'font-size:13px;margin:14px 4px 8px';
+      target.append(heading);
+      localChats.forEach(chat => {
+        const row = document.createElement('button');
+        row.type = 'button'; row.className = 'new-contact-row';
+        row.style.cssText = 'background:var(--panel-solid);border:1px solid var(--border);border-radius:14px;margin-bottom:7px;padding:10px';
+        const copy = document.createElement('span'); copy.className = 'new-contact-copy';
+        const name = document.createElement('b'); name.textContent = chat.name || 'گفتگو';
+        const meta = document.createElement('small'); meta.textContent = chat.lastMessage || 'گفتگوی لیمو';
+        copy.append(name,meta); row.append(copy);
+        row.addEventListener('click',() => window.openChatRoom(chat.id,chat.name,chat.avatar,chat.participants || [],chat.chatKind || 'private'));
+        target.append(row);
+      });
+    }
+  } catch (error) { console.error('Global search:',error); target.textContent = 'جستجو انجام نشد: ' + (error.message || 'خطای نامشخص'); }
+};
+
+
+/* Per-chat visual themes — same authenticated module scope as the conversation state. */
+const chatThemePresets = [
+ {id:'mint',name:'نعنایی',bg:'linear-gradient(145deg,#d9f7e7,#b9e8d0)',out:'#c5f3d9',in:'#ffffff'},
+ {id:'sky',name:'آسمانی',bg:'linear-gradient(145deg,#dceeff,#b9d9f7)',out:'#c8e5ff',in:'#ffffff'},
+ {id:'sunset',name:'غروب',bg:'linear-gradient(145deg,#ffe4d5,#f5c5b2)',out:'#ffd4bd',in:'#fffaf7'},
+ {id:'lavender',name:'یاسی',bg:'linear-gradient(145deg,#eee4ff,#d6c9f5)',out:'#e0d2ff',in:'#ffffff'},
+ {id:'graphite',name:'گرافیتی',bg:'linear-gradient(145deg,#303944,#1c2630)',out:'#40566b',in:'#2a3540'}
+];
+const applyUploadedChatWallpaper = window.applyChatWallpaper;
+window.applyChatWallpaper = () => {
+  const root = $('messages');
+  if (!root) return;
+  let raw = '';
+  try { const key = chatWallpaperKey(); raw = key ? localStorage.getItem(key) || '' : ''; } catch {}
+  try {
+    const theme = JSON.parse(raw);
+    if (theme?.type === 'preset') {
+      root.style.backgroundImage = theme.bg;
+      root.style.backgroundSize = 'cover';
+      root.style.backgroundPosition = 'center';
+      root.style.setProperty('--out',theme.out);
+      root.style.setProperty('--in',theme.in);
+      return;
+    }
+  } catch {}
+  root.style.removeProperty('--out');
+  root.style.removeProperty('--in');
+  if (typeof applyUploadedChatWallpaper === 'function') applyUploadedChatWallpaper();
+};
+window.pickChatTheme = () => {
+  if (!currentChatId || !currentUserData?.uid) return showToast('ابتدا یک گفتگو را باز کنید.');
+  const overlay = document.createElement('div'); overlay.className = 'modal-overlay';
+  const card = document.createElement('div'); card.className = 'modal-card';
+  card.innerHTML = '<div class="modal-head"><b>تم اختصاصی گفتگو</b><button class="icon-btn" type="button" aria-label="بستن">×</button></div><p class="tiny-note">این تم فقط برای همین گفتگو ذخیره می‌شود.</p><div class="limo-chat-theme-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px"></div>';
+  const grid = card.querySelector('.limo-chat-theme-grid');
+  chatThemePresets.forEach(theme => {
+    const btn = document.createElement('button'); btn.type = 'button';
+    btn.style.cssText = 'min-height:84px;border:1px solid #8884;border-radius:15px;padding:10px;color:#182018;background:'+theme.bg+';font-weight:800';
+    btn.textContent = theme.name;
+    btn.addEventListener('click',() => {
+      const key = chatWallpaperKey();
+      if (!key) return showToast('گفتگو تغییر کرده است.');
+      try {
+        localStorage.setItem(key,JSON.stringify({type:'preset',...theme}));
+        window.applyChatWallpaper(); overlay.remove(); showToast('تم اختصاصی گفتگو ذخیره شد.');
+      } catch { showToast('ذخیره تم گفتگو در حافظه دستگاه انجام نشد.'); }
+    });
+    grid.append(btn);
+  });
+  const image = document.createElement('button'); image.type = 'button'; image.className = 'btn outline full';
+  image.textContent = 'انتخاب تصویر دلخواه'; image.onclick = () => { overlay.remove(); window.pickChatWallpaper(); }; card.append(image);
+  const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'btn outline full';
+  reset.textContent = 'بازگشت به تم پیش‌فرض'; reset.onclick = () => { const key=chatWallpaperKey(); if(key)localStorage.removeItem(key); window.applyChatWallpaper(); overlay.remove(); showToast('تم گفتگو بازنشانی شد.'); }; card.append(reset);
+  card.querySelector('.modal-head button').onclick = () => overlay.remove();
+  overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
+  overlay.append(card); document.body.append(overlay);
+};
+
 window.LimoCore = {
   supabase,
   getUser: () => currentUserData ? { ...currentUserData } : null,
@@ -2925,119 +3140,8 @@ window.ensureLimoV2().catch(error => { console.error('Limo v2 module load failed
 window.__limoClearBootGuard?.();
 </script>
 
-<script>
-// Offline shell entry and per-chat visual themes (local-only; no server write).
 
-const chatThemePresets=[
- {id:'mint',name:'نعنایی',bg:'linear-gradient(145deg,#d9f7e7,#b9e8d0)',out:'#c5f3d9',in:'#ffffff'},
- {id:'sky',name:'آسمانی',bg:'linear-gradient(145deg,#dceeff,#b9d9f7)',out:'#c8e5ff',in:'#ffffff'},
- {id:'sunset',name:'غروب',bg:'linear-gradient(145deg,#ffe4d5,#f5c5b2)',out:'#ffd4bd',in:'#fffaf7'},
- {id:'lavender',name:'یاسی',bg:'linear-gradient(145deg,#eee4ff,#d6c9f5)',out:'#e0d2ff',in:'#ffffff'},
- {id:'graphite',name:'گرافیتی',bg:'linear-gradient(145deg,#303944,#1c2630)',out:'#40566b',in:'#2a3540'}
-];
-window.pickChatTheme=function(){
- if(!currentChatId||!currentUserData?.uid)return window.showToast?.('ابتدا یک گفتگوی واردشده را باز کنید.');
- const key='limo.wallpaper.v1.'+currentUserData.uid+'.'+String(currentChatType||'private')+'.'+String(currentChatId);
- const overlay=document.createElement('div');overlay.className='modal-overlay';
- const card=document.createElement('div');card.className='modal-card';
- card.innerHTML='<div class="modal-head"><b>تم اختصاصی گفتگو</b><button class="icon-btn" type="button" aria-label="بستن">×</button></div><p class="tiny-note">این تم فقط برای همین گفتگو ذخیره می‌شود.</p><div class="limo-chat-theme-grid"></div>';
- const grid=card.querySelector('.limo-chat-theme-grid');grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px';
- chatThemePresets.forEach(theme=>{const btn=document.createElement('button');btn.type='button';btn.style.cssText='min-height:84px;border:1px solid #8884;border-radius:15px;padding:10px;color:#182018;background:'+theme.bg+';font-weight:800';btn.textContent=theme.name;btn.addEventListener('click',()=>{localStorage.setItem(key,JSON.stringify({type:'preset',...theme}));window.applyChatWallpaper?.();overlay.remove();window.showToast?.('تم اختصاصی گفتگو ذخیره شد.');});grid.append(btn);});
- const image=document.createElement('button');image.type='button';image.className='btn outline full';image.textContent='انتخاب تصویر دلخواه';image.onclick=()=>{overlay.remove();window.pickChatWallpaper?.();};card.append(image);
- const reset=document.createElement('button');reset.type='button';reset.className='btn outline full';reset.textContent='بازگشت به تم پیش‌فرض';reset.onclick=()=>{localStorage.removeItem(key);window.applyChatWallpaper?.();overlay.remove();window.showToast?.('تم گفتگو بازنشانی شد.');};card.append(reset);
- card.querySelector('.modal-head button').onclick=()=>overlay.remove();overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});overlay.append(card);document.body.append(overlay);
-};
-const originalApplyChatWallpaper=window.applyChatWallpaper;
-window.applyChatWallpaper=function(){
- const root=document.getElementById('messages');if(!root)return;
- let raw='';try{const key='limo.wallpaper.v1.'+currentUserData?.uid+'.'+String(currentChatType||'private')+'.'+String(currentChatId||'');raw=localStorage.getItem(key)||'';}catch{}
- try{const theme=JSON.parse(raw);if(theme?.type==='preset'){root.style.backgroundImage=theme.bg;root.style.backgroundSize='cover';root.style.backgroundPosition='center';root.style.setProperty('--out',theme.out);root.style.setProperty('--in',theme.in);return;}}catch{}
- root.style.removeProperty('--out');root.style.removeProperty('--in');if(typeof originalApplyChatWallpaper==='function')originalApplyChatWallpaper();
-};
-const originalOpenChatActions=window.openChatActions;
-window.openChatActions=function(){if(typeof originalOpenChatActions==='function')originalOpenChatActions();const root=document.getElementById('action-items');if(!root||root.querySelector('[data-chat-theme-picker]'))return;const row=document.createElement('button');row.type='button';row.className='action-row';row.dataset.chatThemePicker='1';row.innerHTML='<i class="fa-solid fa-palette"></i><span>انتخاب تم و والپیپر گفتگو</span>';row.addEventListener('click',()=>{window.closeActionMenu?.();window.pickChatTheme();});root.append(row);};
-</script>
 
-<script>
-let newMessageContacts=[],newMessageDeviceContacts=[];
-const NEW_MESSAGE_DEVICE_KEY='limo_device_contacts_v1';
-window.openCreateMenu=()=>window.openNewMessagePage();
-window.openCommunityCreateDialog=kind=>openCommunityCreateDialog(kind);
-window.closeNewMessagePage=()=>window.navigateTo('main');
-window.openNewMessagePage=async()=>{
- if(!currentUserData)return openAuth();
- window.navigateTo('new-message');
- const q=document.getElementById('new-message-query');if(q)q.value='';
- await loadNewMessageContacts();
-};
-function escapeNewMessageText(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
-function loadDeviceContacts(){try{const data=JSON.parse(localStorage.getItem(NEW_MESSAGE_DEVICE_KEY)||'[]');return Array.isArray(data)?data:[];}catch{return[];}}
-function renderNewMessageContacts(query=''){
- const root=document.getElementById('new-message-contact-list');if(!root)return;
- const q=String(query||'').trim().toLocaleLowerCase();
- const all=[...newMessageContacts,...newMessageDeviceContacts.map((x,i)=>({...x,_device:true,_key:'device-'+i}))];
- const filtered=all.filter(x=>[x.name,x.username,x.phone,x.notes,x.lastLabel].join(' ').toLocaleLowerCase().includes(q));
- const count=document.getElementById('new-message-contact-count');if(count)count.textContent=filtered.length+' مخاطب · مرتب‌شده بر اساس آخرین فعالیت';
- if(!filtered.length){root.innerHTML='<div class="new-message-empty"><i class="fa-regular fa-address-book"></i><br>مخاطبی پیدا نشد.<br><small>از «همگام‌سازی گوشی» برای انتخاب مخاطبان دستگاه استفاده کن.</small></div>';return;}
- root.innerHTML=filtered.map(x=>'<button class="new-contact-row" type="button" data-contact-key="'+escapeNewMessageText(x._key||x.key||'')+'"><span class="new-contact-avatar">'+(x.avatar?'<img src="'+escapeNewMessageText(x.avatar)+'" alt="">':escapeNewMessageText((x.name||'؟').trim().slice(0,1)))+'</span><span class="new-contact-copy"><b>'+escapeNewMessageText(x.name||'مخاطب')+'</b><small>'+escapeNewMessageText(x.username?'@'+x.username:(x.phone||x.notes||'مخاطب لیمو'))+'</small></span><span class="new-contact-meta">'+escapeNewMessageText(x.lastLabel||(x._device?'مخاطب گوشی':'لیمو چت'))+'</span></button>').join('');
- root.querySelectorAll('.new-contact-row').forEach((el,index)=>el.addEventListener('click',()=>openNewMessageContact(filtered[index])));
-}
-window.filterNewMessageContacts=value=>renderNewMessageContacts(value);
-async function loadNewMessageContacts(){
- const root=document.getElementById('new-message-contact-list');if(!root)return;
- root.innerHTML='<div class="new-message-loading"><i class="fa-solid fa-circle-notch fa-spin"></i> در حال دریافت مخاطبان…</div>';
- newMessageDeviceContacts=loadDeviceContacts();
- const byChat=new Map();
- (Array.isArray(chatListCache)?chatListCache:[]).filter(x=>!['group','channel'].includes(x.chatKind)&&x.id!=='global'&&x.id!=='bot').forEach(chat=>{
-  byChat.set(chat.id,{key:'chat-'+chat.id,chatId:chat.id,name:chat.name||'کاربر لیمو',avatar:chat.avatar||'',username:chat.username||'',participants:chat.participants||[],lastAt:chat.updatedAt||'',lastLabel:chat.updatedAt?'آخرین فعالیت '+new Date(chat.updatedAt).toLocaleDateString('fa-IR'):'گفتگوی قبلی'});
- });
- let notebook=[];
- try{const {data,error}=await supabase.from('limo_contacts').select('id,display_name,username,phone,notes,linked_user_id,updated_at').eq('owner_id',currentUserData.uid).order('updated_at',{ascending:false}).limit(150);if(error)throw error;notebook=data||[];}catch(error){console.warn('Contact notebook unavailable:',error);}
- const linkedIds=[...new Set(notebook.map(x=>x.linked_user_id).filter(Boolean))];
- let profiles=[];
- if(linkedIds.length){try{const {data}=await supabase.from('profiles').select('id,username,display_name,avatar_url').in('id',linkedIds);profiles=data||[];}catch{}}
- const profileMap=new Map(profiles.map(x=>[x.id,x]));
- const book=notebook.map(x=>{const p=profileMap.get(x.linked_user_id)||{};return{key:'book-'+x.id,contactId:x.id,linkedUserId:x.linked_user_id,name:x.display_name||p.display_name||x.username||'مخاطب',username:x.username||p.username||'',avatar:p.avatar_url||'',phone:x.phone||'',notes:x.notes||'',lastAt:x.updated_at||'',lastLabel:'دفترچه مخاطبان'};});
- const recent=[...byChat.values()].sort((a,b)=>String(b.lastAt).localeCompare(String(a.lastAt)));
- const bookKeys=new Set(book.map(x=>(x.username||'').toLowerCase()).filter(Boolean));
- newMessageContacts=[...recent.filter(x=>!bookKeys.has((x.username||'').toLowerCase())),...book].sort((a,b)=>String(b.lastAt||'').localeCompare(String(a.lastAt||'')));
- renderNewMessageContacts(document.getElementById('new-message-query')?.value||'');
-}
-async function openNewMessageContact(contact){
- if(contact._device){
-  if(navigator.share){try{await navigator.share({title:'دعوت به لیمو چت',text:'به لیمو چت بپیوندید: https://xdevelopre.github.io/limochat/'});}catch(e){if(e.name!=='AbortError')showToast('ارسال دعوت انجام نشد');}}
-  else showToast('برای شروع گفتگو، آیدی لیمو این مخاطب را جستجو کن.');
-  return;
- }
- if(contact.linkedUserId)return window.startPrivateChat(contact.linkedUserId,contact.name,contact.avatar);
- if(contact.username){
-  try{const {data,error}=await supabase.from('profiles').select('id,username,display_name,avatar_url').eq('username',contact.username.replace(/^@/,'')).maybeSingle();if(error)throw error;if(data)return window.startPrivateChat(data.id,data.display_name||data.username,data.avatar_url);}catch(e){console.warn(e);}
- }
- if(contact.chatId){const c=(chatListCache||[]).find(x=>x.id===contact.chatId);if(c)return window.openChatRoom(c.id,c.name,c.avatar,c.participants||[],'private');}
- showToast('برای این مخاطب هنوز حساب لیمو یا گفتگوی قابل‌دسترسی ثبت نشده است.');
-}
-window.importPhoneContacts=async()=>{
- if(!('contacts'in navigator)||typeof navigator.contacts.select!=='function'){showToast('این مرورگر انتخاب مستقیم مخاطبان گوشی را پشتیبانی نمی‌کند. از دفترچه مخاطبان لیمو یا جستجوی آیدی استفاده کن.');return;}
- try{
-  const rows=await navigator.contacts.select(['name','tel','email'],{multiple:true});
-  const normalized=rows.map(x=>({name:x.name?.[0]||x.tel?.[0]||'مخاطب',tel:x.tel||[],email:x.email||[],phone:x.tel?.[0]||''}));
-  const map=new Map([...loadDeviceContacts(),...normalized].map(x=>[(x.phone||x.name).replace(/\s/g,''),x]));
-  newMessageDeviceContacts=[...map.values()];localStorage.setItem(NEW_MESSAGE_DEVICE_KEY,JSON.stringify(newMessageDeviceContacts));
-  renderNewMessageContacts(document.getElementById('new-message-query')?.value||'');showToast(newMessageDeviceContacts.length+' مخاطب روی همین دستگاه ذخیره شد.');
- }catch(error){if(error.name!=='AbortError')showToast('دسترسی به مخاطبان انجام نشد.');}
-};
-window.openGlobalSearch=async()=>{
- if(!currentUserData)return openAuth();
- window.navigateTo('global-search');
- const field=document.getElementById('l14-search-query');if(field){field.value='';field.focus();}
- try{await window.ensureLimoV2();}catch(e){console.error(e);showToast('ماژول جستجو بارگذاری نشد.');}
-};
-window.closeGlobalSearch=()=>window.navigateTo('main');
-window.runGlobalSearch=async()=>{
- const target=document.getElementById('l14-search-results');if(!target)return;
- try{await window.ensureLimoV2();if(window.LimoV214?.runLimoSearch){await window.LimoV214.runLimoSearch();const q=field.value.trim().toLocaleLowerCase();const local=(chatListCache||[]).filter(x=>[x.name,x.lastMessage,x.username].join(' ').toLocaleLowerCase().includes(q)).slice(0,12);if(local.length){const heading=document.createElement('h3');heading.textContent='گفتگوها';heading.style.cssText='font-size:13px;margin:12px 4px';target.prepend(heading);local.forEach(chat=>{const row=document.createElement('button');row.type='button';row.className='new-contact-row';row.style.cssText='background:var(--panel-solid);border:1px solid var(--border);border-radius:14px;margin-bottom:7px;padding:10px';const copy=document.createElement('span');copy.className='new-contact-copy';const name=document.createElement('b');name.textContent=chat.name||'گفتگو';const meta=document.createElement('small');meta.textContent=chat.lastMessage||'گفتگوی لیمو';copy.append(name,meta);row.append(copy);row.onclick=()=>window.openChatRoom(chat.id,chat.name,chat.avatar,chat.participants||[],chat.chatKind||'private');target.prepend(row);});}}else showToast('جستجوی یکپارچه در دسترس نیست.');}
- catch(error){console.error(error);target.textContent='جستجو انجام نشد: '+(error.message||'خطای نامشخص');}
-};
-</script>
+
 </body>
 </html>
