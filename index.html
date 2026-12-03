@@ -1008,7 +1008,7 @@ async function cacheCurrentPrefs() {
 }
 async function loadPrefs() {
   try { userPrefs = { ...userPrefs, ...JSON.parse(localStorage.getItem(prefsKey()) || '{}') }; } catch {}
-  if (currentUserData) {
+  if (currentUserData && navigator.onLine) {
     const { data, error } = await supabase.from('user_settings').select('preferences').eq('user_id', currentUserData.uid).maybeSingle();
     if (!error && data?.preferences) userPrefs = { ...userPrefs, ...data.preferences };
   }
@@ -1231,6 +1231,19 @@ async function initializeSession(session) {
     if (incomingCallChannel) removeChannel(incomingCallChannel); incomingCallChannel = null;
     cleanupCall(false); currentChatId = null; currentChatParticipants = [];
   }
+  if (!navigator.onLine && session?.user?.id && window.LimoOffline) {
+    const cachedProfile = await window.LimoOffline.getCachedProfile(user.id);
+    if (cachedProfile?.id === user.id && cachedProfile?.username) {
+      currentSessionUid = user.id; currentAuthUser = user; currentUserData = mapProfile(cachedProfile);
+      try { userPrefs = { ...userPrefs, ...JSON.parse(localStorage.getItem('limo_prefs_' + user.id) || '{}') }; } catch {}
+      document.documentElement.dataset.theme = userPrefs.theme || 'aero'; applyAccent(userPrefs.primary || DEFAULT_ACCENT);
+      renderProfile(); window.navigateTo('main');
+      const cachedChats = await window.LimoOffline.getCachedChatList(user.id);
+      if (Array.isArray(cachedChats)) renderChatList(cachedChats); else renderChatList([]);
+      showToast('حالت آفلاین فعال شد؛ داده‌های ذخیره‌شده نمایش داده می‌شوند.');
+      return true;
+    }
+  }
   if (currentSessionUid === user.id && currentUserData) { currentAuthUser = user; return; }
   currentSessionUid = user.id; currentAuthUser = user; lastChatListSig = ''; chatListAnimated = false;
   userPrefs = { anonymous: false, readReceipts: true, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, theme: 'aero', primary: '#91d832' };
@@ -1259,6 +1272,7 @@ async function initializeSession(session) {
     }
 
     currentUserData = mapProfile(profile);
+    if (window.LimoOffline) void window.LimoOffline.cacheProfile(user.id, profile);
     if (!currentUserData.uid || !currentUserData.username) {
       currentUserData = null;
       throw new Error('PROFILE_DATA_INVALID: ردیف profiles فاقد id یا username معتبر است.');
@@ -1585,6 +1599,7 @@ async function fetchAndRenderChatList() {
       const community = ['group','channel'].includes(chat.chat_type); return { id: chat.id, name: community ? (chat.name || (chat.chat_type === 'channel' ? 'کانال' : 'گروه')) : (profile?.display_name || profile?.username || chat.name || 'گفتگوی خصوصی'), avatar: community ? (chat.chat_type === 'channel' ? '▣' : '◉') : (profile?.avatar_url || profile?.display_name || 'ل'), lastMessage: chat.last_message || (community ? 'گفتگوی '+(chat.chat_type === 'channel' ? 'کانال' : 'گروهی') : 'شروع مکالمه...'), participants, otherUid, type: 'private', chatKind: chat.chat_type, updatedAt: chat.updated_at };
     });
     await loadUnreadCounts(ids);
+    if (window.LimoOffline) void window.LimoOffline.cacheChatList(currentUserData.uid, rows);
     renderChatList(rows);
     ensureChatListChannel();
   } catch (error) {
@@ -1684,13 +1699,26 @@ window.closeChatRoom = () => {
 };
 async function fetchCurrentMessages(chatId, before = null) {
   const table = currentChatType === 'global' ? 'global_messages' : 'messages';
+  const owner = currentUserData?.uid;
+  const cacheKey = String(currentChatType || 'private') + ':' + String(chatId) + (before ? ':older:' + before.id : '');
+  if (!navigator.onLine && owner && window.LimoOffline && !before) {
+    const cached = await window.LimoOffline.getCachedMessages(owner, cacheKey);
+    if (cached?.messages) return cached;
+    throw new Error('این گفتگو هنوز برای استفاده آفلاین ذخیره نشده است.');
+  }
   let query = supabase.from(table).select('*').order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100);
   if (table === 'messages') query = query.eq('chat_id', chatId);
   if (before?.created_at && before?.id) {
     query = query.or(`created_at.lt.${before.created_at},and(created_at.eq.${before.created_at},id.lt.${before.id})`);
   }
   const { data, error } = await query;
-  if (error) throw error;
+  if (error) {
+    if (owner && window.LimoOffline && !before && /network|fetch|connection|timeout/i.test(String(error.message || ''))) {
+      const cached = await window.LimoOffline.getCachedMessages(owner, cacheKey);
+      if (cached?.messages) return cached;
+    }
+    throw error;
+  }
   const newestFirst = data || [];
   const senderIds = [...new Set(newestFirst.filter(row => row.sender_name !== 'کاربر ناشناس').map(row => row.sender_id).filter(Boolean))];
   const profilesById = new Map();
@@ -1701,11 +1729,13 @@ async function fetchCurrentMessages(chatId, before = null) {
   }
   const messages = newestFirst.slice().reverse().map(row => mapMessage(row, profilesById.get(row.sender_id)))
     .filter(message => message.senderId === currentUserData.uid || !isBlocked(message.senderId));
-  return {
+  const result = {
     messages,
     hasMore: newestFirst.length === 100,
     oldest: newestFirst.length ? { created_at: newestFirst[newestFirst.length - 1].created_at, id: newestFirst[newestFirst.length - 1].id } : null
   };
+  if (owner && window.LimoOffline && !before) void window.LimoOffline.cacheMessages(owner, cacheKey, result);
+  return result;
 }
 function isNearBottom(el, threshold = 90) { return el.scrollHeight - el.scrollTop - el.clientHeight < threshold; }
 function scrollMessagesToBottom(smooth) {
@@ -2876,6 +2906,47 @@ window.LimoCore = {
 };
 window.ensureLimoV2().catch(error => { console.error('Limo v2 module load failed:', error); const box=document.getElementById('submenu-body'); if(box && document.getElementById('submenu')?.classList.contains('active')) box.textContent='ماژول قابلیت‌ها بارگذاری نشد: '+(error?.message||error)+' — اتصال اینترنت، نام دقیق limo-v2.js و انتشار فایل در ریشه GitHub Pages را بررسی کنید.'; window.showToast('اتصال ماژول قابلیت‌ها ناموفق بود؛ از بخش عیب‌یابی دوباره تلاش کنید.'); });
 window.__limoClearBootGuard?.();
+</script>
+
+<script>
+// Offline shell entry and per-chat visual themes (local-only; no server write).
+window.enterOfflineMode = function(){
+  if(currentUserData){window.navigateTo('main');return;}
+  window.__limoOfflineGuest=true;
+  document.querySelectorAll('.screen').forEach(screen=>screen.classList.remove('active'));
+  const main=document.getElementById('screen-main');if(main)main.classList.add('active');
+  const nav=document.getElementById('bottom-nav');nav?.classList.remove('hidden');nav?.setAttribute('aria-hidden','false');
+  const list=document.getElementById('chat-list');if(list)list.innerHTML='<div class="empty-state"><i class="fa-solid fa-wifi-slash"></i><p>حالت آفلاین محلی فعال است.</p><p>یادداشت‌ها، پیش‌نویس‌ها، بازی‌های محلی و تنظیمات ظاهری در دسترس‌اند. برای چت و همگام‌سازی باید آنلاین شوید.</p><button class="btn" onclick="location.href=\'./offline.html\'">بازکردن فضای آفلاین</button></div>';
+  window.showToast?.('وارد محیط آفلاین محلی شدید؛ ورود به حساب جدید نیازمند اینترنت است.');
+};
+const chatThemePresets=[
+ {id:'mint',name:'نعنایی',bg:'linear-gradient(145deg,#d9f7e7,#b9e8d0)',out:'#c5f3d9',in:'#ffffff'},
+ {id:'sky',name:'آسمانی',bg:'linear-gradient(145deg,#dceeff,#b9d9f7)',out:'#c8e5ff',in:'#ffffff'},
+ {id:'sunset',name:'غروب',bg:'linear-gradient(145deg,#ffe4d5,#f5c5b2)',out:'#ffd4bd',in:'#fffaf7'},
+ {id:'lavender',name:'یاسی',bg:'linear-gradient(145deg,#eee4ff,#d6c9f5)',out:'#e0d2ff',in:'#ffffff'},
+ {id:'graphite',name:'گرافیتی',bg:'linear-gradient(145deg,#303944,#1c2630)',out:'#40566b',in:'#2a3540'}
+];
+window.pickChatTheme=function(){
+ if(!currentChatId||!currentUserData?.uid)return window.showToast?.('ابتدا یک گفتگوی واردشده را باز کنید.');
+ const key='limo.wallpaper.v1.'+currentUserData.uid+'.'+String(currentChatType||'private')+'.'+String(currentChatId);
+ const overlay=document.createElement('div');overlay.className='modal-overlay';
+ const card=document.createElement('div');card.className='modal-card';
+ card.innerHTML='<div class="modal-head"><b>تم اختصاصی گفتگو</b><button class="icon-btn" type="button" aria-label="بستن">×</button></div><p class="tiny-note">این تم فقط برای همین گفتگو ذخیره می‌شود.</p><div class="limo-chat-theme-grid"></div>';
+ const grid=card.querySelector('.limo-chat-theme-grid');grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px';
+ chatThemePresets.forEach(theme=>{const btn=document.createElement('button');btn.type='button';btn.style.cssText='min-height:84px;border:1px solid #8884;border-radius:15px;padding:10px;color:#182018;background:'+theme.bg+';font-weight:800';btn.textContent=theme.name;btn.addEventListener('click',()=>{localStorage.setItem(key,JSON.stringify({type:'preset',...theme}));window.applyChatWallpaper?.();overlay.remove();window.showToast?.('تم اختصاصی گفتگو ذخیره شد.');});grid.append(btn);});
+ const image=document.createElement('button');image.type='button';image.className='btn outline full';image.textContent='انتخاب تصویر دلخواه';image.onclick=()=>{overlay.remove();window.pickChatWallpaper?.();};card.append(image);
+ const reset=document.createElement('button');reset.type='button';reset.className='btn outline full';reset.textContent='بازگشت به تم پیش‌فرض';reset.onclick=()=>{localStorage.removeItem(key);window.applyChatWallpaper?.();overlay.remove();window.showToast?.('تم گفتگو بازنشانی شد.');};card.append(reset);
+ card.querySelector('.modal-head button').onclick=()=>overlay.remove();overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});overlay.append(card);document.body.append(overlay);
+};
+const originalApplyChatWallpaper=window.applyChatWallpaper;
+window.applyChatWallpaper=function(){
+ const root=document.getElementById('messages');if(!root)return;
+ let raw='';try{const key='limo.wallpaper.v1.'+currentUserData?.uid+'.'+String(currentChatType||'private')+'.'+String(currentChatId||'');raw=localStorage.getItem(key)||'';}catch{}
+ try{const theme=JSON.parse(raw);if(theme?.type==='preset'){root.style.backgroundImage=theme.bg;root.style.backgroundSize='cover';root.style.backgroundPosition='center';root.style.setProperty('--out',theme.out);root.style.setProperty('--in',theme.in);return;}}catch{}
+ root.style.removeProperty('--out');root.style.removeProperty('--in');if(typeof originalApplyChatWallpaper==='function')originalApplyChatWallpaper();
+};
+const originalOpenChatActions=window.openChatActions;
+window.openChatActions=function(){if(typeof originalOpenChatActions==='function')originalOpenChatActions();const root=document.getElementById('action-items');if(!root||root.querySelector('[data-chat-theme-picker]'))return;const row=document.createElement('button');row.type='button';row.className='action-row';row.dataset.chatThemePicker='1';row.innerHTML='<i class="fa-solid fa-palette"></i><span>انتخاب تم و والپیپر گفتگو</span>';row.addEventListener('click',()=>{window.closeActionMenu?.();window.pickChatTheme();});root.append(row);};
 </script>
 </body>
 </html>
