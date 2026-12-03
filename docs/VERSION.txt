@@ -1,8 +1,6 @@
-Limo Chat 2.16.3 — New Message runtime fix
-- Fix New Message + button binding by moving the launcher and page logic into the same JavaScript module as the authenticated Supabase session and chat state. The previous separate classic script was overwritten by the deferred module and could not access module-private variables.
-- Remove obsolete create-menu modal path; + now opens the full-screen New Message page.
-- Expose group/channel dialog from the app module and preserve the existing server-backed creation flow.
-- Include actual username fields in recent chat list rows, recent-chat contact selection, Contact Notebook entries, sorting by activity/name, and explicit Android Contact Picker import where supported.
-- Search entry on inbox uses unified search and now renders matching local conversations as well as messages, profile/usernames, World posts, and contact notes.
-- Move per-chat theme presets into the app module so they share the correct current account/chat context; keep custom image wallpaper option.
-- No database migration or destructive data change.
+Limo Chat 2.16.4 — Telegram-inspired Settings UI
+- Replace the previous dense Settings list with a mobile-first profile header, avatar edit action, Limo ID, saved Accounts card, dark grouped settings rows, Help section and version footer inspired by the supplied Telegram Android reference.
+- Put global search directly at the top of Settings; submitted terms are passed into the unified search screen (messages, usernames/IDs, World and private contact notes).
+- Retain the five Limo bottom tabs; the Settings tab receives its own dark visual treatment.
+- Existing categories route to the current account, theme, privacy, notifications, storage, inbox and device-session pages. Add working reduced-motion and supported locale/direction controls; locale note transparently indicates that some base labels remain Persian.
+- No database migrations or destructive changes.
