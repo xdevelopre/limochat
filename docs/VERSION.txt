@@ -1,6 +1,6 @@
 Limo Chat 2.16.7 — Accent, themes and text size
-- Route every accent picker through the same token synchronizer, including primary, dark, soft, accent aliases and contrast-aware text.
-- Reapply saved accent after theme changes and reset.
-- Reduce the theme catalogue to two supported choices: Aero White (light) and Carbon Black (dark), retaining legacy preference compatibility.
-- Add a persistent text-size control from 85% to 130%, with live preview and automatic scaling for dynamically rendered app content.
+- All accent pickers now use the same token synchronizer, including primary, dark, soft, accent aliases and contrast-aware text.
+- Saved accent is reapplied after theme changes and reset.
+- Exactly two theme choices: Aero White (light) and Carbon Black (dark), with old light/dark preferences normalized.
+- Persistent text size from 85% to 130%, live preview, and automatic scaling of dynamically rendered app content.
 - No database migrations or user data changes.
