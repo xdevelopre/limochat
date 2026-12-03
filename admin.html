@@ -127,6 +127,8 @@ th{background:#f4f8ef}
 
 <div class="side-caption">امنیت و محتوا</div>
 <button class="nav-item" data-page="deleteSection"><span>⌫</span> حذف پیام با متن</button>
+<button class="nav-item" data-page="systemSection"><span>▤</span> وضعیت پایگاه‌داده</button>
+<button class="nav-item" data-page="brandSection"><span>◈</span> لوگوی رسمی</button>
 
 <div class="side-note">
 دسترسی‌های حساس فقط برای مدیران مجاز است و باید مطابق قوانین و سیاست حریم خصوصی استفاده شود.
@@ -228,6 +230,14 @@ th{background:#f4f8ef}
 </section>
 </section>
 
+<section class="page-section hidden" id="systemSection">
+<div class="page-heading"><span>زیرساخت</span><h2>وضعیت پایگاه‌داده و Storage</h2><p>اندازه فعلی دیتابیس و فضای فایل‌های ذخیره‌شده در Supabase</p></div>
+<section class="card"><div class="toolbar"><button id="loadAdminHealthBtn">بررسی دوباره</button></div><div id="systemStatus" class="status">برای دریافت آمار، دکمه بررسی را بزنید.</div><div class="grid"><section class="card"><div class="muted">اندازه دیتابیس</div><div class="metric" id="dbUsageValue">—</div></section><section class="card"><div class="muted">فضای فایل‌ها</div><div class="metric" id="storageUsageValue">—</div></section><section class="card"><div class="muted">تعداد فایل‌ها</div><div class="metric" id="storageObjectCount">—</div></section></div><p class="muted">این آمار مقدار استفاده‌شده را نشان می‌دهد، نه سقف قطعی پلن رایگان. برای سقف و وضعیت صورتحساب، داشبورد رسمی Supabase را هم بررسی کنید.</p></section>
+</section>
+<section class="page-section hidden" id="brandSection">
+<div class="page-heading"><span>هویت برنامه</span><h2>لوگوی رسمی LimoChat</h2><p>فقط مدیران می‌توانند لوگوی عمومی برنامه را تغییر دهند.</p></div>
+<section class="card"><img id="brandLogoPreview" src="./logo.svg" alt="پیش‌نمایش لوگو" style="display:block;width:170px;height:110px;object-fit:contain;margin:12px auto"><input id="brandLogoUpload" type="file" accept="image/png,image/jpeg,image/webp"><div class="toolbar"><button id="saveBrandLogoBtn">ثبت و انتشار لوگو</button></div><div id="brandStatus" class="status">PNG، JPG یا WebP؛ حداکثر ۱ مگابایت.</div></section>
+</section>
 <section class="page-section hidden" id="deleteSection">
 <div class="page-heading">
 <span>مدیریت محتوا</span>
@@ -587,8 +597,41 @@ b.disabled=false;
 }
 }
 
+function formatBytes(bytes){const n=Number(bytes||0);if(!Number.isFinite(n)||n<0)return '—';if(n<1024)return n+' بایت';const units=['KB','MB','GB','TB'];let v=n/1024,i=0;while(v>=1024&&i<units.length-1){v/=1024;i++}return v.toFixed(2)+' '+units[i]}
+async function loadAdminHealth(){
+ status('systemStatus','در حال دریافت آمار زیرساخت...');
+ try{
+  const {data,error}=await db.rpc('limo_admin_get_usage');
+  if(error)throw error;
+  const d=data||{};
+  $('dbUsageValue').textContent=formatBytes(d.database_bytes);
+  $('storageUsageValue').textContent=formatBytes(d.storage_bytes);
+  $('storageObjectCount').textContent=Number(d.storage_objects||0).toLocaleString('fa-IR');
+  status('systemStatus','آمار استفاده با موفقیت دریافت شد.','success');
+ }catch(e){err('systemStatus',e)}
+}
+async function saveBrandLogo(){
+ const file=$('brandLogoUpload').files?.[0];
+ if(!file)return status('brandStatus','ابتدا یک تصویر انتخاب کنید.','error');
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type))return status('brandStatus','فقط PNG، JPG و WebP پشتیبانی می‌شود.','error');
+ if(file.size>1024*1024)return status('brandStatus','حجم لوگو باید حداکثر ۱ مگابایت باشد.','error');
+ const button=$('saveBrandLogoBtn');button.disabled=true;status('brandStatus','در حال بارگذاری لوگو...');
+ try{
+  const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+  const path=admin.id+'/'+crypto.randomUUID()+'.'+ext;
+  const {error:uploadError}=await db.storage.from('limo-brand-assets').upload(path,file,{contentType:file.type,cacheControl:'3600',upsert:false});
+  if(uploadError)throw uploadError;
+  const {error}=await db.rpc('limo_admin_set_brand_logo',{p_logo_path:path});
+  if(error)throw error;
+  const {data:asset}=db.storage.from('limo-brand-assets').getPublicUrl(path);
+  if(asset?.publicUrl){$('brandLogoPreview').src=asset.publicUrl;document.querySelectorAll('[data-limo-brand-logo]').forEach(img=>img.src=asset.publicUrl)}
+  status('brandStatus','لوگوی رسمی ذخیره شد. پس از تازه‌سازی، در صفحه ورود نیز نمایش داده می‌شود.','success');
+ }catch(e){err('brandStatus',e)}
+ finally{button.disabled=false}
+}
 async function refreshAll(){
 await Promise.all([loadUsers(),loadReports()]);
+if($('systemStatus'))void loadAdminHealth();
 }
 
 document.querySelectorAll('.nav-item').forEach(btn=>{
@@ -615,6 +658,8 @@ $('searchUsersBtn').onclick=loadUsers;
 $('loadReportsBtn').onclick=loadReports;
 $('reportFilter').onchange=loadReports;
 $('deleteByTextBtn').onclick=deleteByText;
+$('loadAdminHealthBtn').onclick=loadAdminHealth;
+$('saveBrandLogoBtn').onclick=saveBrandLogo;
 
 $('logoutBtn').onclick=async()=>{
 if(confirm('از پنل خارج شوید؟')){
