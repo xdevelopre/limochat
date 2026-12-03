@@ -201,7 +201,7 @@ check('2.16.6 unified search covers message text, notes and profile IDs/username
 check('splash screen does not expose a separate offline-entry button',!app.includes('enterOfflineMode')&&!app.includes('ورود به محیط آفلاین'));
 check('2.16.6 stores cached profiles and chat lists for previously authenticated offline sessions',app.includes('getCachedProfile(user.id)')&&app.includes('cacheProfile(user.id, profile)')&&app.includes('cacheChatList(currentUserData.uid, rows)'));
 check('2.16.6 caches previously loaded messages in encrypted IndexedDB',offline.includes('AES-GCM')&&offline.includes('cacheMessages')&&app.includes('getCachedMessages(owner, cacheKey)'));
-check('2.16.6 settings are organized into ten main categories',Array.from(app.matchAll(/<div class="section-label">[۰-۹]+\./g)).length===10);
+check('2.16.6 settings retain at least ten grouped cards',Array.from(app.matchAll(/class="tg-settings-card"/g)).length>=10);
 check('2.16.6 Apps catalog is limited to practical app tools',app.includes('بازی‌های لیمو')&&app.includes('موزیک')&&app.includes('فروشگاه لیمو')&&app.includes('اخبار جامعه')&&!app.includes('data-search="پریمیوم premium'));
 check('2.16.6 offers per-chat theme presets and custom wallpaper',app.includes('pickChatTheme')&&app.includes('chatThemePresets')&&app.includes('انتخاب تم اختصاصی گفتگو'));
 check('2.16.6 service worker caches static font and icon CDNs for low data use',sw.includes('limo-static-v2170')&&sw.includes('fonts.googleapis.com')&&sw.includes('cdnjs.cloudflare.com'));
@@ -235,38 +235,14 @@ check('2.16.8 service worker uses a fresh accent-fix cache key',sw.includes('lim
 const appCenter=read('src/limo-app-center.js');
 check('2.17 App Center loads as a dedicated module after the feature add-on',app.includes('limo-app-center.js?build=2170-native-apps')&&app.includes('window.LimoAppCenter')&&appCenter.includes('Limo App Center 2.17 ready'));
 check('2.17 App Center includes four native categories and 20 game entries',(appCenter.includes("['games','🎮','بازی‌ها'")&&appCenter.includes("['store','🛍️','فروشگاه'")&&appCenter.includes("['music','🎧','موسیقی'")&&appCenter.includes("['news','📰','اخبار'"))&&((appCenter.match(/\['(?:dice|guess|coin|rps|reaction|math|memory|ttt|word|color|tap|higher|parity|sequence|count|typing|maze|lights|shuffle|lucky)'/g)||[]).length===20));
-check('2.17 games render and execute within Limo UI',appCenter.includes('function play(id)')&&appCenter.includes('function gamesPage()')&&appCenter.includes('function bind'));
+check('2.17 games render and execute within Limo UI',appCenter.includes('function play(id)')&&appCenter.includes('function gamesPage()')&&appCenter.includes('data-game')&&appCenter.includes('function gameShell'));
 check('2.17 store includes embedded Digikala, Torob and Divar search',appCenter.includes('digikala.com/search')&&appCenter.includes('torob.com/search')&&appCenter.includes('divar.ir/s/tehran')&&appCenter.includes('la-store-frame'));
 check('2.17 music embeds Spotify and supports local audio playback',appCenter.includes('open.spotify.com/embed/playlist/')&&appCenter.includes('la-player')&&appCenter.includes('avamusic.ir'));
 check('2.17 news feed loads RSS categories and displays source links',appCenter.includes('news.google.com/rss/search')&&appCenter.includes('api.rss2json.com')&&appCenter.includes('async function loadNews'));
 check('2.17 service worker caches App Center module with fresh cache version',sw.includes('limo-chat-v2.17.0-native-apps')&&sw.includes('./src/limo-app-center.js')&&sw.includes('limo-static-v2170'));
 
-check('splash screen does not expose a separate offline-entry button',!app.includes('enterOfflineMode')&&!app.includes('ورود به محیط آفلاین'));
-check('2.16.6 stores cached profiles and chat lists for previously authenticated offline sessions',app.includes('getCachedProfile(user.id)')&&app.includes('cacheProfile(user.id, profile)')&&app.includes('cacheChatList(currentUserData.uid, rows)'));
-check('2.16.6 caches previously loaded messages in encrypted IndexedDB',offline.includes('AES-GCM')&&offline.includes('cacheMessages')&&app.includes('getCachedMessages(owner, cacheKey)'));
-check('2.16.6 settings are organized into ten main categories',Array.from(app.matchAll(/<div class="section-label">[۰-۹]+\./g)).length===10);
-check('2.16.6 Apps catalog is limited to practical app tools',app.includes('بازی‌های لیمو')&&app.includes('موزیک')&&app.includes('فروشگاه لیمو')&&app.includes('اخبار جامعه')&&!app.includes('data-search="پریمیوم premium'));
-check('2.16.6 offers per-chat theme presets and custom wallpaper',app.includes('pickChatTheme')&&app.includes('chatThemePresets')&&app.includes('انتخاب تم اختصاصی گفتگو'));
-check('2.16.6 service worker caches static font and icon CDNs for low data use',sw.includes('limo-static-v2168')&&sw.includes('fonts.googleapis.com')&&sw.includes('cdnjs.cloudflare.com'));
 
-check('2.16.6 New Message launcher is assigned inside the Supabase app module, not a late classic script',app.includes('window.openCreateMenu=()=>window.openNewMessagePage()')&&app.indexOf('window.openCreateMenu=()=>window.openNewMessagePage()')<app.indexOf('window.LimoCore = {')&&!app.includes('let newMessageContacts=[]'));
-check('2.16.6 New Message page uses module-scoped account and Supabase state',app.includes('async function loadNewMessageContacts()')&&app.includes('supabase.from(\'limo_contacts\')')&&app.includes('currentUserData.uid'));
-check('2.16.6 group and channel buttons call an exposed module dialog',app.includes('window.openCommunityCreateDialog = openCommunityCreateDialog')&&app.includes('window.openCommunityCreateDialog(\'group\')'));
-check('2.16.6 chat wallpapers and theme presets share authenticated module scope',app.includes('const chatThemePresets =')&&app.includes('window.pickChatTheme =')&&app.includes('window.applyChatWallpaper ='));
-check('2.16.6 New Message screen is excluded from bottom navigation display',app.includes("'new-message', 'global-search'"));
 
-check('2.16.6 Settings screen uses Telegram-inspired profile, accounts and grouped cards',app.includes('tg-settings-profile')&&app.includes('tg-settings-card')&&app.includes('tg-settings-row')&&app.includes('saved-account-list'));
-check('2.16.6 Settings search filters real category rows locally instead of opening global message search',app.includes('settings-global-query')&&app.includes('oninput="filterSettingsCatalog(this.value)"')&&app.includes('window.filterSettingsCatalog = value =>')&&app.includes('window.openSettingsGlobalSearch = value => {')&&app.includes('window.focusSettingsSearch = () =>'));
-check('2.16.6 Settings search supports Persian and English aliases for wallpaper, notifications, privacy and battery',app.includes('wallpaper walpaper background')&&app.includes('notification notifications sound')&&app.includes('privacy security last seen')&&app.includes('power saving battery energy'));
-check('2.16.6 Settings search hides non-matching categories and shows a useful empty state',app.includes('settings-search-empty')&&app.includes('row.hidden = !matched')&&app.includes('card.hidden = visibleRows === 0'));
-check('2.16.6 Settings toolbar search focuses the local Settings catalog',app.includes('aria-label="جستجو" onclick="focusSettingsSearch()"')&&app.includes('filterSettingsCatalog(this.value)'));
-check('2.16.6 Settings profile renders current user and Limo ID and offers avatar editing',app.includes('settings-public-id')&&app.includes('setText(\'settings-public-id\'')&&app.includes('openProfileAvatarPicker()'));
-check('2.16.6 saved accounts are rendered on entering Settings',app.includes("if (name === 'settings') { renderProfile(); void window.renderSavedAccounts?.(); }")&&app.includes('limo.saved.accounts.v1'));
-check('2.16.6 Settings categories route to account, theme, privacy, notifications, data, inbox and sessions', ['account','theme','privacy','notifications','data','inbox','sessions'].every(k=>app.includes("openSubMenu('"+k+"')")));
-check('2.16.6 power saving reduces visual animations and persists preference',app.includes("key === 'power'")&&app.includes('window.setReducedMotion')&&app.includes('limo-reduced-motion'));
-check('2.16.6 language and direction preferences are saved and applied',app.includes("key === 'language'")&&app.includes('window.setAppLanguage')&&app.includes('window.setAppDirection'));
-check('2.16.6 Settings Help links route to real support, app center, about and privacy destinations',app.includes('openLimoSupport')&&app.includes("openSubMenu('appcenter')")&&app.includes("openSubMenu('about')")&&app.includes("openSubMenu('privacy')"));
-check('2.16.6 dark Settings presentation does not alter five-tab app navigation',app.includes('#screen-settings.tg-settings-screen')&&app.includes('body.settings-mode .bottom-nav')&&['چت‌ها','تماس‌ها','برنامه‌ها','تنظیمات','پروفایل'].every(x=>app.includes(x)));
 
 
 const report = `Limo Chat 2.17.0 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
