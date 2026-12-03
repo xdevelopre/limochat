@@ -426,7 +426,7 @@ button:focus-visible,.setting-row:focus-visible{outline:2px solid var(--primary)
     <div class="section-label">۶. تم و شخصی‌سازی</div><div class="settings-group"><div class="setting-row" style="--row-tone:#517de0" onclick="openSubMenu('theme')"><i class="fa-solid fa-palette"></i><span><b>پوسته و رنگ برنامه</b><small>تم روشن، تیره، Aero، Carbon و رنگ اصلی</small></span><i class="fa-solid fa-chevron-left"></i></div><div class="setting-row" style="--row-tone:#a85ad3" onclick="openSubMenu('language')"><i class="fa-solid fa-globe"></i><span><b>زبان و جهت نمایش</b><small>فارسی، English و RTL / LTR</small></span><i class="fa-solid fa-chevron-left"></i></div></div>
     <div class="section-label">۷. داده‌ها و حالت آفلاین</div><div class="settings-group"><div class="setting-row" style="--row-tone:#18a88a" onclick="location.href='./offline.html'"><i class="fa-solid fa-cloud-arrow-down"></i><span><b>فضای آفلاین</b><small>یادداشت‌ها، پیش‌نویس‌ها، داده‌های ذخیره‌شده و صف ارسال</small></span><i class="fa-solid fa-chevron-left"></i></div><div class="setting-row" style="--row-tone:#3d91c7" onclick="openSubMenu('data')"><i class="fa-solid fa-database"></i><span><b>ذخیره‌سازی و مصرف اینترنت</b><small>مدیریت حافظه و دانلود رسانه</small></span><i class="fa-solid fa-chevron-left"></i></div></div>
     <div class="section-label">۸. خدمات لیمو</div><div class="settings-group"><div class="setting-row" style="--row-tone:#12a99b" onclick="openSubMenu('world')"><i class="fa-solid fa-earth-americas"></i><span><b>Limo World</b><small>جامعه، گروه‌ها و محتوای کاربران</small></span><i class="fa-solid fa-chevron-left"></i></div><div class="setting-row" style="--row-tone:#a66bd5" onclick="openSubMenu('ai')"><i class="fa-solid fa-wand-magic-sparkles"></i><span><b>Limo AI و Space</b><small>ابزارهای هوشمند و فضاهای همکاری</small></span><i class="fa-solid fa-chevron-left"></i></div></div>
-    <div class="section-label">۹. زبان و دسترس‌پذیری</div><div class="settings-group"><div class="setting-row" style="--row-tone:#607d8b" onclick="openSubMenu('diagnostics')"><i class="fa-solid fa-stethoscope"></i><span><b>عیب‌یابی و دسترس‌پذیری</b><small>وضعیت اتصال، سرویس‌ها و تنظیمات نمایش</small></span><i class="fa-solid fa-chevron-left"></i></div></div>
+    <div class="section-label">۹. پشتیبانی و عیب‌یابی</div><div class="settings-group"><div class="setting-row" style="--row-tone:#607d8b" onclick="openSubMenu('diagnostics')"><i class="fa-solid fa-stethoscope"></i><span><b>عیب‌یابی و دسترس‌پذیری</b><small>وضعیت اتصال، سرویس‌ها و تنظیمات نمایش</small></span><i class="fa-solid fa-chevron-left"></i></div></div>
     <div class="section-label">۱۰. درباره و پشتیبانی</div><div class="settings-group"><div class="setting-row" style="--row-tone:#199c78" onclick="openSubMenu('about')"><i class="fa-solid fa-circle-info"></i><span><b>درباره لیمو چت</b><small>نسخه، اطلاعات و راه‌های ارتباطی</small></span><i class="fa-solid fa-chevron-left"></i></div></div>
     <button class="setting-row settings-logout" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i><span><b>خروج از حساب</b><small>پایان نشست فعلی</small></span></button><p class="tiny-note">Limo Chat v2.16.1</p>
   </div></section>
@@ -1706,7 +1706,7 @@ async function fetchCurrentMessages(chatId, before = null) {
     if (cached?.messages) return cached;
     throw new Error('این گفتگو هنوز برای استفاده آفلاین ذخیره نشده است.');
   }
-  let query = supabase.from(table).select('*').order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100);
+  let query = supabase.from(table).select('*').order('created_at', { ascending: false }).order('id', { ascending: false }).limit(50);
   if (table === 'messages') query = query.eq('chat_id', chatId);
   if (before?.created_at && before?.id) {
     query = query.or(`created_at.lt.${before.created_at},and(created_at.eq.${before.created_at},id.lt.${before.id})`);
@@ -1744,7 +1744,7 @@ function scrollMessagesToBottom(smooth) {
 }
 function scheduleMessageRefresh(chatId) {
   clearTimeout(messageRefreshTimer);
-  messageRefreshTimer = setTimeout(() => { void renderMessagesFromServer(chatId); }, 120);
+  messageRefreshTimer = setTimeout(() => { void renderMessagesFromServer(chatId); }, 450);
 }
 function resetMessageView() {
   clearTimeout(messageRefreshTimer);
@@ -1832,7 +1832,7 @@ async function loadMessages(chatId) {
   if (messageChannel) removeChannel(messageChannel); messageChannel = null;
   try {
     await renderMessagesFromServer(chatId);
-    if (currentChatId !== chatId) return;
+    if (currentChatId !== chatId || !navigator.onLine) return;
     const table = messageTable();
     const options = table === 'global_messages'
       ? { event: '*', schema: 'public', table }
