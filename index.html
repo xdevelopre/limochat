@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#a7ef45">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<title>Limo Chat 2.17.0</title>
+<title>Limo Chat 2.17.1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -485,6 +485,31 @@ body.settings-mode .bottom-nav .nav-item.active{color:#a7dd69;background:#222b19
 .btn:not(.outline):not(.google):not(.danger),.send-btn,.fab{box-shadow:0 7px 20px color-mix(in srgb,var(--primary) 28%,transparent)!important}
 .splash{background:linear-gradient(145deg,var(--accent-light),color-mix(in srgb,var(--primary) 72%,#000))!important}
 input[type="range"],.image-card input{accent-color:var(--primary)!important}
+
+/* Limo generated wallpaper — CSS only, follows theme and accent tokens */
+:root{
+  --limo-wallpaper-line:color-mix(in srgb,var(--primary) 11%,transparent);
+  --limo-wallpaper-soft:color-mix(in srgb,var(--primary) 4.5%,transparent);
+  --limo-wallpaper-dot:color-mix(in srgb,var(--primary) 13%,transparent);
+}
+html[data-theme="carbon"]{
+  --limo-wallpaper-line:color-mix(in srgb,var(--primary) 15%,transparent);
+  --limo-wallpaper-soft:color-mix(in srgb,var(--primary) 6%,transparent);
+  --limo-wallpaper-dot:color-mix(in srgb,var(--primary) 17%,transparent);
+}
+.messages{
+  background-color:var(--chat-bg);
+  background-image:
+    radial-gradient(circle at 17% 23%,transparent 0 31px,var(--limo-wallpaper-line) 32px 33px,transparent 34px 49px),
+    radial-gradient(circle at 83% 76%,transparent 0 43px,var(--limo-wallpaper-line) 44px 45px,transparent 46px 64px),
+    radial-gradient(circle at 72% 16%,transparent 0 17px,var(--limo-wallpaper-soft) 18px 19px,transparent 20px 34px),
+    repeating-linear-gradient(135deg,transparent 0 37px,var(--limo-wallpaper-soft) 38px 39px,transparent 40px 76px),
+    radial-gradient(var(--limo-wallpaper-dot) .85px,transparent 1.15px);
+  background-size:360px 330px,430px 390px,280px 260px,100% 100%,22px 22px;
+  background-position:0 0,100% 100%,65% 10%,center,0 0;
+  background-repeat:repeat,repeat,repeat,repeat,repeat;
+  transition:background-color .28s ease,background-image .28s ease;
+}
 </style>
 </head>
 <body>
