@@ -1,6 +1,6 @@
-Limo Chat 2.16.5 — Settings catalog search
-- Preserve the Telegram-inspired Settings screen from 2.16.4: profile, accounts, grouped dark cards, Help and five-tab navigation.
-- Change the Settings search field from global message search to local Settings catalog filtering. It searches visible categories, descriptions and aliases (Persian and English) such as wallpaper, chat appearance, privacy, notifications, data/storage, folders, devices, battery/power saving and language.
-- Matching settings rows remain visible and keep their existing real submenu actions. Non-matching rows/cards are hidden while searching; a clear empty-state appears when no setting matches. Clearing the query restores the full Settings screen.
-- Header magnifier focuses the Settings search field. Search does not leave Settings or query messages/contacts.
-- No database migrations or destructive data changes.
+Limo Chat 2.16.6 — Accent color propagation fix
+- Fix custom accent color application across the complete interface, including legacy components that consume --accent aliases instead of --primary.
+- Centralize accent application in syncAccent(), updating --primary, --primary-dark, --primary-soft, --accent, --accent-soft, --accent-light and contrast-aware --on-primary.
+- Restore the saved accent at startup and reapply it when changing themes so theme CSS does not leave controls lime green.
+- Reset appearance clears every custom accent token.
+- No database migrations or user data changes.
