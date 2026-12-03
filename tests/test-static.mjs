@@ -25,6 +25,7 @@ check('2.17.3 bulk revocation is restricted to the authenticated owner and prese
 nodeCheck(read('src/limo-v2.js'),'limo-v2.js syntax');
 nodeCheck(read('src/limo-v2-14.js'),'Limo v2.14 extension syntax');
 nodeCheck(read('src/limo-app-center.js'),'Limo App Center v2.17 syntax');
+nodeCheck(read('src/limo-v2-17-5.js'),'LimoChat 2.17.5 roadmap module syntax');
 nodeCheck(read('src/limo-v2-15-ui.js'),'Limo v2.15 organized UI syntax');
 nodeCheck(read('src/offline.js'),'offline workspace module syntax');
 const offlineHtml=read('offline.html');const offlineInline=offlineHtml.split('<script>\n')[1]?.split('</script>')[0]||'';nodeCheck(offlineInline,'offline.html inline script syntax');
@@ -75,7 +76,7 @@ check('Push Edge restricts message table and validates author',pushEdge.includes
 check('Push Edge keeps secrets on server',pushEdge.includes('SUPABASE_SERVICE_ROLE_KEY')&&pushEdge.includes('VAPID_PRIVATE_KEY')&&!app.includes('VAPID_PRIVATE_KEY'));
 check('Push Edge honors per-user preview preference and stale endpoint cleanup',pushEdge.includes('notificationPreview')&&pushEdge.includes('statusCode === 410'));
 check('Push database table has owner RLS policies',sql205.includes('create table if not exists public.push_subscriptions')&&sql205.includes('limo_push_subscriptions_insert_self'));
-check('service worker handles Push and notification clicks with refreshed v2.16.6 Settings cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.17.4-appcenter')&&!sw.includes("'./src/limo-v2-15-ui.js'")&&sw.includes("'./src/limo-v2-14.js'"));
+check('service worker handles Push and notification clicks with refreshed v2.16.6 Settings cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.17.5-roadmap')&&!sw.includes("'./src/limo-v2-15-ui.js'")&&sw.includes("'./src/limo-v2-14.js'"));
 check('English UI strings are reversible back to Persian',mod.includes('localeOriginalText')&&mod.includes('localeOriginalAttrs')&&mod.includes('Object.assign(basicTranslations'));
 check('deep links validate membership before opening private chats',mod.includes("params.get('chat')")&&mod.includes("eq('user_id',user().uid)"));
 check('logo uses vector asset',app.includes('src="./logo.svg"')&&fs.existsSync(path.join(root,'logo.svg')));
@@ -117,7 +118,7 @@ check('boot watchdog is cleared only after the main module initializes',app.incl
 check('offline shell assets cached by service worker',sw.includes("./offline.html")&&sw.includes("./src/offline.js")&&app.includes("location.href='./offline.html'"));
 check('authenticated sessions end after 30 minutes of inactivity',app.includes('LIMO_IDLE_LIMIT_MS = 30 * 60 * 1000')&&app.includes('scheduleLimoIdleCheck')&&app.includes("supabase.auth.signOut({ scope: 'local' })"));
 check('referrer policy limits cross-origin referrer disclosure',app.includes('name="referrer" content="strict-origin-when-cross-origin"'));
-check('service worker cache is versioned for security hardening',sw.includes('limo-chat-v2.17.4-appcenter')&&sw.includes('limo-static-v2174'));
+check('service worker cache is versioned for security hardening',sw.includes('limo-chat-v2.17.5-roadmap')&&sw.includes('limo-static-v2175'));
 check('service worker caches full esm.sh dependency graph',sw.includes("u.hostname==='esm.sh'"));
 check('offline workspace and local outbox are implemented',read('src/offline.js').includes('ownerId')&&read('src/offline.js').includes('client_message_id'));
 check('offline page provides notes, drafts, local contacts and export',read('offline.html').includes('id="notes"')&&read('offline.html').includes('id="drafts"')&&read('offline.html').includes('id="contacts"')&&read('offline.html').includes('limo-offline-backup.json'));
@@ -184,7 +185,7 @@ check('Limo Offline points to the existing local workspace',addon.includes('func
 check('Limo Studio reuses existing World and event poster tools',addon.includes('function renderStudio()')&&addon.includes("go('worldplus')")&&addon.includes("go('posters')"));
 check('Limo Reputation does not invent an unbacked trust score',addon.includes('function renderReputation()')&&addon.includes('امتیاز عمومی هنوز فعال نیست'));
 check('new App Center routes are registered and publicly exposed', ['live:renderLimoLive','decision:renderDecision','voice:renderVoiceHub','inbox:renderInboxHub','offline:renderOfflineHub','studio:renderStudio','reputation:renderReputation'].every(route=>addon.includes(route))&&['renderLimoLive','renderDecision','renderVoiceHub','renderInboxHub','renderOfflineHub','renderStudio','renderReputation'].every(fn=>addon.includes(fn)));
-check('v2.17.0 feature modules are included in service worker cache and query matching',sw.includes('limo-chat-v2.17.4-appcenter')&&sw.includes('limo-v2-14')&&sw.includes("caches.match(r,{ignoreSearch:true})"));
+check('v2.17.0 feature modules are included in service worker cache and query matching',sw.includes('limo-chat-v2.17.5-roadmap')&&sw.includes('limo-v2-14')&&sw.includes("caches.match(r,{ignoreSearch:true})"));
 check('profile read failures use authenticated ensure_limo_profile fallback',app.includes('if (profileError || !profile)')&&app.includes('PROFILE_READ_AND_RPC_FAILED'));
 check('valid auth profile is retained when optional UI initialization throws',app.includes("safeStep('profile-render'")&&app.includes("safeStep('main-navigation'")&&app.includes('The authenticated profile is now valid.'));
 
@@ -214,7 +215,7 @@ check('2.16.6 caches previously loaded messages in encrypted IndexedDB',offline.
 check('2.16.6 settings retain grouped card and row layout',app.includes('tg-settings-card')&&app.includes('tg-settings-row'));
 check('2.16.6 Apps catalog is limited to practical app tools',app.includes('بازی‌های لیمو')&&app.includes('موزیک')&&app.includes('فروشگاه لیمو')&&app.includes('اخبار جامعه')&&!app.includes('data-search="پریمیوم premium'));
 check('2.16.6 offers per-chat theme presets and custom wallpaper',app.includes('pickChatTheme')&&app.includes('chatThemePresets')&&app.includes('انتخاب تم اختصاصی گفتگو'));
-check('2.16.6 service worker caches static font and icon CDNs for low data use',sw.includes('limo-static-v2174')&&sw.includes('fonts.googleapis.com')&&sw.includes('cdnjs.cloudflare.com'));
+check('2.16.6 service worker caches static font and icon CDNs for low data use',sw.includes('limo-static-v2175')&&sw.includes('fonts.googleapis.com')&&sw.includes('cdnjs.cloudflare.com'));
 
 check('2.16.6 New Message launcher is assigned inside the Supabase app module, not a late classic script',app.includes('window.openCreateMenu=()=>window.openNewMessagePage()')&&app.indexOf('window.openCreateMenu=()=>window.openNewMessagePage()')<app.indexOf('window.LimoCore = {')&&!app.includes('let newMessageContacts=[]'));
 check('2.16.6 New Message page uses module-scoped account and Supabase state',app.includes('async function loadNewMessageContacts()')&&app.includes('supabase.from(\'limo_contacts\')')&&app.includes('currentUserData.uid'));
@@ -240,16 +241,17 @@ check('2.16.8 accent updates every legacy UI surface through shared tokens',app.
 check('2.16.8 buttons, FAB, avatars, active tabs and sliders use selected accent tokens',addon.includes('.fab,.avatar,.brand-mark{background:linear-gradient(135deg,var(--accent-light),var(--primary))!important}')&&addon.includes('.btn:not(.outline):not(.google):not(.danger)')&&addon.includes('accent-color:var(--primary)'));
 check('2.16.8 theme selector remains limited to Aero White and Carbon Black',addon.includes("{id:'aero',name:'Aero White'")&&addon.includes("{id:'carbon',name:'Carbon Black'")&&!addon.includes("id:'neon'"));
 check('2.16.8 text size preview excludes icon and media elements from font scaling',app.includes("node.matches('i,svg,path,img,video,canvas,input[type=\"checkbox\"],input[type=\"color\"],input[type=\"range\"]')")&&app.includes('window.previewTextScale')&&app.includes('window.setTextScale'));
-check('2.16.8 service worker uses a fresh accent-fix cache key',sw.includes('limo-chat-v2.17.4-appcenter')&&sw.includes('limo-static-v2174'));
+check('2.16.8 service worker uses a fresh accent-fix cache key',sw.includes('limo-chat-v2.17.5-roadmap')&&sw.includes('limo-static-v2175'));
 
 const appCenter=read('src/limo-app-center.js');
-check('2.17 App Center loads as a dedicated module after the feature add-on',app.includes('limo-app-center.js?build=2174-appcenter')&&app.includes('window.LimoAppCenter')&&appCenter.includes('Limo App Center 2.17.4 ready'));
-check('2.17 App Center includes four native categories and 20 game entries',(appCenter.includes("['games','🎮','بازی‌ها'")&&appCenter.includes("['store','🛍️','فروشگاه'")&&appCenter.includes("['music','🎧','موسیقی'")&&appCenter.includes("['news','📰','اخبار'"))&&((appCenter.match(/\['(?:dice|guess|coin|rps|reaction|math|memory|ttt|word|color|tap|higher|parity|sequence|count|typing|maze|lights|shuffle|lucky)'/g)||[]).length===20));
+const road=read('src/limo-v2-17-5.js'),migration=read('supabase/migrations/20261203120000_limo_v2_17_5_roadmap.sql'),adminPage=read('admin.html');
+check('2.17 App Center loads as a dedicated module after the feature add-on',app.includes('limo-app-center.js?build=2175-appcenter')&&app.includes('window.LimoAppCenter')&&appCenter.includes('Limo App Center 2.17.5 ready'));
+check('2.17 App Center includes four native categories and 20 game entries',(appCenter.includes("['games','🎮','Game Center'")&&appCenter.includes("['shop','🛍️','Shop Center'")&&appCenter.includes("['music','🎵','Music Center'")&&appCenter.includes("['news','📰','News Center'"))&&((appCenter.match(/\['(?:dice|guess|coin|rps|reaction|math|memory|ttt|word|color|tap|higher|parity|sequence|count|typing|maze|lights|shuffle|lucky)'/g)||[]).length===20));
 check('2.17 games render and execute within Limo UI',appCenter.includes('function play(id)')&&appCenter.includes('function gamesPage()')&&appCenter.includes('data-game')&&appCenter.includes("if(id==='dice')")&&appCenter.includes("id==='memory'")&&appCenter.includes("id==='ttt'"));
 check('2.17 store includes embedded Digikala, Torob and Divar search',appCenter.includes('digikala.com/search')&&appCenter.includes('torob.com/search')&&appCenter.includes('divar.ir/s/tehran')&&appCenter.includes('la-store-frame'));
 check('2.17 music embeds Spotify and supports local audio playback',appCenter.includes('open.spotify.com/embed/playlist/')&&appCenter.includes('la-player')&&appCenter.includes('avamusic.ir'));
 check('2.17 news feed loads RSS categories and displays source links',appCenter.includes('news.google.com/rss/search')&&appCenter.includes('api.rss2json.com')&&appCenter.includes('async function loadNews'));
-check('2.17 service worker caches App Center module with fresh cache version',sw.includes('limo-chat-v2.17.4-appcenter')&&sw.includes('./src/limo-app-center.js')&&sw.includes('limo-static-v2174'));
+check('2.17 service worker caches App Center module with fresh cache version',sw.includes('limo-chat-v2.17.5-roadmap')&&sw.includes('./src/limo-app-center.js')&&sw.includes('limo-static-v2175'));
 
 
 
@@ -260,18 +262,36 @@ check('2.17.1 generated wallpaper is CSS-only and uses no remote image asset',ap
 check('2.17.1 generated wallpaper follows the selected accent token',app.includes('--limo-wallpaper-line:color-mix(in srgb,var(--primary)')&&app.includes('--limo-wallpaper-dot:color-mix(in srgb,var(--primary)'));
 check('2.17.1 wallpaper has separate Aero White and Carbon Black contrast tuning',app.includes('html[data-theme="carbon"]')&&app.includes('--limo-wallpaper-line:color-mix(in srgb,var(--primary) 15%,transparent)'));
 check('2.17.1 custom per-chat uploaded wallpaper remains supported',app.includes('window.pickChatWallpaper=')&&app.includes('root.style.backgroundImage=')&&app.includes("root.style.removeProperty('background-image')"));
-check('2.17.1 service worker cache is bumped for the new wallpaper release',sw.includes('limo-chat-v2.17.4-appcenter')&&sw.includes('limo-static-v2174'));
+check('2.17.1 service worker cache is bumped for the new wallpaper release',sw.includes('limo-chat-v2.17.5-roadmap')&&sw.includes('limo-static-v2175'));
 
 
 check('2.17.4 document title is the clean LimoChat brand without version text',app.includes('<title>LimoChat</title>')&&!/<title>[^<]*2\\.17\\.4/i.test(app.slice(0,1200)));
-check('2.17.4 App Center uses a fresh module build URL',app.includes('limo-app-center.js?build=2174-appcenter'));
+check('2.17.4 App Center uses a fresh module build URL',app.includes('limo-app-center.js?build=2175-appcenter'));
 check('2.17.4 App Center has native app search and persisted recent apps',appCenter.includes('la-app-search')&&appCenter.includes('limo.appcenter.prefs.v1')&&appCenter.includes('la-recent'));
 check('2.17.4 game arcade supports local best-score persistence and complete memory pairs',appCenter.includes('limo.arcade.best.v1')&&appCenter.includes('st.memoryOpen')&&appCenter.includes('همه جفت‌ها پیدا شدند'));
 check('2.17.4 tic-tac-toe has win, draw and computer turns',appCenter.includes("id==='ttt'")&&appCenter.includes('const wins=')&&appCenter.includes('رایانه برنده شد.'));
 check('2.17.4 App Center pages provide navigation back to the app hub',appCenter.includes("id=\"la-home\"")&&appCenter.includes("onclick=home"));
 check('2.17.4 store iframe uses a restricted sandbox and explicit fallback',appCenter.includes('sandbox="allow-forms allow-scripts allow-popups"')&&appCenter.includes('بازکردن نتیجه در سایت اصلی'));
 check('2.17.4 news feed has a direct fallback when RSS aggregation is unavailable',appCenter.includes('news.google.com/search?q=')&&appCenter.includes('بازکردن نتایج خبر در مرورگر'));
-check('2.17.4 service worker cache is bumped for App Center release',sw.includes('limo-chat-v2.17.4-appcenter')&&sw.includes('limo-static-v2174'));
+check('2.17.4 service worker cache is bumped for App Center release',sw.includes('limo-chat-v2.17.5-roadmap')&&sw.includes('limo-static-v2175'));
+
+
+check('2.17.5 module is loaded after App Center and precached',app.includes('limo-v2-17-5.js?build=2175-roadmap')&&sw.includes('./src/limo-v2-17-5.js'));
+check('2.17.5 document title remains LimoChat without a version suffix',app.includes('<title>LimoChat</title>'));
+check('2.17.5 profile avatar compression enforces the 100 KB limit',app.includes('blob.size <= 100 * 1024')&&app.includes('کمتر از ۱۰۰ کیلوبایت'));
+check('2.17.5 composer offers the animated sticker picker',app.includes('openLimoStickerPicker')&&app.includes('limo-live-sticker')&&app.includes('limo-sticker-bubble'));
+check('2.17.5 Saved Messages are owner-scoped and support saved chat messages',road.includes('limo_saved_messages')&&road.includes('owner_id')&&road.includes('window.openMessageActions'));
+check('2.17.5 Calendar stores reminder events and describes browser-open limitation',road.includes('limo_calendar_events')&&road.includes('remind_at')&&road.includes('اعلان زمان‌بندی‌شده تضمین نمی‌شود'));
+check('2.17.5 Stories appear in World and expire after 24 hours',addon.includes("worldTab(\\'stories\\')")&&road.includes('limo_world_stories')&&migration.includes("interval '24 hours'"));
+check('2.17.5 Story insertion is Premium-only in client code and RLS',addon.includes('انتشار پست در Limo World مخصوص کاربران Premium')&&migration.includes('limo_world_stories_insert_premium')&&migration.includes('expires_at <= now() + interval \'24 hours\''));
+check('2.17.5 World posts have Premium-only insert RLS',migration.includes('limo_world_posts_insert_self')&&migration.includes('premium_expires_at'));
+check('2.17.5 Video Center validates YouTube IDs and supports local playback',road.includes('youtube-nocookie.com/embed/')&&road.includes('l175-local-video')&&road.includes('A-Za-z0-9_-]{11}'));
+check('2.17.5 one-to-one video calls reuse WebRTC signaling with call_type metadata',app.includes('call_type: callMode')&&app.includes('window.startVideoCall')&&app.includes('remote-call-video')&&migration.includes('calls_call_type_allowed'));
+check('2.17.5 admin usage metrics are admin-authorized',adminPage.includes('limo_admin_get_usage')&&migration.includes('ADMIN_ONLY')&&migration.includes('limo_admin_get_usage'));
+check('2.17.5 admin can manage the public brand logo without exposing privileged keys',adminPage.includes('limo_admin_set_brand_logo')&&migration.includes('limo-brand-assets')&&migration.includes('public.limo_admins'));
+check('2.17.5 App Center exposes Game, Music, Video, News, Apps and Shop Centers',appCenter.includes('Game Center')&&appCenter.includes('Music Center')&&appCenter.includes('Video Center')&&appCenter.includes('News Center')&&appCenter.includes('Apps Center')&&appCenter.includes('Shop Center'));
+check('2.17.5 calendar, saved, video and support routes are registered',app.includes("'calendar','saved','video','support'")&&road.includes('calendarPage')&&road.includes('savedPage')&&road.includes('supportPage'));
+check('2.17.5 all new SQL tables enable RLS and authenticated grants only',migration.includes('alter table public.limo_saved_messages enable row level security')&&migration.includes('alter table public.limo_calendar_events enable row level security')&&migration.includes('alter table public.limo_world_stories enable row level security')&&migration.includes('to authenticated'));
 
 const report = `Limo Chat 2.17.1 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
