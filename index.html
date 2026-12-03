@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#a7ef45">
 <link rel="manifest" href="./manifest.json">
-<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="icon" id="limo-favicon" href="./favicon.svg" type="image/svg+xml">
 <title>LimoChat</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -510,11 +510,19 @@ html[data-theme="carbon"]{
   background-repeat:repeat,repeat,repeat,repeat,repeat;
   transition:background-color .28s ease,background-image .28s ease;
 }
+
+/* LimoChat 2.17.5 animated sticker glyphs */
+.limo-sticker-bubble{background:transparent!important;border:0!important;box-shadow:none!important;padding:2px!important}
+.limo-live-sticker{display:inline-block!important;font-size:54px!important;line-height:1.2!important;animation:limoStickerFloat 1.65s ease-in-out infinite;transform-origin:center}
+@keyframes limoStickerFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(1.09)}}
+.call-video-stage{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(88px,.6fr);gap:8px;width:100%;max-width:520px;margin:12px auto}
+.call-video-stage[hidden]{display:none!important}
+.call-video-stage video{width:100%;max-height:42vh;aspect-ratio:16/9;object-fit:cover;background:#000;border-radius:14px}
 </style>
   <meta name="referrer" content="strict-origin-when-cross-origin">\n</head>
 <body>
 <div id="app">
-  <section id="screen-splash" class="screen splash active"><div class="logo"><img src="./logo.svg" alt="Limo Chat"></div><h1>لیمو چت</h1><p>گفت‌وگویی تازه، ساده و سبز</p></section>
+  <section id="screen-splash" class="screen splash active"><div class="logo"><img src="./logo.svg" data-limo-brand-logo alt="Limo Chat"></div><h1>لیمو چت</h1><p>گفت‌وگویی تازه، ساده و سبز</p></section>
   <section id="screen-auth" class="screen auth-screen"><div class="auth-card"><div class="brand-mark"><img src="./logo.svg" alt="Limo Chat"></div><h1 class="auth-title" id="auth-title">ورود به لیمو چت</h1><p class="auth-sub" id="auth-sub">با آیدی لیموچت و رمز عبور وارد شوید.</p><div class="field"><i class="fa-solid fa-user"></i><input id="auth-username" autocomplete="username" placeholder="آیدی کاربری" dir="ltr"></div><div class="field"><i class="fa-solid fa-lock"></i><input id="auth-password" type="password" autocomplete="current-password" placeholder="رمز عبور (حداقل ۶ کاراکتر)" dir="ltr"></div><button class="btn full" id="auth-submit" onclick="handleAuth()">ورود</button><button class="btn outline full" id="google-auth-button" type="button" onclick="signInWithGoogle()"><i class="fa-brands fa-google"></i> ادامه با Google</button><p class="auth-switch" onclick="toggleAuthMode()"><span id="auth-switch-text">حساب ندارید؟ <b>ثبت‌نام کنید</b></span></p><p class="tiny-note">برای ورود و ثبت‌نام از آیدی لیموچت و رمز عبور استفاده کنید.</p></div></section>
   <section id="screen-main" class="screen"><header class="topbar"><div class="top-title">لیمو چت</div><div class="top-actions"><button class="icon-btn" aria-label="جستجو" onclick="openGlobalSearch()"><i class="fa-solid fa-magnifying-glass"></i></button><button class="icon-btn" aria-label="مخاطبان" onclick="openSubMenu('contacts')"><i class="fa-solid fa-user-group"></i></button><button class="icon-btn" aria-label="جهان لیمو" onclick="openSubMenu('world')"><i class="fa-solid fa-earth-americas"></i></button><button class="icon-btn" aria-label="تنظیمات" onclick="switchTab('settings')"><i class="fa-solid fa-gear"></i></button></div></header><button class="main-search-launch" type="button" onclick="openGlobalSearch()"><i class="fa-solid fa-magnifying-glass"></i><span>جستجوی آیدی، پیام، مخاطب و یادداشت…</span><kbd>⌕</kbd></button><div class="inbox-filters" id="chat-inbox-filters"><button class="active" data-filter="all" onclick="setInboxFilter('all')">همه</button><button class="inbox-add-filter" type="button" onclick="addInboxFilter()" aria-label="افزودن بخش"><i class="fa-solid fa-plus"></i></button></div><div class="scroll-area" id="chat-list"></div><button class="fab" onclick="openCreateMenu()" aria-label="پیام جدید"><i class="fa-solid fa-plus"></i></button></section>
 <section id="screen-new-message" class="screen new-message-screen"><header class="topbar new-message-topbar"><button class="icon-btn" onclick="closeNewMessagePage()" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title">پیام جدید</div><button class="icon-btn" onclick="sortNewMessageContacts()" aria-label="مرتب‌سازی مخاطبان"><i class="fa-solid fa-arrow-down-a-z"></i></button></header><div class="new-message-scroll"><label class="new-message-search"><i class="fa-solid fa-magnifying-glass"></i><input id="new-message-query" type="search" placeholder="جستجوی مخاطب، آیدی یا شماره" oninput="filterNewMessageContacts(this.value)"></label><div class="new-message-actions"><button type="button" class="new-message-action" onclick="window.openCommunityCreateDialog('group')"><span class="new-action-icon group"><i class="fa-solid fa-user-group"></i></span><b>گروه جدید</b></button><button type="button" class="new-message-action" onclick="window.openCommunityCreateDialog('channel')"><span class="new-action-icon channel"><i class="fa-solid fa-bullhorn"></i></span><b>کانال جدید</b></button></div><div class="new-message-section-head"><div><b>مخاطبان</b><small id="new-message-contact-count">در حال بارگذاری مخاطبان…</small></div><button type="button" onclick="importPhoneContacts()"><i class="fa-solid fa-download"></i> همگام‌سازی گوشی</button></div><div id="new-message-contact-list" class="new-message-contact-list"><div class="new-message-loading">در حال بارگذاری…</div></div><p class="new-message-footnote">مخاطبان ثبت‌شده در لیمو و گفتگوهای قبلی نمایش داده می‌شوند. دسترسی به مخاطبان گوشی فقط با انتخاب و تأیید خودت انجام می‌شود.</p></div></section>
@@ -613,15 +621,15 @@ html[data-theme="carbon"]{
         <span class="tg-settings-icon tg-green"><i class="fa-solid fa-shield-halved"></i></span><span class="tg-settings-row-copy"><b>حریم خصوصی</b><small>اطلاعات و کنترل‌های امنیتی حساب</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
     </section>
-    <div class="tg-settings-version">Limo Chat 2.16.7<br><small>پیام‌رسان لیمو چت</small></div>
+    <div class="tg-settings-version">LimoChat 2.17.5<br><small>پیام‌رسان لیمو چت</small></div>
   </div>
 </section>
   <section id="screen-profile" class="screen"><header class="topbar"><button class="icon-btn" onclick="switchTab('settings')" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title" style="color:var(--text);font-size:19px">پروفایل من</div><button class="icon-btn" onclick="openSubMenu('account')" aria-label="ویرایش پروفایل"><i class="fa-solid fa-pen"></i></button></header><div class="profile-page-scroll"><div class="profile-hero-card"><button type="button" class="profile-avatar-button" onclick="openProfileAvatarPicker()" aria-label="تغییر تصویر پروفایل"><div class="avatar profile-page-avatar" id="profile-page-avatar">ل</div><span class="profile-camera-badge"><i class="fa-solid fa-camera"></i></span></button><h1 class="profile-hero-name" id="profile-page-name">کاربر لیمو</h1><p class="profile-hero-username" id="profile-page-username">@user</p><p class="profile-hero-bio" id="profile-page-bio">برای معرفی خود، بیوگرافی اضافه کنید.</p><span class="profile-status-pill" id="profile-page-status"><i class="fa-solid fa-user-check"></i> حساب رایگان</span><div class="profile-action-grid"><button class="btn" onclick="openSubMenu('account')"><i class="fa-solid fa-user-pen"></i> ویرایش پروفایل</button><button class="btn outline" onclick="shareMyProfile()"><i class="fa-solid fa-share-nodes"></i> اشتراک‌گذاری</button></div></div><div class="profile-info-card"><div class="profile-info-row"><span>نام نمایشی</span><b id="profile-info-name">—</b></div><div class="profile-info-row"><span>آیدی کاربری</span><b id="profile-info-username" dir="ltr">—</b></div><div class="profile-info-row"><span>شناسه Limo</span><b id="profile-info-id" dir="ltr">—</b></div><div class="profile-info-row"><span>وضعیت اشتراک</span><b id="profile-info-premium">رایگان</b></div></div><div id="profile-avatar-access" class="profile-avatar-premium-note"></div><button class="btn outline full" onclick="openSubMenu('premium')"><i class="fa-solid fa-crown"></i> امکانات اشتراک ویژه</button></div></section>
-  <section id="screen-chat-room" class="screen"><header class="chat-header"><button class="icon-btn" onclick="closeChatRoom()"><i class="fa-solid fa-arrow-right"></i></button><button type="button" class="avatar room-profile-avatar" id="room-avatar" onclick="openCurrentChatProfile()" aria-label="نمایش پروفایل کاربر گفتگو">ل</button><div class="chat-head-info"><div class="chat-head-name" id="room-name">گفتگو</div><div class="chat-head-status" id="room-status">پیام‌رسانی</div></div><div class="chat-header-actions"><button class="icon-btn" id="call-button" onclick="startVoiceCall()" title="تماس صوتی"><i class="fa-solid fa-phone"></i></button><button class="icon-btn" onclick="openChatActions()" title="گزینه‌ها"><i class="fa-solid fa-ellipsis-vertical"></i></button></div></header><button type="button" id="load-older-messages" class="load-older-messages" hidden onclick="loadOlderMessages()">نمایش پیام‌های قدیمی‌تر</button><div class="messages" id="messages"></div><div class="reply-preview" id="reply-preview"><span id="reply-preview-text"></span><button class="icon-btn" style="width:25px;height:25px" onclick="clearReply()"><i class="fa-solid fa-xmark"></i></button></div><div class="expiry-popover" id="expiry-popover" hidden><div class="expiry-popover-head"><div><b>زمان ماندگاری پیام</b><br><small>با انتخاب یک گزینه، پیام پس از این مدت حذف می‌شود</small></div><button class="icon-btn" type="button" onclick="closeExpiryMenu()" aria-label="بستن"><i class="fa-solid fa-xmark"></i></button></div><div class="expiry-options" id="expiry-options"></div></div><div class="input-area"><button class="attach-btn" onclick="document.getElementById('image-file').click()" title="ارسال عکس (Premium)"><i class="fa-regular fa-image"></i></button><button class="attach-btn" onclick="document.getElementById('video-file').click()" title="ارسال فیلم (Premium)"><i class="fa-solid fa-video"></i></button><button class="attach-btn" id="voice-record-button" onclick="startLimoVoiceNote()" title="ضبط و ارسال پیام صوتی"><i class="fa-solid fa-microphone"></i></button><select id="limo-expiry-select" class="limo-expiry-select" title="عمر پیام" aria-label="عمر پیام" hidden><option value="0">ماندگار</option><option value="5">۵ ثانیه</option><option value="10">۱۰ ثانیه</option><option value="30">۳۰ ثانیه</option><option value="60">۱ دقیقه</option><option value="300">۵ دقیقه</option><option value="3600">۱ ساعت</option><option value="86400">۱ روز</option><option value="604800">۷ روز</option><option value="2592000">۳۰ روز</option></select><input id="image-file" type="file" accept="image/*" hidden onchange="chooseImage(event)"><input id="video-file" type="file" accept="video/mp4,video/webm,video/quicktime" hidden onchange="chooseVideo(event)"><input class="message-input" id="message-input" placeholder="پیام بنویسید..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"><button class="send-btn" id="message-send-button" onclick="handleSendButtonClick(event)" onpointerdown="beginExpiryHold(event)" onpointerup="endExpiryHold(event)" onpointercancel="cancelExpiryHold()" onpointerleave="cancelExpiryHold()" oncontextmenu="return false" aria-label="ارسال؛ نگه دارید تا زمان ماندگاری را انتخاب کنید"><i class="fa-solid fa-paper-plane"></i><span class="expiry-dot"></span></button></div></section>
+  <section id="screen-chat-room" class="screen"><header class="chat-header"><button class="icon-btn" onclick="closeChatRoom()"><i class="fa-solid fa-arrow-right"></i></button><button type="button" class="avatar room-profile-avatar" id="room-avatar" onclick="openCurrentChatProfile()" aria-label="نمایش پروفایل کاربر گفتگو">ل</button><div class="chat-head-info"><div class="chat-head-name" id="room-name">گفتگو</div><div class="chat-head-status" id="room-status">پیام‌رسانی</div></div><div class="chat-header-actions"><button class="icon-btn" id="call-button" onclick="startVoiceCall()" title="تماس صوتی"><i class="fa-solid fa-phone"></i></button><button class="icon-btn" id="call-video-button" onclick="startVideoCall()" title="تماس تصویری"><i class="fa-solid fa-video"></i></button><button class="icon-btn" onclick="openChatActions()" title="گزینه‌ها"><i class="fa-solid fa-ellipsis-vertical"></i></button></div></header><button type="button" id="load-older-messages" class="load-older-messages" hidden onclick="loadOlderMessages()">نمایش پیام‌های قدیمی‌تر</button><div class="messages" id="messages"></div><div class="reply-preview" id="reply-preview"><span id="reply-preview-text"></span><button class="icon-btn" style="width:25px;height:25px" onclick="clearReply()"><i class="fa-solid fa-xmark"></i></button></div><div class="expiry-popover" id="expiry-popover" hidden><div class="expiry-popover-head"><div><b>زمان ماندگاری پیام</b><br><small>با انتخاب یک گزینه، پیام پس از این مدت حذف می‌شود</small></div><button class="icon-btn" type="button" onclick="closeExpiryMenu()" aria-label="بستن"><i class="fa-solid fa-xmark"></i></button></div><div class="expiry-options" id="expiry-options"></div></div><div class="input-area"><button class="attach-btn" onclick="document.getElementById('image-file').click()" title="ارسال عکس (Premium)"><i class="fa-regular fa-image"></i></button><button class="attach-btn" onclick="document.getElementById('video-file').click()" title="ارسال فیلم (Premium)"><i class="fa-solid fa-video"></i></button><button class="attach-btn" id="voice-record-button" onclick="startLimoVoiceNote()" title="ضبط و ارسال پیام صوتی"><i class="fa-solid fa-microphone"></i></button><button class="attach-btn" type="button" onclick="window.ensureLimoV2().then(()=>window.openLimoStickerPicker?.()).catch(()=>showToast('استیکرها بارگذاری نشدند.'))" title="استیکر متحرک" aria-label="استیکر متحرک"><i class="fa-solid fa-face-smile-wink"></i></button><select id="limo-expiry-select" class="limo-expiry-select" title="عمر پیام" aria-label="عمر پیام" hidden><option value="0">ماندگار</option><option value="5">۵ ثانیه</option><option value="10">۱۰ ثانیه</option><option value="30">۳۰ ثانیه</option><option value="60">۱ دقیقه</option><option value="300">۵ دقیقه</option><option value="3600">۱ ساعت</option><option value="86400">۱ روز</option><option value="604800">۷ روز</option><option value="2592000">۳۰ روز</option></select><input id="image-file" type="file" accept="image/*" hidden onchange="chooseImage(event)"><input id="video-file" type="file" accept="video/mp4,video/webm,video/quicktime" hidden onchange="chooseVideo(event)"><input class="message-input" id="message-input" placeholder="پیام بنویسید..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"><button class="send-btn" id="message-send-button" onclick="handleSendButtonClick(event)" onpointerdown="beginExpiryHold(event)" onpointerup="endExpiryHold(event)" onpointercancel="cancelExpiryHold()" onpointerleave="cancelExpiryHold()" oncontextmenu="return false" aria-label="ارسال؛ نگه دارید تا زمان ماندگاری را انتخاب کنید"><i class="fa-solid fa-paper-plane"></i><span class="expiry-dot"></span></button></div></section>
   <nav class="bottom-nav hidden" id="bottom-nav" aria-hidden="true"><div class="nav-item active" onclick="switchTab('main',this)"><i class="fa-solid fa-comments"></i><span>چت‌ها</span></div><div class="nav-item" onclick="switchTab('calls',this)"><i class="fa-solid fa-phone"></i><span>تماس‌ها</span></div><div class="nav-item" onclick="switchTab('apps',this)"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i><span>برنامه‌ها</span></div><div class="nav-item" onclick="switchTab('settings',this)"><i class="fa-solid fa-gear"></i><span>تنظیمات</span></div><div class="nav-item" onclick="switchTab('profile',this)"><i class="fa-solid fa-user"></i><span>پروفایل</span></div></nav>
   <div class="submenu" id="submenu"><header class="submenu-head"><button onclick="closeSubMenu()"><i class="fa-solid fa-arrow-right"></i></button><span id="submenu-title">تنظیمات</span></header><div class="submenu-body" id="submenu-body"></div></div>
   <div class="overlay" id="action-overlay" onclick="closeActionMenu()"><div class="sheet" onclick="event.stopPropagation()"><div class="sheet-title" id="action-title">گزینه‌ها</div><div id="action-items"></div></div></div>
-  <div class="call-overlay" id="call-overlay"><div id="call-label">تماس صوتی</div><div class="call-person"><div class="avatar" id="call-avatar">ل</div><h2 id="call-name">کاربر</h2><p id="call-status">در حال اتصال...</p><div class="incoming-actions" id="incoming-actions" style="display:none"><button class="accept" onclick="acceptIncomingCall()"><i class="fa-solid fa-phone"></i></button><button class="decline" onclick="declineIncomingCall()"><i class="fa-solid fa-phone-slash"></i></button></div></div><div class="call-controls" id="active-call-controls"><button class="call-control" onclick="toggleMute()" id="mute-button" title="بی‌صدا کردن میکروفون" aria-label="بی‌صدا کردن میکروفون"><i class="fa-solid fa-microphone"></i></button><button class="call-control end" onclick="endCall()" title="پایان تماس" aria-label="پایان تماس"><i class="fa-solid fa-phone-slash"></i></button><button class="call-control" onclick="toggleSpeaker()" id="speaker-button" title="قطع یا وصل صدای مخاطب" aria-label="قطع یا وصل صدای مخاطب"><i class="fa-solid fa-volume-high"></i></button></div><audio id="remote-audio" autoplay playsinline></audio></div>
+  <div class="call-overlay" id="call-overlay"><div id="call-label">تماس صوتی</div><div class="call-person"><div class="avatar" id="call-avatar">ل</div><h2 id="call-name">کاربر</h2><p id="call-status">در حال اتصال...</p><div class="incoming-actions" id="incoming-actions" style="display:none"><button class="accept" onclick="acceptIncomingCall()"><i class="fa-solid fa-phone"></i></button><button class="decline" onclick="declineIncomingCall()"><i class="fa-solid fa-phone-slash"></i></button></div></div><div class="call-controls" id="active-call-controls"><button class="call-control" onclick="toggleMute()" id="mute-button" title="بی‌صدا کردن میکروفون" aria-label="بی‌صدا کردن میکروفون"><i class="fa-solid fa-microphone"></i></button><button class="call-control end" onclick="endCall()" title="پایان تماس" aria-label="پایان تماس"><i class="fa-solid fa-phone-slash"></i></button><button class="call-control" onclick="toggleSpeaker()" id="speaker-button" title="قطع یا وصل صدای مخاطب" aria-label="قطع یا وصل صدای مخاطب"><i class="fa-solid fa-volume-high"></i></button><button class="call-control" onclick="toggleCamera()" id="toggle-camera-button" title="خاموش‌کردن دوربین" aria-label="خاموش‌کردن دوربین" hidden><i class="fa-solid fa-video"></i></button></div><div id="call-video-stage" class="call-video-stage" hidden><video id="remote-call-video" autoplay playsinline></video><video id="local-call-video" autoplay playsinline muted></video></div><audio id="remote-audio" autoplay playsinline></audio></div>
   <div class="image-preview" id="image-preview"><div class="image-card"><h3>آماده‌سازی تصویر</h3><img id="image-preview-img" alt="پیش‌نمایش تصویر"><label>کیفیت فشرده‌سازی: <b id="quality-label">۸۰٪</b></label><input id="image-quality" type="range" min="35" max="95" value="80" oninput="updateImageQuality(this.value)"><p class="help" id="image-size-label">در حال محاسبه حجم...</p><div class="image-actions"><button class="btn outline" onclick="cancelImage()">انصراف</button><button class="btn" id="send-image-button" onclick="sendPreparedImage()">ارسال تصویر</button></div></div></div>
   <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadProfileAvatar(event)">
   <div class="toast" id="toast"></div>
@@ -790,7 +798,7 @@ window.toggleAuthMode = () => {
 };
 window.LimoV2Ready = null;
 window.ensureLimoV2 = async () => {
-  if (window.LimoV2 && window.LimoV214) return window.LimoV2;
+  if (window.LimoV2 && window.LimoV214 && window.LimoAppCenter && window.LimoV2175) return window.LimoV2;
   if (!window.LimoV2Ready) {
     window.LimoV2Ready = (async () => {
       if (location.protocol === 'file:') throw new Error('اجرای مستقیم index.html با file:// پشتیبانی نمی‌شود؛ پروژه را روی HTTPS مانند GitHub Pages یا Cloudflare Pages منتشر کنید.');
@@ -812,11 +820,20 @@ window.ensureLimoV2 = async () => {
       const addonSample = (await addonProbe.clone().text()).slice(0, 240).trimStart().toLowerCase();
       if (addonSample.startsWith('<!doctype html') || addonSample.startsWith('<html')) throw new Error('به‌جای ماژول ۲.۱۴ صفحه HTML یا 404 دریافت شد.');
       await import(addonUrl);
-      const appCenterUrl = new URL('./src/limo-app-center.js?build=2174-appcenter', import.meta.url).href;
+      const appCenterUrl = new URL('./src/limo-app-center.js?build=2175-appcenter', import.meta.url).href;
       const appCenterProbe = await fetch(appCenterUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
       if (!appCenterProbe.ok) throw new Error('ماژول App Center نسخه ۲.۱۷ دریافت نشد (HTTP ' + appCenterProbe.status + ').');
       await import(appCenterUrl);
       if (!window.LimoAppCenter) throw new Error('ماژول App Center بارگذاری نشد.');
+      const roadUrl = new URL('./src/limo-v2-17-5.js?build=2175-roadmap', import.meta.url).href;
+      const roadProbe = await fetch(roadUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
+      if (!roadProbe.ok) throw new Error('ماژول تکمیلی ۲.۱۷.۵ دریافت نشد (HTTP ' + roadProbe.status + ').');
+      const roadMime = (roadProbe.headers.get('content-type') || '').toLowerCase();
+      if (roadMime && !/(javascript|ecmascript)/.test(roadMime)) throw new Error('نوع فایل ماژول تکمیلی معتبر نیست.');
+      const roadSample = (await roadProbe.clone().text()).slice(0, 240).trimStart().toLowerCase();
+      if (roadSample.startsWith('<!doctype html') || roadSample.startsWith('<html')) throw new Error('به‌جای ماژول ۲.۱۷.۵ صفحه HTML یا 404 دریافت شد.');
+      await import(roadUrl);
+      if (!window.LimoV2175) throw new Error('ماژول ۲.۱۷.۵ بارگذاری نشد.');
       if (!window.LimoV214) throw new Error('ماژول اصلی بارگذاری شد اما افزونه ۲.۱۴ ثبت نشد.');
       return window.LimoV2;
     })().catch(error => { window.LimoV2Ready = null; throw error; });
@@ -825,11 +842,11 @@ window.ensureLimoV2 = async () => {
 };
 window.openSubMenu = async key => {
   if (!currentUserData) return openAuth();
-  const featureKeys=['world','ai','space','mini','schedule','premium','language','limoid','install','diagnostics',
+  const featureKeys=['world','ai','space','mini','schedule','calendar','saved','video','support','premium','language','limoid','install','diagnostics',
     'appcenter','shell','secure','contacts','worldplus','games','music','market','search','news','posters',
     'live','decision','voice','inbox','offline','studio','reputation','privacy','sessions'];
   $('submenu').classList.add('active');
-  if (featureKeys.includes(key) && (!window.LimoV2 || !window.LimoV214)) {
+  if (featureKeys.includes(key) && (!window.LimoV2 || !window.LimoV214 || !window.LimoAppCenter || !window.LimoV2175)) {
     $('submenu-title').textContent='در حال بارگذاری…';
     $('submenu-body').textContent='در حال اتصال به ماژول قابلیت‌ها…';
     try { await window.ensureLimoV2(); }
@@ -1105,18 +1122,23 @@ async function compressProfileAvatar(file) {
     }
   } catch { if (objectUrl) URL.revokeObjectURL(objectUrl); throw new Error('خواندن تصویر ممکن نشد؛ یک فایل تصویری معتبر انتخاب کنید.'); }
   try {
-    const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    const context = canvas.getContext('2d', { alpha: false });
-    if (!context) throw new Error('امکان پردازش تصویر در این مرورگر وجود ندارد.');
-    context.fillStyle = '#ffffff'; context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.86));
-    if (!blob) throw new Error('فشرده‌سازی تصویر ناموفق بود.');
-    if (blob.size > 2 * 1024 * 1024) throw new Error('حجم تصویر فشرده‌شده بیش از حد مجاز است.');
-    return blob;
+    const maxSides = [512, 420, 340, 280, 224, 176];
+    const qualities = [0.82, 0.72, 0.62, 0.52, 0.42];
+    for (const maxSide of maxSides) {
+      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d', { alpha: false });
+      if (!context) throw new Error('امکان پردازش تصویر در این مرورگر وجود ندارد.');
+      context.fillStyle = '#ffffff'; context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      for (const quality of qualities) {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', quality));
+        if (blob && blob.size <= 100 * 1024) return blob;
+      }
+    }
+    throw new Error('نتوانستم تصویر را به کمتر از ۱۰۰ کیلوبایت برسانم؛ تصویر ساده‌تر یا کم‌جزئیات‌تری انتخاب کن.');
   } finally { bitmap.close?.(); if (objectUrl) URL.revokeObjectURL(objectUrl); }
 }
 function profileAvatarPathFromUrl(value) {
@@ -2203,7 +2225,7 @@ function buildMessageEl(message, animate) {
     const video = document.createElement('video'); video.controls = true; video.playsInline = true; video.preload = 'metadata'; video.className = 'message-video';
     video.setAttribute('controlsList', 'nodownload'); bubble.appendChild(video); loadSignedMedia(video, message.attachmentPath, message.expiresAt);
   }
-  if (message.text && !(message.text.startsWith('::limo-audio::'))) { const text = document.createElement('div'); text.className = 'msg-text'; text.textContent = message.text; bubble.appendChild(text); }
+  if (message.text && !(message.text.startsWith('::limo-audio::'))) { const text = document.createElement('div'); const sticker = window.LimoV2175?.isSticker?.(message.text); text.className = sticker ? 'msg-text limo-live-sticker' : 'msg-text'; if (sticker) bubble.classList.add('limo-sticker-bubble'); text.textContent = message.text; bubble.appendChild(text); }
   const meta = document.createElement('div'); meta.className = 'msg-meta';
   const time = document.createElement('span'); time.textContent = displayTime(message.createdAt); meta.appendChild(time);
   if (message.edited) { const edited = document.createElement('span'); edited.className = 'edited'; edited.textContent = 'ویرایش‌شده'; meta.appendChild(edited); }
@@ -3047,17 +3069,31 @@ function botReply(text) {
 
 // تماس صوتی WebRTC؛ اطلاعات برقراری تماس در سرور برنامه نگهداری می‌شود.
 function otherParticipant() { return currentChatParticipants.find(uid => uid !== currentUserData.uid); }
-function showCallScreen(name, status, incoming = false) {
-  $('call-name').textContent = name || 'کاربر'; $('call-status').textContent = status; $('call-label').textContent = incoming ? 'تماس ورودی' : 'تماس صوتی';
-  $('incoming-actions').style.display = incoming ? 'flex' : 'none'; $('active-call-controls').style.display = incoming ? 'none' : 'flex'; $('call-overlay').classList.add('show');
+let callMode = 'audio';
+function showCallScreen(name, status, incoming = false, video = false) {
+  callMode = video ? 'video' : 'audio';
+  $('call-name').textContent = name || 'کاربر';
+  $('call-status').textContent = status;
+  $('call-label').textContent = (incoming ? 'تماس ورودی ' : 'تماس ') + (video ? 'تصویری' : 'صوتی');
+  $('incoming-actions').style.display = incoming ? 'flex' : 'none';
+  $('active-call-controls').style.display = incoming ? 'none' : 'flex';
+  const stage = $('call-video-stage'); if (stage) stage.hidden = !video;
+  const camera = $('toggle-camera-button'); if (camera) camera.hidden = !video;
+  $('call-overlay').classList.add('show');
 }
 function cleanupCall(updateServer = true) {
   if (callChannel) removeChannel(callChannel); callChannel = null;
   if (iceChannel) removeChannel(iceChannel); iceChannel = null;
   if (callPc) { callPc.close(); callPc = null; }
   if (localStream) { localStream.getTracks().forEach(track => track.stop()); localStream = null; }
-  $('remote-audio').srcObject = null; $('call-overlay').classList.remove('show');
-  callRow = null; callRole = null; callMuted = false; pendingIncoming = null; seenIceCandidates = new Set(); pendingIceCandidates = [];
+  const remoteVideo = $('remote-call-video'), localVideo = $('local-call-video');
+  if (remoteVideo) remoteVideo.srcObject = null;
+  if (localVideo) localVideo.srcObject = null;
+  $('remote-audio').srcObject = null;
+  const stage = $('call-video-stage'); if (stage) stage.hidden = true;
+  const camera = $('toggle-camera-button'); if (camera) camera.hidden = true;
+  $('call-overlay').classList.remove('show');
+  callRow = null; callRole = null; callMode = 'audio'; callMuted = false; pendingIncoming = null; seenIceCandidates = new Set(); pendingIceCandidates = [];
 }
 function makePeerConnection() {
   const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun2.l.google.com:19302' }, { urls: 'stun:stun3.l.google.com:19302' }] });
@@ -3067,7 +3103,7 @@ function makePeerConnection() {
       if (error) console.warn('ICE candidate:', error.message);
     }
   };
-  pc.ontrack = event => { const audio = $('remote-audio'); audio.srcObject = event.streams[0]; audio.play().catch(() => {}); };
+  pc.ontrack = event => { const stream = event.streams[0]; if (callMode === 'video') { const video = $('remote-call-video'); if (video) { video.srcObject = stream; video.play().catch(() => {}); } } else { const audio = $('remote-audio'); audio.srcObject = stream; audio.play().catch(() => {}); } };
   pc.onconnectionstatechange = () => {
     if (pc.connectionState === 'connected') $('call-status').textContent = 'تماس برقرار است';
     if (pc.connectionState === 'disconnected') $('call-status').textContent = 'اتصال ناپایدار است؛ در حال تلاش مجدد…';
@@ -3111,28 +3147,52 @@ function watchCallDocument() {
       if (['ended','declined'].includes(data.status)) { showToast(data.status === 'declined' ? 'تماس رد شد' : 'تماس پایان یافت'); cleanupCall(false); }
     }).subscribe();
 }
-window.startVoiceCall = async () => {
+async function startLimoCall(mode = 'audio') {
   const callee = otherParticipant();
-  if (!callee || currentChatType!=='private' || currentChatParticipants.length!==2) return showToast('تماس فقط در گفتگوی خصوصی دونفره فعال است');
-  if (!window.isSecureContext) return showToast('تماس صوتی به HTTPS نیاز دارد');
-  if (!navigator.mediaDevices?.getUserMedia) return showToast('مرورگر به میکروفون دسترسی نمی‌دهد');
+  if (!callee || currentChatType !== 'private' || currentChatParticipants.length !== 2) return showToast('تماس فقط در گفتگوی خصوصی دونفره فعال است');
+  if (!window.isSecureContext) return showToast('تماس به HTTPS نیاز دارد');
+  if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) return showToast('قابلیت تماس در این مرورگر در دسترس نیست');
   try {
-    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); callRole = 'caller';
-    callPc = makePeerConnection(); localStream.getTracks().forEach(track => callPc.addTrack(track, localStream));
-    const { data: call, error } = await supabase.from('calls').insert({ caller_id: currentUserData.uid, caller_name: currentUserData.displayName, callee_id: callee, chat_id: currentChatId, status: 'ringing' }).select('*').single();
-    if (error) throw error; callRow = call;
+    callMode = mode === 'video' ? 'video' : 'audio';
+    const constraints = { audio: true, video: callMode === 'video' ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 360 } } : false };
+    localStream = await navigator.mediaDevices.getUserMedia(constraints);
+    const localVideo = $('local-call-video');
+    if (localVideo && callMode === 'video') { localVideo.srcObject = localStream; localVideo.play().catch(() => {}); }
+    callRole = 'caller';
+    callPc = makePeerConnection();
+    localStream.getTracks().forEach(track => callPc.addTrack(track, localStream));
+    const { data: call, error } = await supabase.from('calls').insert({
+      caller_id: currentUserData.uid, caller_name: currentUserData.displayName,
+      callee_id: callee, chat_id: currentChatId, status: 'ringing', call_type: callMode
+    }).select('*').single();
+    if (error) throw error;
+    callRow = call;
     await listenForCandidates('callee');
     const offer = await callPc.createOffer(); await callPc.setLocalDescription(offer);
     const { error: updateError } = await supabase.from('calls').update({ offer: { type: offer.type, sdp: offer.sdp } }).eq('id', callRow.id);
     if (updateError) throw updateError;
-    createAvatar($('call-avatar'), currentChatAvatar || currentChatName); showCallScreen(currentChatName, 'در حال تماس...'); watchCallDocument();
-  } catch (error) { console.error(error); cleanupCall(); showToast('شروع تماس ناموفق بود: ' + error.message); }
+    createAvatar($('call-avatar'), currentChatAvatar || currentChatName);
+    showCallScreen(currentChatName, 'در حال تماس...', false, callMode === 'video');
+    watchCallDocument();
+  } catch (error) {
+    console.error(error); cleanupCall();
+    showToast('شروع تماس ناموفق بود: ' + (error?.message || error));
+  }
+}
+window.startVoiceCall = () => startLimoCall('audio');
+window.startVideoCall = () => startLimoCall('video');
+window.toggleCamera = () => {
+  if (!localStream || callMode !== 'video') return;
+  const track = localStream.getVideoTracks()[0]; if (!track) return;
+  track.enabled = !track.enabled;
+  const button = $('toggle-camera-button');
+  if (button) { button.style.opacity = track.enabled ? '1' : '.5'; button.title = track.enabled ? 'خاموش‌کردن دوربین' : 'روشن‌کردن دوربین'; }
 };
 function watchIncomingCalls() {
   if (incomingCallChannel) removeChannel(incomingCallChannel);
   const receiveCall = row => {
     if (pendingIncoming?.id === row.id || row.status !== 'ringing') return;
-    pendingIncoming = row; createAvatar($('call-avatar'), row.caller_name || 'ل'); showCallScreen(row.caller_name || 'تماس ورودی', 'در حال تماس...', true);
+    pendingIncoming = row; createAvatar($('call-avatar'), row.caller_name || 'ل'); showCallScreen(row.caller_name || 'تماس ورودی', 'در حال تماس...', true, row.call_type === 'video');
   };
   supabase.from('calls').select('*').eq('callee_id', currentUserData.uid).eq('status','ringing').then(({ data, error }) => { if (!error) (data || []).forEach(receiveCall); });
   incomingCallChannel = supabase.channel(uniqueTopic('incoming-calls-' + currentUserData.uid))
@@ -3145,14 +3205,29 @@ window.acceptIncomingCall = async () => {
     const { data: call, error } = await supabase.from('calls').select('*').eq('id', pendingIncoming.id).single();
     if (error) throw error;
     if (!call.offer) { showToast('تماس هنوز در حال آماده‌سازی است؛ چند لحظه بعد دوباره پاسخ دهید.'); return; }
-    callRow = call; callRole = 'callee'; localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    callRow = call; callRole = 'callee'; callMode = call.call_type === 'video' ? 'video' : 'audio';
+    localStream = await navigator.mediaDevices.getUserMedia({
+      audio: true,
+      video: callMode === 'video' ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 360 } } : false
+    });
+    const localVideo = $('local-call-video');
+    if (localVideo && callMode === 'video') { localVideo.srcObject = localStream; localVideo.play().catch(() => {}); }
     callPc = makePeerConnection(); localStream.getTracks().forEach(track => callPc.addTrack(track, localStream));
-    await listenForCandidates('caller'); await callPc.setRemoteDescription(new RTCSessionDescription(call.offer)); await flushPendingIceCandidates();
+    await listenForCandidates('caller');
+    await callPc.setRemoteDescription(new RTCSessionDescription(call.offer));
+    await flushPendingIceCandidates();
     const answer = await callPc.createAnswer(); await callPc.setLocalDescription(answer);
     const { error: updateError } = await supabase.from('calls').update({ answer: { type: answer.type, sdp: answer.sdp }, status: 'active' }).eq('id', callRow.id);
     if (updateError) throw updateError;
-    watchCallDocument(); $('incoming-actions').style.display = 'none'; $('active-call-controls').style.display = 'flex'; $('call-status').textContent = 'تماس برقرار شد';
-  } catch (error) { console.error(error); showToast('پاسخ به تماس ممکن نشد: ' + error.message); cleanupCall(); }
+    watchCallDocument();
+    $('incoming-actions').style.display = 'none';
+    $('active-call-controls').style.display = 'flex';
+    $('call-status').textContent = 'تماس برقرار شد';
+    $('call-video-stage').hidden = callMode !== 'video';
+    $('toggle-camera-button').hidden = callMode !== 'video';
+  } catch (error) {
+    console.error(error); showToast('پاسخ به تماس ممکن نشد: ' + error.message); cleanupCall();
+  }
 };
 window.declineIncomingCall = async () => {
   if (pendingIncoming) await supabase.from('calls').update({ status: 'declined', ended_at: new Date().toISOString() }).eq('id', pendingIncoming.id);
@@ -3523,6 +3598,17 @@ window.pickChatTheme = () => {
   overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
   overlay.append(card); document.body.append(overlay);
 };
+
+async function loadLimoBrandLogo() {
+  try {
+    const { data, error } = await supabase.from('limo_app_settings').select('value').eq('key','brand_logo').maybeSingle();
+    const path = data?.value?.path;
+    if (error || !path || typeof path !== 'string' || path.includes('..')) return;
+    const { data: asset } = supabase.storage.from('limo-brand-assets').getPublicUrl(path);
+    if (asset?.publicUrl) { document.querySelectorAll('[data-limo-brand-logo]').forEach(image => { image.src = asset.publicUrl; }); const favicon = document.getElementById('limo-favicon'); if (favicon) { favicon.href = asset.publicUrl; favicon.type = path.toLowerCase().endsWith('.png') ? 'image/png' : path.toLowerCase().endsWith('.webp') ? 'image/webp' : 'image/jpeg'; } }
+  } catch (error) { console.info('Custom brand logo unavailable; using built-in logo.', error?.message || error); }
+}
+void loadLimoBrandLogo();
 
 window.LimoCore = {
   supabase,

@@ -528,15 +528,18 @@
     if (!requireUser()) return;
     worldTab = 'feed';
     setPage('Limo World · Professional',
-      '<div class="l14-card"><h3>' + t('جامعه و فرصت‌های حرفه‌ای','Community and professional opportunities') + '</h3><p class="l14-muted">' + t('پست‌های عمومی، دنبال‌کردن کاربران و آگهی‌های شغلی در یک فضای مشترک.','Public posts, follows and job listings in one community.') + '</p><div class="l14-tabs"><button id="l14-world-tab-feed" class="active" onclick="LimoV214.worldTab(\'feed\')">' + t('فید اجتماعی','Social feed') + '</button><button id="l14-world-tab-jobs" onclick="LimoV214.worldTab(\'jobs\')">' + t('فرصت‌های شغلی','Jobs') + '</button></div><div id="l14-world-content"></div></div>');
+      '<div class="l14-card"><h3>' + t('جامعه و فرصت‌های حرفه‌ای','Community and professional opportunities') + '</h3><p class="l14-muted">' + t('پست‌های عمومی، دنبال‌کردن کاربران و آگهی‌های شغلی در یک فضای مشترک.','Public posts, follows and job listings in one community.') + '</p><div class="l14-tabs"><button id="l14-world-tab-feed" class="active" onclick="LimoV214.worldTab(\'feed\')">' + t('فید اجتماعی','Social feed') + '</button><button id="l14-world-tab-stories" onclick="LimoV214.worldTab(\'stories\')">' + t('داستان‌ها','Stories') + '</button><button id="l14-world-tab-jobs" onclick="LimoV214.worldTab(\'jobs\')">' + t('فرصت‌های شغلی','Jobs') + '</button></div><div id="l14-world-content"></div></div>');
     worldTab('feed');
   }
   function worldTab(name) {
-    if (name !== 'feed' && name !== 'jobs') return;
+    if (!['feed','jobs','stories'].includes(name)) return;
     worldSection = name;
     $('l14-world-tab-feed') && $('l14-world-tab-feed').classList.toggle('active',name === 'feed');
     $('l14-world-tab-jobs') && $('l14-world-tab-jobs').classList.toggle('active',name === 'jobs');
-    if (name === 'feed') loadWorldFeed(); else renderJobs();
+    $('l14-world-tab-stories') && $('l14-world-tab-stories').classList.toggle('active',name === 'stories');
+    if (name === 'feed') loadWorldFeed();
+    else if (name === 'jobs') renderJobs();
+    else window.LimoV2175?.renderWorldStories?.();
   }
   async function loadWorldFeed() {
     const target = $('l14-world-content');
@@ -574,6 +577,9 @@
   async function createWorldPost() {
     const field = $('l14-world-post'), body = field ? field.value.trim() : '';
     if (!body) return;
+    const {data:plan,error:planError}=await db.from('profiles').select('is_premium,premium_expires_at').eq('id',uid()).maybeSingle();
+    if(planError)return toast(t('بررسی اشتراک Premium ناموفق بود: ','Could not verify Premium: ')+planError.message);
+    if(!plan?.is_premium||(plan.premium_expires_at&&Date.parse(plan.premium_expires_at)<=Date.now()))return toast(t('انتشار پست در Limo World مخصوص کاربران Premium است.','Publishing to Limo World is a Premium feature.'));
     const result = await db.from('limo_world_posts').insert({author_id:uid(),body:body});
     if (result.error) return toast(t('انتشار پست ناموفق بود: ','Post could not be published: ') + result.error.message);
     toast(t('پست منتشر شد.','Post published.'));
