@@ -30,7 +30,7 @@ check('login recovers profile reads through secure authenticated RPC',app.includ
 check('post-authentication UI failures cannot clear a valid profile session',app.includes('The authenticated profile is now valid')&&app.includes("safeStep('profile-render'")&&app.includes("safeStep('main-navigation'")&&!app.includes("currentUserData.uid.replaceAll"));
 check('profile avatar rendering tolerates absent DOM targets',app.includes('function createAvatar(target, value) {\n  if (!target) return;'));
 const settingsUi=read('src/limo-v2-15-ui.js');
-check('v2.13 settings profile card and original grouped rows are restored',app.includes('id="settings-avatar"')&&app.includes('id="settings-name"')&&app.includes('id="settings-username"')&&app.includes('class="settings-scroll settings-v205"'));
+check('2.16.4 settings profile identity and avatar controls are rendered',app.includes('id="settings-avatar"')&&app.includes('id="settings-name"')&&app.includes('id="settings-username"')&&app.includes('id="settings-public-id"')&&app.includes('openProfileAvatarPicker()'));
 check('v2.15 UI layer is not injected over the original v2.13 interface',!app.includes("await import('./src/limo-v2-15-ui.js"));
 check('v2.13 five-tab navigation remains in original document markup',app.includes("switchTab('main',this)")&&app.includes("switchTab('calls',this)")&&app.includes("switchTab('apps',this)")&&app.includes("switchTab('settings',this)")&&app.includes("switchTab('profile',this)") );
 check('v2.14 feature modules load while v2.15 UI override stays disabled',app.includes("await window.ensureLimoV2()")&&app.includes("new URL('./src/limo-v2-14.js?build=2163-new-message-runtime', import.meta.url)")&&!app.includes("await import('./src/limo-v2-15-ui.js"));
@@ -52,7 +52,7 @@ check('session writes use owner checked RPC',sql204.includes('user_id=auth.uid()
 check('session Edge reads trusted IP headers only',sessionEdge.includes("req.headers.get('cf-connecting-ip')")&&!sessionEdge.includes('body.ip_address'));
 check('session Edge validates JWT and uses fixed CORS',sessionEdge.includes('userClient.auth.getUser()')&&sessionEdge.includes('ALLOWED_ORIGIN')&&!sessionEdge.includes('allowedOrigin'));
 check('session Edge has no duplicate registration call',((sessionEdge.match(/limo_register_device_session/g)||[]).length===1));
-check('settings are grouped with colored icon rows',app.includes('settings-group')&&app.includes('--row-tone:#2196d2'));
+check('2.16.4 Settings uses colored Telegram-inspired icon rows in grouped cards',app.includes('tg-settings-card')&&app.includes('tg-settings-row')&&app.includes('tg-settings-icon tg-blue')&&app.includes('tg-settings-icon tg-green'));
 check('Apps uses searchable store catalogue',app.includes('apps-catalog')&&app.includes('filterLimoApps')&&app.includes('apps-featured'));
 check('New Message page provides direct group and channel actions without the obsolete create menu',app.includes("window.openCommunityCreateDialog('group')")&&app.includes("window.openCommunityCreateDialog('channel')")&&!app.includes('create-menu-overlay'));
 check('archive state and customizable inbox filters exist',app.includes('archivedChatKeys')&&app.includes('renderInboxTabs')&&app.includes('addInboxFilter')&&sql205.includes('archived boolean'));
@@ -68,7 +68,7 @@ check('Push Edge restricts message table and validates author',pushEdge.includes
 check('Push Edge keeps secrets on server',pushEdge.includes('SUPABASE_SERVICE_ROLE_KEY')&&pushEdge.includes('VAPID_PRIVATE_KEY')&&!app.includes('VAPID_PRIVATE_KEY'));
 check('Push Edge honors per-user preview preference and stale endpoint cleanup',pushEdge.includes('notificationPreview')&&pushEdge.includes('statusCode === 410'));
 check('Push database table has owner RLS policies',sql205.includes('create table if not exists public.push_subscriptions')&&sql205.includes('limo_push_subscriptions_insert_self'));
-check('service worker handles Push and notification clicks with refreshed v2.13 UI cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.16.4-new-message-runtime')&&!sw.includes("'./src/limo-v2-15-ui.js'")&&sw.includes("'./src/limo-v2-14.js'"));
+check('service worker handles Push and notification clicks with refreshed v2.16.4 Settings cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.16.4-telegram-settings')&&!sw.includes("'./src/limo-v2-15-ui.js'")&&sw.includes("'./src/limo-v2-14.js'"));
 check('English UI strings are reversible back to Persian',mod.includes('localeOriginalText')&&mod.includes('localeOriginalAttrs')&&mod.includes('Object.assign(basicTranslations'));
 check('deep links validate membership before opening private chats',mod.includes("params.get('chat')")&&mod.includes("eq('user_id',user().uid)"));
 check('logo uses vector asset',app.includes('src="./logo.svg"')&&fs.existsSync(path.join(root,'logo.svg')));
@@ -80,7 +80,7 @@ check('2.05 migration is repeat-safe',sql205.includes('add column if not exists'
 
 const avatarMigration=read('supabase/migrations/limochat-v2.05-profile-avatar-migration.sql');
 check('profile page is a dedicated tab with a large avatar',app.includes('id="screen-profile"')&&app.includes('profile-page-avatar')&&app.includes("switchTab('profile',this)"));
-check('settings profile card opens the profile page',app.includes('onclick="openMyProfile()"')&&app.includes('window.openMyProfile'));
+check('2.16.4 settings profile header opens image picker and current profile details',app.includes('onclick="openProfileAvatarPicker()"')&&app.includes('settings-public-id')&&app.includes('window.openMyProfile'));
 check('profile page renders current name, username, bio and Premium status',app.includes('profile-page-name')&&app.includes('profile-page-username')&&app.includes('profile-page-bio')&&app.includes('profile-page-status'));
 check('custom avatar upload is available to every authenticated user',app.includes('window.openProfileAvatarPicker')&&!app.includes('بارگذاری تصویر دلخواه فقط برای Premium'));
 check('custom avatar upload compresses and validates images',app.includes('compressProfileAvatar')&&app.includes('512 / Math.max')&&app.includes('image/webp')&&app.includes('8 * 1024 * 1024'));
@@ -163,7 +163,7 @@ check('Limo Offline points to the existing local workspace',addon.includes('func
 check('Limo Studio reuses existing World and event poster tools',addon.includes('function renderStudio()')&&addon.includes("go('worldplus')")&&addon.includes("go('posters')"));
 check('Limo Reputation does not invent an unbacked trust score',addon.includes('function renderReputation()')&&addon.includes('امتیاز عمومی هنوز فعال نیست'));
 check('new App Center routes are registered and publicly exposed', ['live:renderLimoLive','decision:renderDecision','voice:renderVoiceHub','inbox:renderInboxHub','offline:renderOfflineHub','studio:renderStudio','reputation:renderReputation'].every(route=>addon.includes(route))&&['renderLimoLive','renderDecision','renderVoiceHub','renderInboxHub','renderOfflineHub','renderStudio','renderReputation'].every(fn=>addon.includes(fn)));
-check('v2.16.4 feature modules are included in service worker cache and query matching',sw.includes('limo-chat-v2.16.4-new-message-runtime')&&sw.includes('limo-v2-14')&&sw.includes("caches.match(r,{ignoreSearch:true})"));
+check('v2.16.4 feature modules are included in service worker cache and query matching',sw.includes('limo-chat-v2.16.4-telegram-settings')&&sw.includes('limo-v2-14')&&sw.includes("caches.match(r,{ignoreSearch:true})"));
 check('profile read failures use authenticated ensure_limo_profile fallback',app.includes('if (profileError || !profile)')&&app.includes('PROFILE_READ_AND_RPC_FAILED'));
 check('valid auth profile is retained when optional UI initialization throws',app.includes("safeStep('profile-render'")&&app.includes("safeStep('main-navigation'")&&app.includes('The authenticated profile is now valid.'));
 
