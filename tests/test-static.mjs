@@ -91,7 +91,7 @@ check('profile page is a dedicated tab with a large avatar',app.includes('id="sc
 check('2.16.6 settings profile header opens image picker and current profile details',app.includes('onclick="openProfileAvatarPicker()"')&&app.includes('settings-public-id')&&app.includes('window.openMyProfile'));
 check('profile page renders current name, username, bio and Premium status',app.includes('profile-page-name')&&app.includes('profile-page-username')&&app.includes('profile-page-bio')&&app.includes('profile-page-status'));
 check('custom avatar upload is available to every authenticated user',app.includes('window.openProfileAvatarPicker')&&!app.includes('بارگذاری تصویر دلخواه فقط برای Premium'));
-check('custom avatar upload compresses and validates images',app.includes('compressProfileAvatar')&&app.includes('512 / Math.max')&&app.includes('image/webp')&&app.includes('8 * 1024 * 1024'));
+check('custom avatar upload compresses and validates images',app.includes('compressProfileAvatar')&&app.includes('const maxSides = [512, 420, 340, 280, 224, 176]')&&app.includes('blob.size <= 100 * 1024')&&app.includes('image/webp')&&app.includes('8 * 1024 * 1024'));
 check('avatar upload updates profile row and rolls back failed objects',app.includes("storage.upload(path, blob")&&app.includes("update({ avatar_url: publicUrl })")&&app.includes("remove([uploadedPath])"));
 check('profile avatar bucket restricts uploads to the authenticated owner folder',sql207.includes('profile-avatars')&&sql207.includes("(storage.foldername(name))[1]=(select auth.uid())::text"));
 check('profile avatar bucket is public-read but owner-write',sql207.includes('profile_avatars_read')&&sql207.includes('profile_avatars_insert_own')&&sql207.includes('profile_avatars_delete_own'));
