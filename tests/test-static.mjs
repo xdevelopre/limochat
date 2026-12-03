@@ -167,12 +167,13 @@ check('v2.16.0 feature modules are included in service worker cache and query ma
 check('profile read failures use authenticated ensure_limo_profile fallback',app.includes('if (profileError || !profile)')&&app.includes('PROFILE_READ_AND_RPC_FAILED'));
 check('valid auth profile is retained when optional UI initialization throws',app.includes("safeStep('profile-render'")&&app.includes("safeStep('main-navigation'")&&app.includes('The authenticated profile is now valid.'));
 
-const report=`Limo Chat 2.16.0 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
-fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
-
 const pollSql=read('supabase/migrations/20261203090000_limo_v2_16_shared_decision_polls.sql');
 check('Limo Decision uses persistent shared polls and votes with RLS',pollSql.includes('create table if not exists public.limo_decision_polls')&&pollSql.includes('create table if not exists public.limo_decision_votes')&&pollSql.includes('enable row level security'));
 check('shared polls restrict creation, edits and deletion to the creator',pollSql.includes('created_by = (select auth.uid())')&&pollSql.includes('limo_decision_polls_update_owner')&&pollSql.includes('limo_decision_polls_delete_owner'));
 check('votes are one per authenticated account and option-validated',pollSql.includes('primary key (poll_id, user_id)')&&pollSql.includes('limo_validate_decision_vote')&&pollSql.includes('INVALID_POLL_OPTION'));
 check('shared poll tables are enabled for Realtime and authenticated Data API',pollSql.includes('alter publication supabase_realtime add table public.limo_decision_polls')&&pollSql.includes('alter publication supabase_realtime add table public.limo_decision_votes')&&pollSql.includes('grant select, insert on public.limo_decision_votes to authenticated'));
 check('Limo Decision subscribes to live poll and vote changes',addon.includes("table:'limo_decision_polls'")&&addon.includes("table:'limo_decision_votes'")&&addon.includes('function subscribeDecisionPolls'));
+
+const report=`Limo Chat 2.16.0 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
+fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
+
