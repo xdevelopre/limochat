@@ -49,9 +49,20 @@
     '.l14-post{background:var(--panel-solid);border:1px solid var(--border);border-radius:17px;padding:13px;margin:9px 0}.l14-post p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.9;margin:10px 0}',
     '.l14-secure-msg{border-radius:13px;padding:10px;margin:7px 0;background:var(--bg);font-size:12px;line-height:1.9;overflow-wrap:anywhere}.l14-secure-msg.mine{background:var(--primary-soft)}',
     '.l14-status{padding:10px;border-radius:12px;background:var(--primary-soft);font-size:10px;line-height:1.8;margin:8px 0}',
-    'html[data-theme="neon"]{--primary:#c6ff00;--primary-dark:#b7ef00;--primary-soft:rgba(198,255,0,.14);--bg:#090d14;--panel:rgba(17,24,34,.88);--panel-solid:#121b27;--chat-bg:#090f16;--text:#eff7ff;--muted:#9cabb8;--border:rgba(210,240,255,.13);--out:#26391c;--in:#182735;color-scheme:dark}'
   ].join('');
   if (!document.getElementById(style.id)) document.head.appendChild(style);
+
+  const accentFixStyle = document.createElement('style');
+  accentFixStyle.id = 'limo-accent-token-fix';
+  accentFixStyle.textContent = [
+    '.btn:not(.outline):not(.google):not(.danger),.send-btn,.badge-count,.switch:checked,.call-row button,.l14-btn:not(.secondary):not(.danger){background:var(--primary)!important;color:var(--on-primary)!important}',
+    '.fab,.avatar,.brand-mark{background:linear-gradient(135deg,var(--accent-light),var(--primary))!important}',
+    '.icon-btn,.nav-item.active,.setting-row:active,.l14-tile i,.l14-tabs button.active{background-color:var(--primary-soft)!important}',
+    '.icon-btn,.nav-item.active,.top-title,.setting-row>i:first-child,.chat-head-status,.sender,.pin-mark,.l14-tabs button.active,.l14-btn.secondary{color:var(--primary-dark)!important}',
+    '.btn:not(.outline):not(.google):not(.danger),.send-btn,.fab{box-shadow:0 7px 20px color-mix(in srgb,var(--primary) 28%,transparent)!important}',
+    'input[type=range],.image-card input{accent-color:var(--primary)!important}'
+  ].join('');
+  if (!document.getElementById(accentFixStyle.id)) document.head.appendChild(accentFixStyle);
 
   /* ------------------------------ LIMO SHELL ------------------------------ */
   const themes = [
@@ -79,11 +90,15 @@
     const soft = 'color-mix(in srgb,' + value + ' 16%, transparent)';
     const light = 'color-mix(in srgb,' + value + ' 68%, #fff)';
     const dark = 'color-mix(in srgb,' + value + ' 62%, #000)';
+    const rgb = r + ',' + g + ',' + b;
     [['--primary',value],['--primary-dark',dark],['--primary-soft',soft],
      ['--accent',value],['--accent-soft',soft],['--accent-light',light],
-     ['--on-primary',onPrimary]].forEach(([name,token]) => root.style.setProperty(name,token));
-    root.style.colorScheme = root.dataset.theme === 'dark' || root.dataset.theme === 'carbon' || root.dataset.theme === 'neon' ? 'dark' : (root.dataset.theme === 'light' ? 'light' : '');
+     ['--on-primary',onPrimary],['--accent-rgb',rgb],
+     ['--limo-accent-gradient','linear-gradient(135deg,' + light + ',' + value + ')']]
+      .forEach(([name,token]) => root.style.setProperty(name,token));
+    root.style.colorScheme = root.dataset.theme === 'carbon' ? 'dark' : 'light';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', value);
+    root.dataset.accent = value.toLowerCase();
     return value;
   }
   window.applyLimoAccent = syncAccent;
