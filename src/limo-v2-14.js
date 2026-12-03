@@ -648,8 +648,7 @@
       const ids = polls.map(p => p.id);
       let votes = [];
       if (ids.length) {
-        const voteResult = await db.from('limo_decision_votes')
-          .select('poll_id,user_id,option_index').in('poll_id',ids);
+        const voteResult = await db.rpc('limo_get_decision_poll_results',{p_poll_ids:ids});
         if (voteResult.error) throw voteResult.error;
         votes = Array.isArray(voteResult.data) ? voteResult.data : [];
       }
@@ -669,12 +668,12 @@
     target.innerHTML = polls.map(poll => {
       const options = Array.isArray(poll.options) ? poll.options : [];
       const pollVotes = votes.filter(v => v.poll_id === poll.id);
-      const mine = pollVotes.find(v => v.user_id === uid());
+      const mine = pollVotes.some(v => v.voted_by_me === true);
       const expired = !!poll.expires_at && new Date(poll.expires_at).getTime() <= Date.now();
       const open = !!poll.is_open && !expired;
       const total = pollVotes.length;
       const choices = options.map((label,index) => {
-        const count = pollVotes.filter(v => Number(v.option_index) === index).length;
+        const count = Number(pollVotes.find(v => Number(v.option_index) === index)?.vote_count || 0);
         const percent = total ? Math.round(count * 100 / total) : 0;
         const button = open && !mine
           ? '<button class="l14-btn" data-poll="' + esc(poll.id) + '" data-option="' + index + '" onclick="LimoV214.voteDecisionPoll(this.dataset.poll,Number(this.dataset.option))">' + esc(label) + '</button>'
