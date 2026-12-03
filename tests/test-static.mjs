@@ -293,5 +293,6 @@ check('2.17.5 App Center exposes Game, Music, Video, News, Apps and Shop Centers
 check('2.17.5 calendar, saved, video and support routes are registered',app.includes("'calendar','saved','video','support'")&&road.includes('calendarPage')&&road.includes('savedPage')&&road.includes('supportPage'));
 check('2.17.5 all new SQL tables enable RLS and authenticated grants only',migration.includes('alter table public.limo_saved_messages enable row level security')&&migration.includes('alter table public.limo_calendar_events enable row level security')&&migration.includes('alter table public.limo_world_stories enable row level security')&&migration.includes('to authenticated'));
 
+check('2.17.5 visible Settings version is current while document title is brand-only',app.includes('LimoChat 2.17.5')&&app.includes('<title>LimoChat</title>'));
 const report = `Limo Chat 2.17.1 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
