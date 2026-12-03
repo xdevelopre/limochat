@@ -1,6 +1,6 @@
-Limo Chat 2.16.6 — Accent color propagation fix
-- Fix custom accent color application across the complete interface, including legacy components that consume --accent aliases instead of --primary.
-- Centralize accent application in syncAccent(), updating --primary, --primary-dark, --primary-soft, --accent, --accent-soft, --accent-light and contrast-aware --on-primary.
-- Restore the saved accent at startup and reapply it when changing themes so theme CSS does not leave controls lime green.
-- Reset appearance clears every custom accent token.
+Limo Chat 2.16.7 — Accent, themes and text size
+- Route every accent picker through the same token synchronizer, including primary, dark, soft, accent aliases and contrast-aware text.
+- Reapply saved accent after theme changes and reset.
+- Reduce the theme catalogue to two supported choices: Aero White (light) and Carbon Black (dark), retaining legacy preference compatibility.
+- Add a persistent text-size control from 85% to 130%, with live preview and automatic scaling for dynamically rendered app content.
 - No database migrations or user data changes.
