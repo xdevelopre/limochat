@@ -1154,11 +1154,13 @@ async function loadPrefs() {
     const { data, error } = await supabase.from('user_settings').select('preferences').eq('user_id', currentUserData.uid).maybeSingle();
     if (!error && data?.preferences) userPrefs = { ...userPrefs, ...data.preferences };
   }
-  document.documentElement.dataset.theme = userPrefs.theme || 'aero';
+  userPrefs.theme = ['carbon','dark'].includes(userPrefs.theme) ? 'carbon' : 'aero';
+  document.documentElement.dataset.theme = userPrefs.theme;
   document.documentElement.classList.toggle('limo-reduced-motion', !!userPrefs.reduceMotion);
   document.documentElement.lang = userPrefs.locale || 'fa';
   document.documentElement.dir = userPrefs.direction || (userPrefs.locale === 'en' ? 'ltr' : 'rtl');
   applyAccent(userPrefs.primary || DEFAULT_ACCENT);
+  applyTextScale(Number(userPrefs.textScale || 1));
   localStorage.setItem(prefsKey(), JSON.stringify(userPrefs));
   renderInboxTabs();
 }
@@ -3074,6 +3076,7 @@ window.refreshCalls = async () => {
 // بازیابی رنگ/تم و رفتارهای عمومی رابط
 document.documentElement.dataset.theme = userPrefs.theme || 'aero';
 applyAccent(userPrefs.primary || DEFAULT_ACCENT);
+applyTextScale(Number(userPrefs.textScale || 1));
 window.setMessageExpiry?.(Number($('limo-expiry-select')?.value || 0));
 $('messages').addEventListener('scroll', () => { stickToBottom = isNearBottom($('messages')); }, { passive: true });
 document.addEventListener('pointerdown', event => {
