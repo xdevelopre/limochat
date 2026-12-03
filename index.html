@@ -390,13 +390,30 @@ button:focus-visible,.setting-row:focus-visible{outline:2px solid var(--primary)
 .settings-v205 .settings-group{margin-bottom:10px;border-radius:17px}
 .settings-v205 .setting-row{min-height:58px!important;padding:10px 2px!important}
 #screen-splash .btn.outline{border:1px solid #ffffff99;box-shadow:0 6px 20px #33551b22}
+
+.main-search-launch{display:flex;align-items:center;gap:11px;width:calc(100% - 28px);margin:7px 14px 5px;padding:13px 15px;border:1px solid var(--border);border-radius:18px;background:var(--panel-solid);color:var(--muted);text-align:right;font:12px Tahoma,Arial,sans-serif;box-shadow:0 4px 16px #00000008}
+.main-search-launch i{font-size:15px}.main-search-launch span{flex:1}.main-search-launch kbd{font:12px Tahoma;background:var(--bg);border-radius:7px;padding:3px 7px}
+.new-message-screen,.global-search-screen{background:var(--bg)}.new-message-topbar{display:grid;grid-template-columns:42px 1fr 42px;gap:8px;min-height:76px;background:var(--bg);border:0}.new-message-topbar .top-title{font-size:22px;font-weight:800;text-align:center}
+.new-message-scroll,.global-search-scroll{flex:1;overflow:auto;padding:12px 14px calc(28px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+.new-message-search{height:54px;border-radius:20px;display:flex;align-items:center;gap:13px;padding:0 16px;background:var(--panel-solid);border:1px solid var(--border);box-shadow:0 5px 20px #00000008;color:var(--muted)}
+.new-message-search input{border:0;outline:0;min-width:0;flex:1;background:transparent;color:var(--text);font:15px Tahoma,Arial,sans-serif}
+.new-message-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:17px 0 20px}.new-message-action{display:flex;align-items:center;gap:12px;min-height:76px;padding:12px;border:1px solid var(--border);border-radius:19px;background:var(--panel-solid);color:var(--text);text-align:right;box-shadow:0 5px 18px #00000008}
+.new-action-icon{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;color:#fff;font-size:21px;flex:none}.new-action-icon.group{background:linear-gradient(145deg,#35b9f4,#087cc5)}.new-action-icon.channel{background:linear-gradient(145deg,#5bda67,#19a83c)}
+.new-message-section-head{display:flex;align-items:center;justify-content:space-between;margin:3px 2px 10px}.new-message-section-head b{font-size:14px}.new-message-section-head small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.new-message-section-head button{border:0;background:var(--primary-soft);color:var(--primary-dark);border-radius:12px;padding:9px 11px;font:11px Tahoma,Arial,sans-serif}
+.new-message-contact-list{background:var(--panel-solid);border:1px solid var(--border);border-radius:23px;padding:7px 10px;box-shadow:0 7px 22px #00000008}.new-contact-row{width:100%;display:flex;align-items:center;gap:13px;padding:10px 4px;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);text-align:right;min-height:78px}.new-contact-row:last-child{border-bottom:0}
+.new-contact-avatar{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;overflow:hidden;flex:none;background:var(--primary-soft);color:var(--primary-dark);font-weight:800;font-size:19px}.new-contact-avatar img{width:100%;height:100%;object-fit:cover}.new-contact-copy{flex:1;min-width:0}.new-contact-copy b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.new-contact-copy small{display:block;color:var(--muted);font-size:11px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.new-contact-meta{font-size:10px;color:var(--muted);white-space:nowrap}
+.new-message-loading,.new-message-empty{padding:28px 12px;text-align:center;color:var(--muted);font-size:12px;line-height:2}.new-message-footnote{font-size:10px;color:var(--muted);line-height:1.9;padding:8px 5px}
+.global-search-field{margin-bottom:13px}.global-search-field button{border:0;background:var(--primary);color:#fff;border-radius:12px;width:38px;height:38px}.global-search-hints{display:flex;gap:7px;overflow:auto;padding:0 0 15px;scrollbar-width:none}.global-search-hints span{white-space:nowrap;padding:7px 10px;border-radius:999px;background:var(--panel-solid);border:1px solid var(--border);font-size:10px;color:var(--muted)}.global-search-results .l14-item{background:var(--panel-solid);border:1px solid var(--border);border-radius:16px;margin-bottom:8px;padding:13px}
+@media(max-width:380px){.new-message-action{gap:8px;padding:9px}.new-action-icon{width:42px;height:42px}}
 </style>
 </head>
 <body>
 <div id="app">
   <section id="screen-splash" class="screen splash active"><div class="logo"><img src="./logo.svg" alt="Limo Chat"></div><h1>لیمو چت</h1><p>گفت‌وگویی تازه، ساده و سبز</p></section>
   <section id="screen-auth" class="screen auth-screen"><div class="auth-card"><div class="brand-mark"><img src="./logo.svg" alt="Limo Chat"></div><h1 class="auth-title" id="auth-title">ورود به لیمو چت</h1><p class="auth-sub" id="auth-sub">با آیدی لیموچت و رمز عبور وارد شوید.</p><div class="field"><i class="fa-solid fa-user"></i><input id="auth-username" autocomplete="username" placeholder="آیدی کاربری" dir="ltr"></div><div class="field"><i class="fa-solid fa-lock"></i><input id="auth-password" type="password" autocomplete="current-password" placeholder="رمز عبور (حداقل ۶ کاراکتر)" dir="ltr"></div><button class="btn full" id="auth-submit" onclick="handleAuth()">ورود</button><button class="btn outline full" id="google-auth-button" type="button" onclick="signInWithGoogle()"><i class="fa-brands fa-google"></i> ادامه با Google</button><p class="auth-switch" onclick="toggleAuthMode()"><span id="auth-switch-text">حساب ندارید؟ <b>ثبت‌نام کنید</b></span></p><p class="tiny-note">برای ورود و ثبت‌نام از آیدی لیموچت و رمز عبور استفاده کنید.</p></div></section>
-  <section id="screen-main" class="screen"><header class="topbar"><div class="top-title">لیمو چت</div><div class="top-actions"><button class="icon-btn" aria-label="جستجو" onclick="openSubMenu('search')"><i class="fa-solid fa-magnifying-glass"></i></button><button class="icon-btn" aria-label="مخاطبان" onclick="openSubMenu('contacts')"><i class="fa-solid fa-user-group"></i></button><button class="icon-btn" aria-label="جهان لیمو" onclick="openSubMenu('world')"><i class="fa-solid fa-earth-americas"></i></button><button class="icon-btn" aria-label="تنظیمات" onclick="switchTab('settings')"><i class="fa-solid fa-gear"></i></button></div></header><div class="inbox-filters" id="chat-inbox-filters"><button class="active" data-filter="all" onclick="setInboxFilter('all')">همه</button><button class="inbox-add-filter" type="button" onclick="addInboxFilter()" aria-label="افزودن بخش"><i class="fa-solid fa-plus"></i></button></div><div class="scroll-area" id="chat-list"></div><button class="fab" onclick="openCreateMenu()" aria-label="ایجاد گفتگو، گروه یا کانال"><i class="fa-solid fa-plus"></i></button></section>
+  <section id="screen-main" class="screen"><header class="topbar"><div class="top-title">لیمو چت</div><div class="top-actions"><button class="icon-btn" aria-label="جستجو" onclick="openSubMenu('search')"><i class="fa-solid fa-magnifying-glass"></i></button><button class="icon-btn" aria-label="مخاطبان" onclick="openSubMenu('contacts')"><i class="fa-solid fa-user-group"></i></button><button class="icon-btn" aria-label="جهان لیمو" onclick="openSubMenu('world')"><i class="fa-solid fa-earth-americas"></i></button><button class="icon-btn" aria-label="تنظیمات" onclick="switchTab('settings')"><i class="fa-solid fa-gear"></i></button></div></header><button class="main-search-launch" type="button" onclick="openGlobalSearch()"><i class="fa-solid fa-magnifying-glass"></i><span>جستجوی آیدی، پیام، مخاطب و یادداشت…</span><kbd>⌕</kbd></button><div class="inbox-filters" id="chat-inbox-filters"><button class="active" data-filter="all" onclick="setInboxFilter('all')">همه</button><button class="inbox-add-filter" type="button" onclick="addInboxFilter()" aria-label="افزودن بخش"><i class="fa-solid fa-plus"></i></button></div><div class="scroll-area" id="chat-list"></div><button class="fab" onclick="openCreateMenu()" aria-label="پیام جدید"><i class="fa-solid fa-plus"></i></button></section>
+<section id="screen-new-message" class="screen new-message-screen"><header class="topbar new-message-topbar"><button class="icon-btn" onclick="closeNewMessagePage()" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title">پیام جدید</div><button class="icon-btn" onclick="importPhoneContacts()" aria-label="همگام‌سازی مخاطبان"><i class="fa-solid fa-address-book"></i></button></header><div class="new-message-scroll"><label class="new-message-search"><i class="fa-solid fa-magnifying-glass"></i><input id="new-message-query" type="search" placeholder="جستجوی مخاطب، آیدی یا شماره" oninput="filterNewMessageContacts(this.value)"></label><div class="new-message-actions"><button type="button" class="new-message-action" onclick="openCommunityCreateDialog('group')"><span class="new-action-icon group"><i class="fa-solid fa-user-group"></i></span><b>گروه جدید</b></button><button type="button" class="new-message-action" onclick="openCommunityCreateDialog('channel')"><span class="new-action-icon channel"><i class="fa-solid fa-bullhorn"></i></span><b>کانال جدید</b></button></div><div class="new-message-section-head"><div><b>مخاطبان</b><small id="new-message-contact-count">در حال بارگذاری مخاطبان…</small></div><button type="button" onclick="importPhoneContacts()"><i class="fa-solid fa-download"></i> همگام‌سازی گوشی</button></div><div id="new-message-contact-list" class="new-message-contact-list"><div class="new-message-loading">در حال بارگذاری…</div></div><p class="new-message-footnote">مخاطبان ثبت‌شده در لیمو و گفتگوهای قبلی نمایش داده می‌شوند. دسترسی به مخاطبان گوشی فقط با انتخاب و تأیید خودت انجام می‌شود.</p></div></section>
+<section id="screen-global-search" class="screen global-search-screen"><header class="topbar"><button class="icon-btn" onclick="closeGlobalSearch()" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title">جستجوی لیمو</div><span></span></header><div class="global-search-scroll"><label class="new-message-search global-search-field"><i class="fa-solid fa-magnifying-glass"></i><input id="l14-search-query" type="search" maxlength="100" placeholder="آیدی، نام، متن پیام، یادداشت…" onkeydown="if(event.key==='Enter')runGlobalSearch()"><button type="button" onclick="runGlobalSearch()"><i class="fa-solid fa-arrow-left"></i></button></label><div class="global-search-hints"><span>آیدی و نام کاربران</span><span>پیام‌ها</span><span>یادداشت‌ها</span><span>گفتگوها و World</span></div><div id="l14-search-results" class="l14-list global-search-results"></div></div></section>
   <section id="screen-apps" class="screen">
     <header class="topbar"><div class="top-title">برنامه‌ها</div><button class="icon-btn" aria-label="جستجوی برنامه‌ها" onclick="document.getElementById('apps-search').focus()"><i class="fa-solid fa-magnifying-glass"></i></button></header>
     <div class="apps-store-scroll">
@@ -593,7 +610,7 @@ window.createPrivateCommunity = async (kind,name,raw='') => {
 window.navigateTo = name => {
   document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
   document.getElementById(`screen-${name}`)?.classList.add('active');
-  const hideNav = ['splash', 'auth', 'chat-room'].includes(name) || !currentUserData;
+  const hideNav = ['splash', 'auth', 'chat-room', 'new-message', 'global-search'].includes(name) || !currentUserData;
   $('bottom-nav')?.classList.toggle('hidden', hideNav);
   $('bottom-nav')?.setAttribute('aria-hidden', hideNav ? 'true' : 'false');
 };
@@ -2939,6 +2956,87 @@ window.applyChatWallpaper=function(){
 };
 const originalOpenChatActions=window.openChatActions;
 window.openChatActions=function(){if(typeof originalOpenChatActions==='function')originalOpenChatActions();const root=document.getElementById('action-items');if(!root||root.querySelector('[data-chat-theme-picker]'))return;const row=document.createElement('button');row.type='button';row.className='action-row';row.dataset.chatThemePicker='1';row.innerHTML='<i class="fa-solid fa-palette"></i><span>انتخاب تم و والپیپر گفتگو</span>';row.addEventListener('click',()=>{window.closeActionMenu?.();window.pickChatTheme();});root.append(row);};
+</script>
+
+<script>
+let newMessageContacts=[],newMessageDeviceContacts=[];
+const NEW_MESSAGE_DEVICE_KEY='limo_device_contacts_v1';
+window.openCreateMenu=()=>window.openNewMessagePage();
+window.closeNewMessagePage=()=>window.navigateTo('main');
+window.openNewMessagePage=async()=>{
+ if(!currentUserData)return openAuth();
+ window.navigateTo('new-message');
+ const q=document.getElementById('new-message-query');if(q)q.value='';
+ await loadNewMessageContacts();
+};
+function escapeNewMessageText(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function loadDeviceContacts(){try{const data=JSON.parse(localStorage.getItem(NEW_MESSAGE_DEVICE_KEY)||'[]');return Array.isArray(data)?data:[];}catch{return[];}}
+function renderNewMessageContacts(query=''){
+ const root=document.getElementById('new-message-contact-list');if(!root)return;
+ const q=String(query||'').trim().toLocaleLowerCase();
+ const all=[...newMessageContacts,...newMessageDeviceContacts.map((x,i)=>({...x,_device:true,_key:'device-'+i}))];
+ const filtered=all.filter(x=>[x.name,x.username,x.phone,x.notes,x.lastLabel].join(' ').toLocaleLowerCase().includes(q));
+ const count=document.getElementById('new-message-contact-count');if(count)count.textContent=filtered.length+' مخاطب · مرتب‌شده بر اساس آخرین فعالیت';
+ if(!filtered.length){root.innerHTML='<div class="new-message-empty"><i class="fa-regular fa-address-book"></i><br>مخاطبی پیدا نشد.<br><small>از «همگام‌سازی گوشی» برای انتخاب مخاطبان دستگاه استفاده کن.</small></div>';return;}
+ root.innerHTML=filtered.map(x=>'<button class="new-contact-row" type="button" data-contact-key="'+escapeNewMessageText(x._key||x.key||'')+'"><span class="new-contact-avatar">'+(x.avatar?'<img src="'+escapeNewMessageText(x.avatar)+'" alt="">':escapeNewMessageText((x.name||'؟').trim().slice(0,1)))+'</span><span class="new-contact-copy"><b>'+escapeNewMessageText(x.name||'مخاطب')+'</b><small>'+escapeNewMessageText(x.username?'@'+x.username:(x.phone||x.notes||'مخاطب لیمو'))+'</small></span><span class="new-contact-meta">'+escapeNewMessageText(x.lastLabel||(x._device?'مخاطب گوشی':'لیمو چت'))+'</span></button>').join('');
+ root.querySelectorAll('.new-contact-row').forEach((el,index)=>el.addEventListener('click',()=>openNewMessageContact(filtered[index])));
+}
+window.filterNewMessageContacts=value=>renderNewMessageContacts(value);
+async function loadNewMessageContacts(){
+ const root=document.getElementById('new-message-contact-list');if(!root)return;
+ root.innerHTML='<div class="new-message-loading"><i class="fa-solid fa-circle-notch fa-spin"></i> در حال دریافت مخاطبان…</div>';
+ newMessageDeviceContacts=loadDeviceContacts();
+ const byChat=new Map();
+ (Array.isArray(chatListCache)?chatListCache:[]).filter(x=>!['group','channel'].includes(x.chatKind)&&x.id!=='global'&&x.id!=='bot').forEach(chat=>{
+  byChat.set(chat.id,{key:'chat-'+chat.id,chatId:chat.id,name:chat.name||'کاربر لیمو',avatar:chat.avatar||'',username:chat.username||'',participants:chat.participants||[],lastAt:chat.updatedAt||'',lastLabel:chat.updatedAt?'آخرین فعالیت '+new Date(chat.updatedAt).toLocaleDateString('fa-IR'):'گفتگوی قبلی'});
+ });
+ let notebook=[];
+ try{const {data,error}=await supabase.from('limo_contacts').select('id,display_name,username,phone,notes,linked_user_id,updated_at').eq('owner_id',currentUserData.uid).order('updated_at',{ascending:false}).limit(150);if(error)throw error;notebook=data||[];}catch(error){console.warn('Contact notebook unavailable:',error);}
+ const linkedIds=[...new Set(notebook.map(x=>x.linked_user_id).filter(Boolean))];
+ let profiles=[];
+ if(linkedIds.length){try{const {data}=await supabase.from('profiles').select('id,username,display_name,avatar_url').in('id',linkedIds);profiles=data||[];}catch{}}
+ const profileMap=new Map(profiles.map(x=>[x.id,x]));
+ const book=notebook.map(x=>{const p=profileMap.get(x.linked_user_id)||{};return{key:'book-'+x.id,contactId:x.id,linkedUserId:x.linked_user_id,name:x.display_name||p.display_name||x.username||'مخاطب',username:x.username||p.username||'',avatar:p.avatar_url||'',phone:x.phone||'',notes:x.notes||'',lastAt:x.updated_at||'',lastLabel:'دفترچه مخاطبان'};});
+ const recent=[...byChat.values()].sort((a,b)=>String(b.lastAt).localeCompare(String(a.lastAt)));
+ const bookKeys=new Set(book.map(x=>(x.username||'').toLowerCase()).filter(Boolean));
+ newMessageContacts=[...recent.filter(x=>!bookKeys.has((x.username||'').toLowerCase())),...book].sort((a,b)=>String(b.lastAt||'').localeCompare(String(a.lastAt||'')));
+ renderNewMessageContacts(document.getElementById('new-message-query')?.value||'');
+}
+async function openNewMessageContact(contact){
+ if(contact._device){
+  if(navigator.share){try{await navigator.share({title:'دعوت به لیمو چت',text:'به لیمو چت بپیوندید: https://xdevelopre.github.io/limochat/'});}catch(e){if(e.name!=='AbortError')showToast('ارسال دعوت انجام نشد');}}
+  else showToast('برای شروع گفتگو، آیدی لیمو این مخاطب را جستجو کن.');
+  return;
+ }
+ if(contact.linkedUserId)return window.startPrivateChat(contact.linkedUserId,contact.name,contact.avatar);
+ if(contact.username){
+  try{const {data,error}=await supabase.from('profiles').select('id,username,display_name,avatar_url').eq('username',contact.username.replace(/^@/,'')).maybeSingle();if(error)throw error;if(data)return window.startPrivateChat(data.id,data.display_name||data.username,data.avatar_url);}catch(e){console.warn(e);}
+ }
+ if(contact.chatId){const c=(chatListCache||[]).find(x=>x.id===contact.chatId);if(c)return window.openChatRoom(c.id,c.name,c.avatar,c.participants||[],'private');}
+ showToast('برای این مخاطب هنوز حساب لیمو یا گفتگوی قابل‌دسترسی ثبت نشده است.');
+}
+window.importPhoneContacts=async()=>{
+ if(!('contacts'in navigator)||typeof navigator.contacts.select!=='function'){showToast('این مرورگر انتخاب مستقیم مخاطبان گوشی را پشتیبانی نمی‌کند. از دفترچه مخاطبان لیمو یا جستجوی آیدی استفاده کن.');return;}
+ try{
+  const rows=await navigator.contacts.select(['name','tel','email'],{multiple:true});
+  const normalized=rows.map(x=>({name:x.name?.[0]||x.tel?.[0]||'مخاطب',tel:x.tel||[],email:x.email||[],phone:x.tel?.[0]||''}));
+  const map=new Map([...loadDeviceContacts(),...normalized].map(x=>[(x.phone||x.name).replace(/\s/g,''),x]));
+  newMessageDeviceContacts=[...map.values()];localStorage.setItem(NEW_MESSAGE_DEVICE_KEY,JSON.stringify(newMessageDeviceContacts));
+  renderNewMessageContacts(document.getElementById('new-message-query')?.value||'');showToast(newMessageDeviceContacts.length+' مخاطب روی همین دستگاه ذخیره شد.');
+ }catch(error){if(error.name!=='AbortError')showToast('دسترسی به مخاطبان انجام نشد.');}
+};
+window.openGlobalSearch=async()=>{
+ if(!currentUserData)return openAuth();
+ window.navigateTo('global-search');
+ const field=document.getElementById('l14-search-query');if(field){field.value='';field.focus();}
+ try{await window.ensureLimoV2();}catch(e){console.error(e);showToast('ماژول جستجو بارگذاری نشد.');}
+};
+window.closeGlobalSearch=()=>window.navigateTo('main');
+window.runGlobalSearch=async()=>{
+ const target=document.getElementById('l14-search-results');if(!target)return;
+ try{await window.ensureLimoV2();if(window.LimoV214?.runLimoSearch)await window.LimoV214.runLimoSearch();else showToast('جستجوی یکپارچه در دسترس نیست.');}
+ catch(error){console.error(error);target.textContent='جستجو انجام نشد: '+(error.message||'خطای نامشخص');}
+};
 </script>
 </body>
 </html>
