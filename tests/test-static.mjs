@@ -54,7 +54,7 @@ check('session Edge validates JWT and uses fixed CORS',sessionEdge.includes('use
 check('session Edge has no duplicate registration call',((sessionEdge.match(/limo_register_device_session/g)||[]).length===1));
 check('settings are grouped with colored icon rows',app.includes('settings-group')&&app.includes('--row-tone:#2196d2'));
 check('Apps uses searchable store catalogue',app.includes('apps-catalog')&&app.includes('filterLimoApps')&&app.includes('apps-featured'));
-check('create menu includes group/channel/global actions',app.includes('create-menu-group')&&app.includes('create-menu-channel')&&app.includes('create-menu-global'));
+check('New Message page provides direct group and channel actions without the obsolete create menu',app.includes("window.openCommunityCreateDialog('group')")&&app.includes("window.openCommunityCreateDialog('channel')")&&!app.includes('create-menu-overlay'));
 check('archive state and customizable inbox filters exist',app.includes('archivedChatKeys')&&app.includes('renderInboxTabs')&&app.includes('addInboxFilter')&&sql205.includes('archived boolean'));
 check('unread counters and read cursors exist',app.includes('unread-count')&&app.includes('chat_read_states')&&sql205.includes('last_read_at'));
 check('pinned chats sorted before other private chats',app.includes('Number(pinned.has(b.id))-Number(pinned.has(a.id))'));
