@@ -1,2 +1,2 @@
-Limo Chat 2.16.0 — Shared Limo Decision polls
-Preserves the original v2.13 UI shell and existing Supabase data. Adds persistent community polls with one vote per authenticated account, option validation, owner-controlled closing, RLS and Realtime refresh. Includes additive migration 20261203090000_limo_v2_16_shared_decision_polls.
+Limo Chat 2.16.0 — Shared polls and feature hub
+Preserves the original v2.13 UI shell and five-tab navigation. Retains the existing Supabase project and v2.14 features. Upgrades Limo Decision to shared Supabase-backed polls with unique per-account votes, optional expiry, owner close action, realtime refresh, RLS and aggregate-only vote results. Includes additive database migrations; no existing user data is rewritten or deleted. Other feature concepts remain accurately labeled by implementation status.
