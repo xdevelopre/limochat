@@ -1,9 +1,8 @@
-Limo Chat 2.16.1 — Offline access, low-data mode, focused Apps, settings and chat themes
-- Cached authenticated session can open a previously cached profile and chat list offline; this does not bypass login or create an authenticated session.
-- Previously loaded text messages are stored in encrypted IndexedDB using a non-extractable Web Crypto AES-GCM key held by the browser storage profile. Signed media URLs and private server API responses are not cached.
-- Offline guest entry opens the local app shell and offline workspace only; sending, calls, new login and server-backed apps still require internet.
-- Reduce app catalogue to practical apps (games, local music player, marketplace listings, community updates, search, events and mini tools).
-- Reorganize settings into ten main categories.
-- Add per-chat visual theme presets and custom wallpaper, stored locally per account and conversation.
-- Cache static font/CDN assets after first online load and retain compressed image upload target.
-No database migration or destructive data change. Real Android device testing remains necessary.
+Limo Chat 2.16.2 — Telegram-style New Message page and unified global search
+- The + button opens a full-screen New Message page, not a temporary bottom sheet.
+- The page includes a contact search field, New Group and New Channel actions, recent private conversations and the account contact notebook.
+- Android browsers that support the Contact Picker API can import explicitly selected device contacts. Contacts are stored locally on this device; no silent address-book access is attempted.
+- The contact list uses last conversation activity, not fabricated last-seen presence. Real last-seen requires a dedicated presence service and privacy controls, which are not part of this change.
+- The main inbox now has a prominent global search entry. Search covers private/public message text, World posts, contact names, usernames, phone numbers, private notes and accessible profile usernames/display names, plus locally cached conversation names and previews.
+- No database migration or destructive data change.
+- Actual phone contact picker support depends on browser capability; manual testing on Android remains required.
