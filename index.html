@@ -511,7 +511,7 @@ body.settings-mode .bottom-nav .nav-item.active{color:#a7dd69;background:#222b19
   </header>
   <form class="tg-settings-search" onsubmit="event.preventDefault();openSettingsGlobalSearch(document.getElementById('settings-global-query').value)">
     <i class="fa-solid fa-magnifying-glass"></i>
-    <input id="settings-global-query" type="search" autocomplete="off" oninput="filterSettingsCatalog(this.value)" onkeydown="if(event.key===\'Escape\'){this.value=\'\';filterSettingsCatalog(\'\')}" placeholder="جستجوی تنظیمات؛ مثل والپیپر، اعلان، امنیت…" aria-label="جستجوی تنظیمات لیمو">
+    <input id="settings-global-query" type="search" autocomplete="off" oninput="filterSettingsCatalog(this.value)" onkeydown="if(event.key==='Escape'){this.value='';filterSettingsCatalog('')}" placeholder="جستجوی تنظیمات؛ مثل والپیپر، اعلان، امنیت…" aria-label="جستجوی تنظیمات لیمو">
     <button type="submit" aria-label="فیلتر تنظیمات"><i class="fa-solid fa-arrow-left"></i></button>
   </form>
   <div class="tg-settings-scroll">
@@ -3201,7 +3201,7 @@ const settingsSearchTerms = {
   'داده و حافظه':'data storage internet network download media auto download cache memory files video photo image مصرف اینترنت دیتا حافظه ذخیره دانلود رسانه خودکار کش فایل فیلم عکس تصویر',
   'پوشه‌های گفتگو':'folder folders chat filter archive archived pinned pin unread sort inbox گفتگو پوشه فیلتر بایگانی سنجاق خوانده نشده صندوق مرتب سازی',
   'دستگاه‌ها':'device devices session sessions active logged phone computer desktop laptop revoke logout signout دستگاه نشست نشستها فعال موبایل گوشی رایانه لپتاپ خروج قطع دسترسی',
-  'صرفه‌جویی انرژی':'power saving battery energy reduce motion animation performance low battery saver مصرف باتری انرژی ذخیره کاهش انیمیشن حرکت جلوه عملکرد کم',
+  'صرفه‌جویی انرژی':'power saving battery energy reduce motion animation performance low battery saver battery mode low power صرفه جویی صرفه‌جویی انرژی مصرف باتری انرژی ذخیره کاهش انیمیشن حرکت جلوه عملکرد کم',
   'زبان':'language locale direction rtl ltr english persian فارسی انگلیسی زبان جهت راست چین چپ چین',
   'ارسال پرسش و گزارش':'support ask question report issue feedback contact help request پشتیبانی پرسش سؤال سوال گزارش مشکل بازخورد ارتباط تماس درخواست',
   'راهنمای لیمو چت':'help faq guide tutorial manual support راهنما آموزش پرسش پاسخ سوالات',
@@ -3209,7 +3209,7 @@ const settingsSearchTerms = {
 };
 function normalizeSettingsSearch(value) {
   return String(value || '').toLocaleLowerCase()
-    .replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\u0640/g,'')
+    .replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u0640\u200c\u200e\u200f]/g,'')
     .replace(/[ًٌٍَُِّْـ]/g,'').replace(/\s+/g,' ').trim();
 }
 window.filterSettingsCatalog = value => {
