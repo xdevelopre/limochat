@@ -181,7 +181,13 @@ check('client fetches aggregate vote counts rather than raw vote identities',add
 const broadcastSql=read('supabase/migrations/20261203050000_limo_v2_16_poll_realtime_broadcast.sql');
 check('poll vote broadcast contains only poll ID and is private-ballot safe',broadcastSql.includes("jsonb_build_object('poll_id', new.poll_id)")&&broadcastSql.includes("'poll_vote'")&&broadcastSql.includes("'limo:decision'")&&broadcastSql.includes('revoke all on function public.limo_broadcast_decision_vote() from public, anon, authenticated'));
 check('poll results are refreshed by broadcast, not raw vote row subscriptions',addon.includes(".on('broadcast',{event:'poll_vote'}")&&!addon.includes("table:'limo_decision_votes'"));
-const report=`Limo Chat 2.16.1 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
+check('2.16.2 + button opens a dedicated full-screen New Message page',app.includes('screen-new-message')&&app.includes('window.openCreateMenu=()=>window.openNewMessagePage()'));
+check('2.16.2 New Message page contains contact search, group and channel actions',app.includes('new-message-query')&&app.includes("openCommunityCreateDialog('group')")&&app.includes("openCommunityCreateDialog('channel')"));
+check('2.16.2 contact list combines recent chats and private contact notebook',app.includes('chatListCache')&&app.includes("from('limo_contacts')")&&app.includes('loadNewMessageContacts'));
+check('2.16.2 phone contacts are imported only through explicit Contact Picker user action',app.includes('navigator.contacts.select')&&app.includes('importPhoneContacts'));
+check('2.16.2 main inbox exposes a unified search page',app.includes('main-search-launch')&&app.includes('screen-global-search')&&app.includes('runGlobalSearch'));
+check('2.16.2 unified search covers message text, notes and profile IDs/usernames',addon.includes('notes.ilike')&&addon.includes('profileUserResult')&&addon.includes('globalResult'));
+const report=`Limo Chat 2.16.2 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
 check('splash screen does not expose a separate offline-entry button',!app.includes('enterOfflineMode')&&!app.includes('ورود به محیط آفلاین'));
 check('2.16.1 stores cached profiles and chat lists for previously authenticated offline sessions',app.includes('getCachedProfile(user.id)')&&app.includes('cacheProfile(user.id, profile)')&&app.includes('cacheChatList(currentUserData.uid, rows)'));
