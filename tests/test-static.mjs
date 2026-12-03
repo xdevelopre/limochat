@@ -190,3 +190,5 @@ check('2.16.1 settings are organized into ten main categories',Array.from(app.ma
 check('2.16.1 Apps catalog is limited to practical app tools',app.includes('بازی‌های لیمو')&&app.includes('موزیک')&&app.includes('فروشگاه لیمو')&&app.includes('اخبار جامعه')&&!app.includes('data-search="پریمیوم premium'));
 check('2.16.1 offers per-chat theme presets and custom wallpaper',app.includes('pickChatTheme')&&app.includes('chatThemePresets')&&app.includes('انتخاب تم و والپیپر گفتگو'));
 check('2.16.1 service worker caches static font and icon CDNs for low data use',sw.includes('limo-static-v2161')&&sw.includes('fonts.googleapis.com')&&sw.includes('cdnjs.cloudflare.com'));
+
+check('2.16.2 removes the offline guest entry from splash',!app.includes('ورود به محیط آفلاین')&&!app.includes('window.enterOfflineMode'));
