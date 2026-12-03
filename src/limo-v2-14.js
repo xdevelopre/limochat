@@ -671,7 +671,7 @@
       const mine = pollVotes.some(v => v.voted_by_me === true);
       const expired = !!poll.expires_at && new Date(poll.expires_at).getTime() <= Date.now();
       const open = !!poll.is_open && !expired;
-      const total = pollVotes.length;
+      const total = pollVotes.reduce((sum,row) => sum + Number(row.vote_count || 0),0);
       const choices = options.map((label,index) => {
         const count = Number(pollVotes.find(v => Number(v.option_index) === index)?.vote_count || 0);
         const percent = total ? Math.round(count * 100 / total) : 0;
