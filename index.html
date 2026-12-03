@@ -511,7 +511,7 @@ html[data-theme="carbon"]{
   transition:background-color .28s ease,background-image .28s ease;
 }
 </style>
-</head>
+  <meta name="referrer" content="strict-origin-when-cross-origin">\n</head>
 <body>
 <div id="app">
   <section id="screen-splash" class="screen splash active"><div class="logo"><img src="./logo.svg" alt="Limo Chat"></div><h1>لیمو چت</h1><p>گفت‌وگویی تازه، ساده و سبز</p></section>
@@ -1671,6 +1671,48 @@ window.logout = async () => {
   const { error } = await supabase.auth.signOut({scope:'local'});
   if (error) showToast('خروج انجام نشد: ' + error.message);
 };
+
+// Security hardening: end an authenticated local session after 30 minutes without
+// trusted user interaction. This is a client-side idle safeguard, not server-side
+// token revocation; device-session revocation remains enforced by Supabase RPC/RLS.
+const LIMO_IDLE_LIMIT_MS = 30 * 60 * 1000;
+let limoLastActivityAt = Date.now();
+let limoIdleTimer = null;
+let limoIdleLockInProgress = false;
+function scheduleLimoIdleCheck() {
+  if (limoIdleTimer) clearTimeout(limoIdleTimer);
+  if (!currentUserData?.uid || limoIdleLockInProgress) return;
+  const remaining = LIMO_IDLE_LIMIT_MS - (Date.now() - limoLastActivityAt);
+  limoIdleTimer = setTimeout(async () => {
+    if (!currentUserData?.uid || limoIdleLockInProgress) return;
+    if (Date.now() - limoLastActivityAt < LIMO_IDLE_LIMIT_MS) return scheduleLimoIdleCheck();
+    limoIdleLockInProgress = true;
+    try {
+      showToast('به‌دلیل ۳۰ دقیقه عدم فعالیت، نشست این دستگاه بسته شد. برای ادامه دوباره وارد شوید.');
+      await supabase.auth.signOut({ scope: 'local' });
+    } finally {
+      limoIdleLockInProgress = false;
+      if (limoIdleTimer) clearTimeout(limoIdleTimer);
+      limoIdleTimer = null;
+    }
+  }, Math.max(1000, remaining));
+}
+function markLimoActivity() {
+  if (!currentUserData?.uid || limoIdleLockInProgress) return;
+  limoLastActivityAt = Date.now();
+  scheduleLimoIdleCheck();
+}
+['pointerdown','keydown','touchstart','click'].forEach(type =>
+  document.addEventListener(type, markLimoActivity, { passive: true, capture: true })
+);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    if (currentUserData?.uid && Date.now() - limoLastActivityAt >= LIMO_IDLE_LIMIT_MS) {
+      scheduleLimoIdleCheck();
+    }
+  }
+});
+scheduleLimoIdleCheck();
 
 
 window.setLimoAppCategory = (category,button) => {
