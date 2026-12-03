@@ -25,7 +25,7 @@ fileCheck('supabase/functions/limo-session-manager/index.ts','limo-session-manag
 fileCheck('supabase/functions/limo-push/index.ts','limo-push.ts syntax');
 try{JSON.parse(read('manifest.json'));check('manifest parses',true);}catch(e){check('manifest parses',false,e.message);}
 const app=read('index.html'),offline=read('src/offline.js'),mod=read('src/limo-v2.js'),sql204=read('supabase/migrations/limochat-v2.04-migration.sql'),sql205=read('supabase/migrations/limochat-v2.05-migration.sql'),sql207=read('supabase/migrations/limochat-v2.07-migration.sql'),sql209=read('supabase/migrations/limochat-v2.09-migration.sql'),sql210=read('supabase/migrations/limochat-v2.10-migration.sql'),sessionEdge=read('supabase/functions/limo-session-manager/index.ts'),pushEdge=read('supabase/functions/limo-push/index.ts'),sw=read('sw.js');
-check('version label is 2.16.3',app.includes('<title>Limo Chat 2.16.3</title>'));
+check('version label is 2.16.4',app.includes('<title>Limo Chat 2.16.4</title>'));
 check('login recovers profile reads through secure authenticated RPC',app.includes('Direct profile read failed; trying authenticated profile RPC')&&app.includes('PROFILE_READ_AND_RPC_FAILED')&&app.includes("supabase.rpc('ensure_limo_profile')"));
 check('post-authentication UI failures cannot clear a valid profile session',app.includes('The authenticated profile is now valid')&&app.includes("safeStep('profile-render'")&&app.includes("safeStep('main-navigation'")&&!app.includes("currentUserData.uid.replaceAll"));
 check('profile avatar rendering tolerates absent DOM targets',app.includes('function createAvatar(target, value) {\n  if (!target) return;'));
@@ -68,7 +68,7 @@ check('Push Edge restricts message table and validates author',pushEdge.includes
 check('Push Edge keeps secrets on server',pushEdge.includes('SUPABASE_SERVICE_ROLE_KEY')&&pushEdge.includes('VAPID_PRIVATE_KEY')&&!app.includes('VAPID_PRIVATE_KEY'));
 check('Push Edge honors per-user preview preference and stale endpoint cleanup',pushEdge.includes('notificationPreview')&&pushEdge.includes('statusCode === 410'));
 check('Push database table has owner RLS policies',sql205.includes('create table if not exists public.push_subscriptions')&&sql205.includes('limo_push_subscriptions_insert_self'));
-check('service worker handles Push and notification clicks with refreshed v2.13 UI cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.16.3-new-message-runtime')&&!sw.includes("'./src/limo-v2-15-ui.js'")&&sw.includes("'./src/limo-v2-14.js'"));
+check('service worker handles Push and notification clicks with refreshed v2.13 UI cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.16.4-new-message-runtime')&&!sw.includes("'./src/limo-v2-15-ui.js'")&&sw.includes("'./src/limo-v2-14.js'"));
 check('English UI strings are reversible back to Persian',mod.includes('localeOriginalText')&&mod.includes('localeOriginalAttrs')&&mod.includes('Object.assign(basicTranslations'));
 check('deep links validate membership before opening private chats',mod.includes("params.get('chat')")&&mod.includes("eq('user_id',user().uid)"));
 check('logo uses vector asset',app.includes('src="./logo.svg"')&&fs.existsSync(path.join(root,'logo.svg')));
@@ -149,12 +149,12 @@ check('Live Poster board labels event notices rather than live video',addon.incl
 check('App Center migration creates market and poster tables with RLS',appCenterSql.includes('create table if not exists public.limo_market_items')&&appCenterSql.includes('create table if not exists public.limo_live_posters')&&appCenterSql.includes('enable row level security'));
 check('App Center migration grants only authenticated data access',appCenterSql.includes('from anon, authenticated, public')&&appCenterSql.includes('grant select,insert,update,delete on public.limo_market_items to authenticated')&&appCenterSql.includes('grant select,insert,update,delete on public.limo_live_posters to authenticated'));
 check('All App Center and new roadmap routes are included in lazy loading',['appcenter','shell','secure','contacts','worldplus','games','music','market','search','news','posters','live','decision','voice','inbox','offline','studio','reputation','privacy','sessions'].every(key=>app.includes("'"+key+"'")));
-check('2.16.3 preserves v2.13 base HTML and CSS shell',app.includes('<title>Limo Chat 2.16.3</title>')&&app.includes('.bottom-nav{position:absolute;bottom:0')&&app.includes('.settings-v205{background:var(--bg)')&&app.includes('id="screen-settings"'));
-check('2.16.3 preserves the five requested bottom tabs', ['چت‌ها','تماس‌ها','برنامه‌ها','تنظیمات','پروفایل'].every(x=>app.includes(x)));
-check('2.16.3 preserves bounded current session initialization',app.includes('async function applySession(session)')&&app.includes('sessionInitPromise'));
-check('2.16.3 loads the v2.14 feature add-on with the restored v2.13 shell',app.includes('limo-v2.js?build=2163-new-message-runtime')&&app.includes('limo-v2-14.js?build=2163-new-message-runtime'));
+check('2.16.4 preserves v2.13 base HTML and CSS shell',app.includes('<title>Limo Chat 2.16.4</title>')&&app.includes('.bottom-nav{position:absolute;bottom:0')&&app.includes('.settings-v205{background:var(--bg)')&&app.includes('id="screen-settings"'));
+check('2.16.4 preserves the five requested bottom tabs', ['چت‌ها','تماس‌ها','برنامه‌ها','تنظیمات','پروفایل'].every(x=>app.includes(x)));
+check('2.16.4 preserves bounded current session initialization',app.includes('async function applySession(session)')&&app.includes('sessionInitPromise'));
+check('2.16.4 loads the v2.14 feature add-on with the restored v2.13 shell',app.includes('limo-v2.js?build=2163-new-message-runtime')&&app.includes('limo-v2-14.js?build=2163-new-message-runtime'));
 
-check('Limo 2.16.3 Apps tab contains only practical app destinations',app.includes("openSubMenu('games')")&&app.includes("openSubMenu('music')")&&app.includes("openSubMenu('market')")&&app.includes("openSubMenu('news')")&&!app.includes("data-category=\"comms\""));
+check('Limo 2.16.4 Apps tab contains only practical app destinations',app.includes("openSubMenu('games')")&&app.includes("openSubMenu('music')")&&app.includes("openSubMenu('market')")&&app.includes("openSubMenu('news')")&&!app.includes("data-category=\"comms\""));
 check('Limo Live is manual, privacy-disclosed translation handoff',addon.includes('function renderLimoLive()')&&addon.includes('translate.google.com')&&addon.includes('ترجمه خودکار پیام‌های چت نیست'));
 check('Limo Decision uses shared Supabase polls and aggregate-only vote results',addon.includes("from('limo_decision_polls')")&&addon.includes("rpc('limo_get_decision_poll_results'")&&addon.includes('function voteDecisionPoll')&&addon.includes('postgres_changes'));
 check('Limo Voice labels current one-to-one audio limitations',addon.includes('function renderVoiceHub()')&&addon.includes('تماس تصویری، تماس گروهی و TURN اختصاصی'));
@@ -163,7 +163,7 @@ check('Limo Offline points to the existing local workspace',addon.includes('func
 check('Limo Studio reuses existing World and event poster tools',addon.includes('function renderStudio()')&&addon.includes("go('worldplus')")&&addon.includes("go('posters')"));
 check('Limo Reputation does not invent an unbacked trust score',addon.includes('function renderReputation()')&&addon.includes('امتیاز عمومی هنوز فعال نیست'));
 check('new App Center routes are registered and publicly exposed', ['live:renderLimoLive','decision:renderDecision','voice:renderVoiceHub','inbox:renderInboxHub','offline:renderOfflineHub','studio:renderStudio','reputation:renderReputation'].every(route=>addon.includes(route))&&['renderLimoLive','renderDecision','renderVoiceHub','renderInboxHub','renderOfflineHub','renderStudio','renderReputation'].every(fn=>addon.includes(fn)));
-check('v2.16.3 feature modules are included in service worker cache and query matching',sw.includes('limo-chat-v2.16.3-new-message-runtime')&&sw.includes('limo-v2-14')&&sw.includes("caches.match(r,{ignoreSearch:true})"));
+check('v2.16.4 feature modules are included in service worker cache and query matching',sw.includes('limo-chat-v2.16.4-new-message-runtime')&&sw.includes('limo-v2-14')&&sw.includes("caches.match(r,{ignoreSearch:true})"));
 check('profile read failures use authenticated ensure_limo_profile fallback',app.includes('if (profileError || !profile)')&&app.includes('PROFILE_READ_AND_RPC_FAILED'));
 check('valid auth profile is retained when optional UI initialization throws',app.includes("safeStep('profile-render'")&&app.includes("safeStep('main-navigation'")&&app.includes('The authenticated profile is now valid.'));
 
@@ -181,24 +181,34 @@ check('client fetches aggregate vote counts rather than raw vote identities',add
 const broadcastSql=read('supabase/migrations/20261203050000_limo_v2_16_poll_realtime_broadcast.sql');
 check('poll vote broadcast contains only poll ID and is private-ballot safe',broadcastSql.includes("jsonb_build_object('poll_id', new.poll_id)")&&broadcastSql.includes("'poll_vote'")&&broadcastSql.includes("'limo:decision'")&&broadcastSql.includes('revoke all on function public.limo_broadcast_decision_vote() from public, anon, authenticated'));
 check('poll results are refreshed by broadcast, not raw vote row subscriptions',addon.includes(".on('broadcast',{event:'poll_vote'}")&&!addon.includes("table:'limo_decision_votes'"));
-check('2.16.3 + button opens a dedicated full-screen New Message page',app.includes('screen-new-message')&&app.includes('window.openCreateMenu=()=>window.openNewMessagePage()'));
-check('2.16.3 New Message page contains contact search, group and channel actions',app.includes('new-message-query')&&app.includes("openCommunityCreateDialog('group')")&&app.includes("openCommunityCreateDialog('channel')"));
-check('2.16.3 contact list combines recent chats and private contact notebook',app.includes('chatListCache')&&app.includes("from('limo_contacts')")&&app.includes('loadNewMessageContacts'));
-check('2.16.3 phone contacts are imported only through explicit Contact Picker user action',app.includes('navigator.contacts.select')&&app.includes('importPhoneContacts'));
-check('2.16.3 main inbox exposes a unified search page',app.includes('main-search-launch')&&app.includes('screen-global-search')&&app.includes('runGlobalSearch'));
-check('2.16.3 unified search covers message text, notes and profile IDs/usernames',addon.includes('notes.ilike')&&addon.includes('profileUserResult')&&addon.includes('globalResult'));
-const report=`Limo Chat 2.16.3 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
+check('2.16.4 + button opens a dedicated full-screen New Message page',app.includes('screen-new-message')&&app.includes('window.openCreateMenu=()=>window.openNewMessagePage()'));
+check('2.16.4 New Message page contains contact search, group and channel actions',app.includes('new-message-query')&&app.includes("openCommunityCreateDialog('group')")&&app.includes("openCommunityCreateDialog('channel')"));
+check('2.16.4 contact list combines recent chats and private contact notebook',app.includes('chatListCache')&&app.includes("from('limo_contacts')")&&app.includes('loadNewMessageContacts'));
+check('2.16.4 phone contacts are imported only through explicit Contact Picker user action',app.includes('navigator.contacts.select')&&app.includes('importPhoneContacts'));
+check('2.16.4 main inbox exposes a unified search page',app.includes('main-search-launch')&&app.includes('screen-global-search')&&app.includes('runGlobalSearch'));
+check('2.16.4 unified search covers message text, notes and profile IDs/usernames',addon.includes('notes.ilike')&&addon.includes('profileUserResult')&&addon.includes('globalResult'));
+const report=`Limo Chat 2.16.4 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
 check('splash screen does not expose a separate offline-entry button',!app.includes('enterOfflineMode')&&!app.includes('ورود به محیط آفلاین'));
-check('2.16.3 stores cached profiles and chat lists for previously authenticated offline sessions',app.includes('getCachedProfile(user.id)')&&app.includes('cacheProfile(user.id, profile)')&&app.includes('cacheChatList(currentUserData.uid, rows)'));
-check('2.16.3 caches previously loaded messages in encrypted IndexedDB',offline.includes('AES-GCM')&&offline.includes('cacheMessages')&&app.includes('getCachedMessages(owner, cacheKey)'));
-check('2.16.3 settings are organized into ten main categories',Array.from(app.matchAll(/<div class="section-label">[۰-۹]+\./g)).length===10);
-check('2.16.3 Apps catalog is limited to practical app tools',app.includes('بازی‌های لیمو')&&app.includes('موزیک')&&app.includes('فروشگاه لیمو')&&app.includes('اخبار جامعه')&&!app.includes('data-search="پریمیوم premium'));
-check('2.16.3 offers per-chat theme presets and custom wallpaper',app.includes('pickChatTheme')&&app.includes('chatThemePresets')&&app.includes('انتخاب تم اختصاصی گفتگو'));
-check('2.16.3 service worker caches static font and icon CDNs for low data use',sw.includes('limo-static-v2163')&&sw.includes('fonts.googleapis.com')&&sw.includes('cdnjs.cloudflare.com'));
+check('2.16.4 stores cached profiles and chat lists for previously authenticated offline sessions',app.includes('getCachedProfile(user.id)')&&app.includes('cacheProfile(user.id, profile)')&&app.includes('cacheChatList(currentUserData.uid, rows)'));
+check('2.16.4 caches previously loaded messages in encrypted IndexedDB',offline.includes('AES-GCM')&&offline.includes('cacheMessages')&&app.includes('getCachedMessages(owner, cacheKey)'));
+check('2.16.4 settings are organized into ten main categories',Array.from(app.matchAll(/<div class="section-label">[۰-۹]+\./g)).length===10);
+check('2.16.4 Apps catalog is limited to practical app tools',app.includes('بازی‌های لیمو')&&app.includes('موزیک')&&app.includes('فروشگاه لیمو')&&app.includes('اخبار جامعه')&&!app.includes('data-search="پریمیوم premium'));
+check('2.16.4 offers per-chat theme presets and custom wallpaper',app.includes('pickChatTheme')&&app.includes('chatThemePresets')&&app.includes('انتخاب تم اختصاصی گفتگو'));
+check('2.16.4 service worker caches static font and icon CDNs for low data use',sw.includes('limo-static-v2163')&&sw.includes('fonts.googleapis.com')&&sw.includes('cdnjs.cloudflare.com'));
 
-check('2.16.3 New Message launcher is assigned inside the Supabase app module, not a late classic script',app.includes('window.openCreateMenu=()=>window.openNewMessagePage()')&&app.indexOf('window.openCreateMenu=()=>window.openNewMessagePage()')<app.indexOf('window.LimoCore = {')&&!app.includes('let newMessageContacts=[]'));
-check('2.16.3 New Message page uses module-scoped account and Supabase state',app.includes('async function loadNewMessageContacts()')&&app.includes('supabase.from(\'limo_contacts\')')&&app.includes('currentUserData.uid'));
-check('2.16.3 group and channel buttons call an exposed module dialog',app.includes('window.openCommunityCreateDialog = openCommunityCreateDialog')&&app.includes('window.openCommunityCreateDialog(\'group\')'));
-check('2.16.3 chat wallpapers and theme presets share authenticated module scope',app.includes('const chatThemePresets =')&&app.includes('window.pickChatTheme =')&&app.includes('window.applyChatWallpaper ='));
-check('2.16.3 New Message screen is excluded from bottom navigation display',app.includes("'new-message', 'global-search'"));
+check('2.16.4 New Message launcher is assigned inside the Supabase app module, not a late classic script',app.includes('window.openCreateMenu=()=>window.openNewMessagePage()')&&app.indexOf('window.openCreateMenu=()=>window.openNewMessagePage()')<app.indexOf('window.LimoCore = {')&&!app.includes('let newMessageContacts=[]'));
+check('2.16.4 New Message page uses module-scoped account and Supabase state',app.includes('async function loadNewMessageContacts()')&&app.includes('supabase.from(\'limo_contacts\')')&&app.includes('currentUserData.uid'));
+check('2.16.4 group and channel buttons call an exposed module dialog',app.includes('window.openCommunityCreateDialog = openCommunityCreateDialog')&&app.includes('window.openCommunityCreateDialog(\'group\')'));
+check('2.16.4 chat wallpapers and theme presets share authenticated module scope',app.includes('const chatThemePresets =')&&app.includes('window.pickChatTheme =')&&app.includes('window.applyChatWallpaper ='));
+check('2.16.4 New Message screen is excluded from bottom navigation display',app.includes("'new-message', 'global-search'"));
+
+check('2.16.4 Settings screen uses Telegram-inspired profile, accounts and grouped cards',app.includes('tg-settings-profile')&&app.includes('tg-settings-card')&&app.includes('tg-settings-row')&&app.includes('saved-account-list'));
+check('2.16.4 Settings exposes a working global search entry for IDs, messages and notes',app.includes('settings-global-query')&&app.includes('openSettingsGlobalSearch')&&app.includes('window.openGlobalSearch = async (initialQuery = \'\')')&&app.includes('window.runGlobalSearch()'));
+check('2.16.4 Settings profile renders current user and Limo ID and offers avatar editing',app.includes('settings-public-id')&&app.includes('setText(\'settings-public-id\'')&&app.includes('openProfileAvatarPicker()'));
+check('2.16.4 saved accounts are rendered on entering Settings',app.includes("if (name === 'settings') { renderProfile(); void window.renderSavedAccounts?.(); }")&&app.includes('limo.saved.accounts.v1'));
+check('2.16.4 Settings categories route to account, theme, privacy, notifications, data, inbox and sessions', ['account','theme','privacy','notifications','data','inbox','sessions'].every(k=>app.includes("openSubMenu('"+k+"')")));
+check('2.16.4 power saving reduces visual animations and persists preference',app.includes("key === 'power'")&&app.includes('window.setReducedMotion')&&app.includes('limo-reduced-motion'));
+check('2.16.4 language and direction preferences are saved and applied',app.includes("key === 'language'")&&app.includes('window.setAppLanguage')&&app.includes('window.setAppDirection'));
+check('2.16.4 Settings Help links route to real support, app center, about and privacy destinations',app.includes('openLimoSupport')&&app.includes("openSubMenu('appcenter')")&&app.includes("openSubMenu('about')")&&app.includes("openSubMenu('privacy')"));
+check('2.16.4 dark Settings presentation does not alter five-tab app navigation',app.includes('#screen-settings.tg-settings-screen')&&app.includes('body.settings-mode .bottom-nav')&&['چت‌ها','تماس‌ها','برنامه‌ها','تنظیمات','پروفایل'].every(x=>app.includes(x)));
