@@ -1,2 +1,9 @@
-Limo Chat 2.16.0 — Shared polls and feature hub
-Preserves the original v2.13 UI shell and five-tab navigation. Retains the existing Supabase project and v2.14 features. Upgrades Limo Decision to shared Supabase-backed polls with unique per-account votes, optional expiry, owner close action, realtime refresh, RLS and aggregate-only vote results. Includes additive database migrations; no existing user data is rewritten or deleted. Other feature concepts remain accurately labeled by implementation status.
+Limo Chat 2.16.1 — Offline access, low-data mode, focused Apps, settings and chat themes
+- Cached authenticated session can open a previously cached profile and chat list offline; this does not bypass login or create an authenticated session.
+- Previously loaded text messages are stored in encrypted IndexedDB using a non-extractable Web Crypto AES-GCM key held by the browser storage profile. Signed media URLs and private server API responses are not cached.
+- Offline guest entry opens the local app shell and offline workspace only; sending, calls, new login and server-backed apps still require internet.
+- Reduce app catalogue to practical apps (games, local music player, marketplace listings, community updates, search, events and mini tools).
+- Reorganize settings into ten main categories.
+- Add per-chat visual theme presets and custom wallpaper, stored locally per account and conversation.
+- Cache static font/CDN assets after first online load and retain compressed image upload target.
+No database migration or destructive data change. Real Android device testing remains necessary.
