@@ -1351,6 +1351,7 @@ function describeDevice() {
 }
 async function registerLimoDeviceSession() {
   if (!currentUserData?.uid) return;
+  scheduleLimoIdleCheck();
   const id=sessionDeviceId();
   const label=describeDevice();
   const ua=(navigator.userAgent||'').slice(0,500);
