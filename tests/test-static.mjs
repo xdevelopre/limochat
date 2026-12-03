@@ -120,6 +120,13 @@ const acl214=read('supabase/migrations/20261202093000_limo_v214_data_api_acl.sql
 const appCenterSql=read('supabase/migrations/20261202100000_limo_v214_app_center.sql');
 check('Limo 2.14 feature API exposes all five requested sections',addon.includes('appcenter:renderAppCenter')&&addon.includes('shell:renderShell')&&addon.includes('secure:renderSecure')&&addon.includes('contacts:renderContacts')&&addon.includes('worldplus:renderWorldPlus'));
 check('Limo Shell offers Aero, Light, Dark, Carbon and Neon',addon.includes("id:'aero'")&&addon.includes("id:'light'")&&addon.includes("id:'dark'")&&addon.includes("id:'carbon'")&&addon.includes("id:'neon'")&&addon.includes('function applyAccent'));
+
+check('2.16.7 main accent picker delegates to shared Limo Shell token synchronizer',app.includes('window.LimoV214.syncAccent(value)'));
+check('2.16.7 only Aero White and Carbon Black themes are offered in Limo Shell',addon.includes("{id:'aero',name:'Aero White'")&&addon.includes("{id:'carbon',name:'Carbon Black'")&&!addon.includes("{id:'neon'"));
+check('2.16.7 theme changes reapply the saved accent color',app.includes("applyAccent(userPrefs.primary || DEFAULT_ACCENT)")&&app.includes("const allowed = ['aero','carbon']"));
+check('2.16.7 text size has a persistent slider and live preview',app.includes('id="text-scale-slider"')&&app.includes('window.previewTextScale')&&app.includes('window.setTextScale'));
+check('2.16.7 dynamic app content inherits the selected text scale',app.includes('new MutationObserver')&&app.includes('data-limo-base-font-size')&&app.includes('applyTextScale(Number(userPrefs.textScale || 1))'));
+check('2.16.7 Settings controls use accent variables instead of hardcoded lime',app.includes('background:var(--primary);color:var(--on-primary)'));
 check('2.16.6 custom accent updates all primary and legacy accent tokens',addon.includes('function syncAccent(color)')&&addon.includes("['--accent',value]")&&addon.includes("['--accent-soft',soft]")&&addon.includes("['--accent-light',light]")&&addon.includes("['--on-primary',onPrimary]"));
 check('2.16.6 custom accent is restored on startup and reapplied after theme changes',addon.includes("syncAccent(prefs().primary)")&&addon.includes("if (/^#[0-9a-f]{6}$/i.test(prefs().primary || '')) syncAccent(prefs().primary);"));
 check('2.16.6 reset appearance clears every custom accent token',addon.includes("['--primary','--primary-dark','--primary-soft','--accent','--accent-soft','--accent-light','--on-primary'].forEach"));
