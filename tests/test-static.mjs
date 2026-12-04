@@ -322,6 +322,9 @@ check('2.17.8 LEF v2 uses authenticated AES-GCM metadata and preserves legacy v1
 check('2.17.8 LEF migration is additive and versions existing ciphertext as v1',read('supabase/migrations/20261204150000_limo_v2_17_8_presence_lef.sql').includes('add column if not exists format_version smallint not null default 1'));
 check('2.17.8 message translation is user-triggered with explicit third-party disclosure',app.includes('translateLimoMessage')&&app.includes('فقط متن همین پیام به سرویس Google Translate ارسال می‌شود')&&app.includes("items.push(['fa-language','ترجمه پیام'"));
 check('2.17.8 automatic translation is opt-in and discloses external processing',app.includes('setAutoTranslate')&&app.includes('pref-auto-translate')&&app.includes('userPrefs.autoTranslate')&&app.includes('متن پیام‌های دریافتی به Google Translate فرستاده می‌شود'));
+check('2.17.8 synced auto-translation preference still requires per-device consent',app.includes("localStorage.getItem('limo.translate.external-consent.v1')!=='yes'")&&app.includes('برای ترجمه لمس کن'));
+check('2.17.8 changing app language refreshes visible message translations',app.includes('messageNodes.clear();applyMessages([...loadedMessages.values()]'));
+
 check('2.17.8 translated message text is rendered separately without replacing the original',app.includes('className=\'msg-translation\'')&&app.includes('text.textContent = message.text'));
 check('2.17.8 translation preference defaults to off',app.includes('autoTranslate: false'));
 check('2.17.8 video calls show Limo Meet and elapsed call duration',app.includes('Limo Meet · تماس تصویری')&&app.includes('call-duration')&&app.includes('callClockTimer'));
