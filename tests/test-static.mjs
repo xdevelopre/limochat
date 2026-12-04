@@ -68,7 +68,7 @@ check('Apps uses searchable store catalogue',app.includes('apps-catalog')&&app.i
 check('New Message page provides direct group and channel actions without the obsolete create menu',app.includes("window.openCommunityCreateDialog('group')")&&app.includes("window.openCommunityCreateDialog('channel')")&&!app.includes('create-menu-overlay'));
 check('archive state and customizable inbox filters exist',app.includes('archivedChatKeys')&&app.includes('renderInboxTabs')&&app.includes('addInboxFilter')&&sql205.includes('archived boolean'));
 check('unread counters and read cursors exist',app.includes('unread-count')&&app.includes('chat_read_states')&&sql205.includes('last_read_at'));
-check('pinned chats sorted before other private chats',app.includes('Number(pinned.has(b.id))-Number(pinned.has(a.id))'));
+check('pinned chats sorted before other private chats',app.includes('Number(pinned.has(b.id)) - Number(pinned.has(a.id))'));
 check('global messages include sender identity and avatar in bubbles',app.includes('msg-author')&&app.includes('senderAvatar'));
 check('message actions include reply/copy/thread/link/forward/report',app.includes("'مشاهده رشته'")&&app.includes("'کپی لینک'")&&app.includes("'فوروارد'")&&app.includes("'گزارش'"));
 check('reaction palette matches server allowlist',app.includes("['❤️','👍','👎','🔥','🥰','👏','😁','😂','😮','😢','🙏','🎉']")&&sql205.includes("'👎','😮','😢','🔥','🥰','😁','👏'"));
@@ -213,7 +213,7 @@ check('2.16.6 phone contacts are imported only through explicit Contact Picker u
 check('2.16.6 main inbox exposes a unified search page',app.includes('main-search-launch')&&app.includes('screen-global-search')&&app.includes('runGlobalSearch'));
 check('2.16.6 unified search covers message text, notes and profile IDs/usernames',addon.includes('notes.ilike')&&addon.includes('profileUserResult')&&addon.includes('globalResult'));
 check('splash screen does not expose a separate offline-entry button',!app.includes('enterOfflineMode')&&!app.includes('ورود به محیط آفلاین'));
-check('2.16.6 stores cached profiles and chat lists for previously authenticated offline sessions',app.includes('getCachedProfile(user.id)')&&app.includes('cacheProfile(user.id, profile)')&&app.includes('cacheChatList(currentUserData.uid, rows)'));
+check('2.16.6 stores cached profiles and chat lists for previously authenticated offline sessions',app.includes('getCachedProfile(user.id)')&&app.includes('cacheProfile(user.id, profile)')&&app.includes('cacheChatList(ownerId, rows)'));
 check('2.16.6 caches previously loaded messages in encrypted IndexedDB',offline.includes('AES-GCM')&&offline.includes('cacheMessages')&&app.includes('getCachedMessages(owner, cacheKey)'));
 check('2.16.6 settings retain grouped card and row layout',app.includes('tg-settings-card')&&app.includes('tg-settings-row'));
 check('2.16.6 Apps catalog is limited to practical app tools',app.includes('بازی‌های لیمو')&&app.includes('موزیک')&&app.includes('فروشگاه لیمو')&&app.includes('اخبار جامعه')&&!app.includes('data-search="پریمیوم premium'));
