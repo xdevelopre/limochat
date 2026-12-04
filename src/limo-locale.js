@@ -16,6 +16,7 @@ let locale='fa',observer=null;
 const normalize=s=>String(s||'').replace(/\s+/g,' ').trim();
 function translateNode(node){
  if(node.nodeType===Node.TEXT_NODE){
+  if(node.parentElement?.closest('script,style,textarea,input,[contenteditable="true"],.msg-text,.message-bubble,.l14-secure-msg,.chat-preview,.user-content,[data-no-translate]'))return;
   const original=originals.has(node)?originals.get(node):node.nodeValue;
   if(!originals.has(node))originals.set(node,original);
   const key=normalize(original);
