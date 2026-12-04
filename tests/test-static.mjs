@@ -160,7 +160,7 @@ check('v2.15 shows theme previews and grouped app categories',ui215.includes('li
 check('v2.15.1 preserves exactly five requested tabs',ui215.includes("switchTab('main',this)")&&ui215.includes("switchTab('calls',this)")&&ui215.includes("switchTab('apps',this)")&&ui215.includes("switchTab('settings',this)")&&ui215.includes("switchTab('profile',this)")&&!ui215.includes('limoOpenContactsTab'));
 check('v2.15 reference-style settings transformation is not active',!app.includes("await import('./src/limo-v2-15-ui.js"));
 check('v2.13 settings remains the original grouped settings screen',app.includes('settings-group')&&app.includes('settings-v205')&&!app.includes('settings-profile-hero'));
-check('Limo Shell and Security Chat are labelled in the feature module',addon.includes('Limo Shell')&&addon.includes('Security Chat · Beta'));
+check('Limo Shell and Security Chat are labelled in the feature module',addon.includes('Limo Shell')&&addon.includes('Limo Encrypt Formula (LEF) · Beta'));
 check('App Center exposes games, music, market, search, news and event posters',addon.includes('games:renderGames')&&addon.includes('music:renderMusic')&&addon.includes('market:renderMarket')&&addon.includes('news:renderNews')&&addon.includes('posters:renderPosters'));
 check('Limo Games includes dice and number guessing',addon.includes('function rollDice()')&&addon.includes('function checkGuess()'));
 check('Limo Music is local-only and enforces audio file limits',addon.includes("file.type.startsWith('audio/')")&&addon.includes('50*1024*1024')&&addon.includes('URL.createObjectURL(file)')&&!addon.includes("storage.upload"));
@@ -297,14 +297,14 @@ check('2.17.5 visible Settings version is current while document title is brand-
 
 check('2.17.6 mobile app shell fills the viewport without the 520px desktop cap',app.includes('@media(max-width:699px){html,body{width:100%;min-width:0;max-width:100%;overflow:hidden}')&&app.includes('#app{width:100%;max-width:none;min-width:0;height:100dvh;height:100svh;min-height:100%;border:0;border-radius:0;box-shadow:none}'));
 check('2.17.6 malformed literal backslash-n before head close is removed',!app.includes('content="strict-origin-when-cross-origin">\\n</head>'));
-check('2.17.6 settings version was incremented while browser title stayed LimoChat',app.includes('<title>LimoChat</title>')&&app.includes('LimoChat 2.17.7<br>')&&!app.includes('LimoChat 2.17.6<br>'));
+check('2.17.6 settings version was incremented while browser title stayed LimoChat',app.includes('<title>LimoChat</title>')&&app.includes('LimoChat 2.17.8<br>')&&!app.includes('LimoChat 2.17.7<br>'));
 check('2.17.6 service worker uses fresh full-screen fix cache keys',sw.includes('limo-chat-v2.17.8-arabic-studio')&&sw.includes('limo-static-v2178'));
 
 
-check('2.17.7 app shell fills the viewport on mobile and desktop without a fixed-width frame',app.includes('LimoChat 2.17.7: app canvas always occupies the complete browser viewport')&&app.includes('#app{width:100%;max-width:none;min-width:0;height:100dvh;height:100svh;min-height:100%;border:0;border-radius:0;box-shadow:none}'));
+check('2.17.7 app shell fills the viewport on mobile and desktop without a fixed-width frame',app.includes('LimoChat 2.17.8: app canvas always occupies the complete browser viewport')&&app.includes('@media(min-width:700px){html,body,#app{width:100%;height:100%;min-height:100%;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none}'));
 check('2.17.7 body and document cannot expose white side gutters',app.includes('html,body{width:100%;min-width:0;max-width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}')&&app.includes('body{display:flex;align-items:stretch;justify-content:stretch}'));
 check('2.17.7 splash screen covers the complete app canvas',app.includes('#screen-splash{position:absolute;inset:0;width:100%;min-width:0;min-height:100%;}'));
-check('2.17.7 keeps clean browser title and increments visible app version by 0.0.1',app.includes('<title>LimoChat</title>')&&app.includes('LimoChat 2.17.7<br>')&&!app.includes('LimoChat 2.17.6<br>'));
+check('2.17.7 keeps clean browser title and increments visible app version by 0.0.1',app.includes('<title>LimoChat</title>')&&app.includes('LimoChat 2.17.8<br>')&&!app.includes('LimoChat 2.17.7<br>'));
 check('2.17.7 service worker forces a fresh viewport-fix cache',sw.includes('limo-chat-v2.17.8-arabic-studio')&&sw.includes('limo-static-v2178'));
 check('2.17.7 no escaped newline token is emitted between head and body',!app.includes('</style>n\\</head>')&&!app.includes('</style>\\n</head>'));
 
