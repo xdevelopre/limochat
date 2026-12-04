@@ -21,7 +21,7 @@ body{margin:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--tex
 button,input,textarea{font:inherit}
 button{cursor:pointer}
 #app{position:relative;width:100%;max-width:520px;height:100dvh;overflow:hidden;background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);display:flex;flex-direction:column;box-shadow:var(--shadow)}
-/* LimoChat 2.17.11: app canvas always occupies the complete browser viewport */
+/* LimoChat 2.18.1: app canvas always occupies the complete browser viewport */
 html,body{width:100%;min-width:0;max-width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}
 body{display:flex;align-items:stretch;justify-content:stretch}
 #app{width:100%;max-width:none;min-width:0;height:100dvh;height:100svh;min-height:100%;border:0;border-radius:0;box-shadow:none}
@@ -644,7 +644,7 @@ html[data-theme="carbon"]{
         <span class="tg-settings-icon tg-green"><i class="fa-solid fa-shield-halved"></i></span><span class="tg-settings-row-copy"><b>حریم خصوصی</b><small>اطلاعات و کنترل‌های امنیتی حساب</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
     </section>
-    <div class="tg-settings-version">LimoChat 2.17.11<br><small>پیام‌رسان لیمو چت</small></div>
+    <div class="tg-settings-version">LimoChat 2.18.1<br><small>پیام‌رسان لیمو چت</small></div>
   </div>
 </section>
   <section id="screen-profile" class="screen"><header class="topbar"><button class="icon-btn" onclick="switchTab('settings')" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title" style="color:var(--text);font-size:19px">پروفایل من</div><button class="icon-btn" onclick="openSubMenu('account')" aria-label="ویرایش پروفایل"><i class="fa-solid fa-pen"></i></button></header><div class="profile-page-scroll"><div class="profile-hero-card"><button type="button" class="profile-avatar-button" onclick="openProfileAvatarPicker()" aria-label="تغییر تصویر پروفایل"><div class="avatar profile-page-avatar" id="profile-page-avatar">ل</div><span class="profile-camera-badge"><i class="fa-solid fa-camera"></i></span></button><h1 class="profile-hero-name" id="profile-page-name">کاربر لیمو</h1><p class="profile-hero-username" id="profile-page-username">@user</p><p class="profile-hero-bio" id="profile-page-bio">برای معرفی خود، بیوگرافی اضافه کنید.</p><span class="profile-status-pill" id="profile-page-status"><i class="fa-solid fa-user-check"></i> حساب رایگان</span><div class="profile-action-grid"><button class="btn" onclick="openSubMenu('account')"><i class="fa-solid fa-user-pen"></i> ویرایش پروفایل</button><button class="btn outline" onclick="shareMyProfile()"><i class="fa-solid fa-share-nodes"></i> اشتراک‌گذاری</button></div></div><div class="profile-info-card"><div class="profile-info-row"><span>نام نمایشی</span><b id="profile-info-name">—</b></div><div class="profile-info-row"><span>آیدی کاربری</span><b id="profile-info-username" dir="ltr">—</b></div><div class="profile-info-row"><span>شناسه Limo</span><b id="profile-info-id" dir="ltr">—</b></div><div class="profile-info-row"><span>وضعیت اشتراک</span><b id="profile-info-premium">رایگان</b></div></div><div id="profile-avatar-access" class="profile-avatar-premium-note"></div><button class="btn outline full" onclick="openSubMenu('premium')"><i class="fa-solid fa-crown"></i> امکانات اشتراک ویژه</button></div></section>
@@ -688,6 +688,142 @@ html[data-theme="carbon"]{
 
 
 
+
+
+<script>
+/* Limo Chat 2.18.1: browser history mirrors in-app navigation. */
+(function () {
+  'use strict';
+  var KEY = '__limoNav';
+  var restoring = false;
+  var switching = false;
+  var pendingChat = null;
+  var original = {};
+  var current = {
+    screen: document.querySelector('.screen.active')?.id?.replace('screen-', '') || 'main',
+    submenu: null,
+    appPage: null,
+    gameId: null,
+    chat: null
+  };
+  function copyState(patch) {
+    current = Object.assign({}, current, patch || {});
+    var state = Object.assign({ [KEY]: true }, current);
+    try { history.pushState(state, '', location.href); } catch (error) { console.warn('Limo history push failed:', error); }
+  }
+  function replaceRoot() {
+    try { history.replaceState(Object.assign({ [KEY]: true }, current), '', location.href); } catch (error) { console.warn('Limo history init failed:', error); }
+  }
+  function activeTab(name) {
+    var map = { main: 0, calls: 1, apps: 2, settings: 3, profile: 4 };
+    document.querySelectorAll('.nav-item').forEach(function (item, i) {
+      item.classList.toggle('active', i === map[name]);
+    });
+  }
+  function restoreAppPage(state) {
+    if (!state || !state.appPage || !window.LimoAppCenter) return;
+    var api = window.LimoAppCenter;
+    try {
+      if (state.appPage === 'home') api.home();
+      else if (state.appPage === 'play') api.play(state.gameId);
+      else if (state.appPage === 'games') api.games();
+      else if (state.appPage === 'shop' || state.appPage === 'market') api.store();
+      else if (typeof api[state.appPage] === 'function') api[state.appPage]();
+      else if (typeof api.open === 'function') api.open(state.appPage);
+    } catch (error) { console.error('Limo app page restore failed:', error); }
+  }
+  function restore(state) {
+    if (!state || !state[KEY]) return;
+    restoring = true;
+    try {
+      if (current.screen === 'chat-room' && state.screen !== 'chat-room' && original.closeChatRoom) original.closeChatRoom();
+      if (state.screen === 'chat-room' && state.chat && original.openChatRoom) {
+        original.openChatRoom.apply(window, state.chat);
+      } else if (original.navigateTo) {
+        original.navigateTo(state.screen || 'main');
+      }
+      activeTab(state.screen || 'main');
+      if (state.submenu && original.openSubMenu) {
+        original.openSubMenu(state.submenu);
+      } else if (original.closeSubMenu) {
+        original.closeSubMenu();
+      }
+      current = Object.assign({}, state);
+      if (state.appPage) {
+        if (state.submenu === 'appcenter') {
+          if (window.LimoAppCenter) restoreAppPage(state);
+          else window.ensureLimoV2?.('appcenter').then(function(){ restoreAppPage(state); }).catch(function(e){ console.warn(e); });
+        }
+      }
+    } finally {
+      restoring = false;
+    }
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    ['navigateTo','switchTab','openSubMenu','closeSubMenu','openChatRoom','closeChatRoom'].forEach(function (name) {
+      if (typeof window[name] === 'function') original[name] = window[name];
+    });
+    if (original.navigateTo) {
+      window.navigateTo = function (name) {
+        if (!restoring && !switching && name !== current.screen) {
+          copyState({ screen: name, submenu: null, appPage: null, gameId: null, chat: name === 'chat-room' ? pendingChat : null });
+        }
+        return original.navigateTo.apply(this, arguments);
+      };
+    }
+    if (original.switchTab) {
+      window.switchTab = function (name, element) {
+        if (!restoring) {
+          if (original.closeSubMenu) original.closeSubMenu();
+          copyState({ screen: name, submenu: null, appPage: null, gameId: null, chat: null });
+        }
+        switching = true;
+        try { return original.switchTab.call(this, name, element); }
+        finally { switching = false; }
+      };
+    }
+    if (original.openSubMenu) {
+      window.openSubMenu = function (key) {
+        if (!restoring) copyState({ submenu: key, appPage: key === 'appcenter' ? 'home' : null, gameId: null });
+        return original.openSubMenu.apply(this, arguments);
+      };
+    }
+    if (original.closeSubMenu) {
+      window.closeSubMenu = function () {
+        if (!restoring && current.submenu && history.state && history.state[KEY]) return history.back();
+        return original.closeSubMenu.apply(this, arguments);
+      };
+    }
+    if (original.openChatRoom) {
+      window.openChatRoom = function () {
+        pendingChat = Array.prototype.slice.call(arguments);
+        try { return original.openChatRoom.apply(this, arguments); }
+        finally { pendingChat = null; }
+      };
+    }
+    if (original.closeChatRoom) {
+      window.closeChatRoom = function () {
+        if (!restoring && current.screen === 'chat-room' && history.state && history.state[KEY]) return history.back();
+        return original.closeChatRoom.apply(this, arguments);
+      };
+    }
+    var body = document.getElementById('submenu-body');
+    if (body) body.addEventListener('click', function (event) {
+      if (restoring) return;
+      var button = event.target.closest('button');
+      if (!button) return;
+      if (button.id === 'la-home') copyState({ appPage: 'home', gameId: null });
+      else if (button.id === 'la-back') copyState({ appPage: 'games', gameId: null });
+      else if (button.dataset.app) copyState({ appPage: button.dataset.app, gameId: null });
+      else if (button.dataset.game) copyState({ appPage: 'play', gameId: button.dataset.game });
+    }, true);
+    replaceRoot();
+  });
+  window.addEventListener('popstate', function (event) {
+    if (event.state && event.state[KEY]) restore(event.state);
+  });
+})();
+</script>
 
 </body>
 </html>
