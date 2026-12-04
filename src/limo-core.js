@@ -651,7 +651,7 @@ function removeChannel(channel) { if (channel) supabase.removeChannel(channel).c
 // راه‌اندازی اولیه: منوی پایین تا تأیید نشست کاربر مخفی می‌ماند.
 $('bottom-nav').classList.add('hidden');
 $('bottom-nav').setAttribute('aria-hidden', 'true');
-window.navigateTo('splash');
+if (document.documentElement.dataset.limoBootRecovered !== 'true') window.navigateTo('splash');
 function finishBootstrap(session) {
   if (!bootstrapPending) return;
   bootstrapPending = false;
@@ -666,7 +666,7 @@ function finishBootstrap(session) {
       console.error('Initial session restore timed out; returning to authentication screen.');
       showToast('بارگذاری حساب بیش از حد طول کشید؛ اتصال اینترنت را بررسی و دوباره تلاش کنید.');
       openAuth();
-    }, 3300);
+    }, 4500);
     Promise.resolve().then(() => applySession(session)).then(ready => {
       if (settled) return;
       settled = true;
@@ -689,7 +689,7 @@ bootstrapTimer = setTimeout(() => {
     showToast('بازیابی نشست انجام نشد؛ دوباره وارد شوید.');
     openAuth();
   }
-}, 3600);
+}, 4800);
 
 let sessionInitUid = null;
 let sessionInitPromise = null;
@@ -852,7 +852,7 @@ async function initializeSession(session) {
   currentSessionUid = user.id; currentAuthUser = user; lastChatListSig = ''; chatListAnimated = false;
   userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, autoTranslate: false, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, theme: 'aero', primary: '#91d832', textScale: 1, fontFamily: 'Vazirmatn' };
   const profileAbortController = new AbortController();
-  const profileAbortTimer = setTimeout(() => profileAbortController.abort(), 2800);
+  const profileAbortTimer = setTimeout(() => profileAbortController.abort(), 3800);
   try {
     // 1) دریافت نمایه موجود. select('*') برای سازگاری با نصب‌های قبلی حفظ شده است.
     let { data: profile, error: profileError } = await supabase
@@ -3106,4 +3106,5 @@ window.LimoCore = {
   formatTime: displayTime,
   isBlocked: uid => blockedUsers.includes(uid)
 };
-window.__limoClearBootGuard?.();
+const limoBootRecovered = window.__limoClearBootGuard?.();
+if (limoBootRecovered) window.showToast('راه‌اندازی کامل شد؛ می‌توانید وارد حساب شوید.');
