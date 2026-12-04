@@ -308,5 +308,12 @@ check('2.17.7 keeps clean browser title and increments visible app version by 0.
 check('2.17.7 service worker forces a fresh viewport-fix cache',sw.includes('limo-chat-v2.17.7-viewport-canvas')&&sw.includes('limo-static-v2177'));
 check('2.17.7 no escaped newline token is emitted between head and body',!app.includes('</style>n\\</head>')&&!app.includes('</style>\\n</head>'));
 
+
+check('2.17.8 Arabic language is selectable and saved with RTL direction',app.includes("['fa','en','ar'].includes(locale)")&&app.includes("setAppLanguage('ar','rtl')")&&app.includes("window.LimoLocale?.set(locale)"));
+check('2.17.8 locale module is loaded and cached by the service worker',app.includes("./src/limo-locale.js?build=2178-arabic")&&sw.includes("'./src/limo-locale.js'")&&sw.includes('limo-chat-v2.17.8-arabic-studio'));
+check('2.17.8 Limo Studio groups theme accent text size and font controls',app.includes('Limo Studio · پوسته و ظاهر')&&app.includes('نوع قلم برنامه')&&app.includes('setAppFont'));
+check('2.17.8 browser title remains LimoChat and visible app version increments',app.includes('<title>LimoChat</title>')&&app.includes('نسخه 2.17.8'));
+check('2.17.8 Arabic locale source includes Arabic strings and skips message content',read('src/limo-locale.js').includes("ar:{")&&read('src/limo-locale.js').includes(".msg-text,.message-bubble")&&read('src/limo-locale.js').includes("[data-no-translate]"));
+
 const report = `Limo Chat 2.17.1 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
