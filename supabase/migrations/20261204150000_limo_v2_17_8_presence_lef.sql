@@ -42,7 +42,11 @@ as $$
         where (b.user_id=p.id and b.blocked_user_id=auth.uid())
            or (b.user_id=auth.uid() and b.blocked_user_id=p.id)
      )
-    then p.last_seen_at
+    then (
+      select max(ds.last_seen_at)
+      from public.limo_device_sessions ds
+      where ds.user_id=p.id and ds.revoked_at is null
+    )
     else null
   end
   from public.profiles p
