@@ -736,7 +736,8 @@ let userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, auto
 const DEFAULT_ACCENT = '#91d832';
 let channelSeq = 0;
 const uniqueTopic = base => `${base}-${++channelSeq}-${Math.random().toString(36).slice(2, 6)}`;
-let chatListLoadPromise = null, chatListReloadQueued = false, chatListRefreshTimer = null, lastChatListSig = '', chatListAnimated = false;
+let chatListLoadPromise = null, chatListReloadQueued = false, chatListRefreshTimer = null, lastChatListSig = '', chatListAnimated = false, chatRenderEpoch = 0;
+const CHAT_RENDER_CHUNK_SIZE = 24;
 const messageNodes = new Map();
 const loadedMessages = new Map();
 let messagePageCursor = null, hasMoreMessages = false, loadingOlderMessages = false;
@@ -1880,9 +1881,10 @@ async function loadChatList() {
 }
 async function fetchAndRenderChatList() {
   if (!currentUserData) return;
+  const ownerId = currentUserData.uid;
   const container = $('chat-list');
   try {
-    const { data: memberships, error: memberError } = await supabase.from('chat_members').select('chat_id,user_id').eq('user_id', currentUserData.uid);
+    const { data: memberships, error: memberError } = await supabase.from('chat_members').select('chat_id,user_id').eq('user_id', ownerId);
     if (memberError) throw memberError;
     const ids = (memberships || []).map(row => row.chat_id);
     let chats = [];
@@ -1895,25 +1897,46 @@ async function fetchAndRenderChatList() {
     if (ids.length) {
       const { data: members, error } = await supabase.from('chat_members').select('chat_id,user_id').in('chat_id', ids);
       if (error) throw error;
-      (members || []).forEach(row => { if (!participantsByChat.has(row.chat_id)) participantsByChat.set(row.chat_id, []); participantsByChat.get(row.chat_id).push(row.user_id); });
+      (members || []).forEach(row => {
+        if (!participantsByChat.has(row.chat_id)) participantsByChat.set(row.chat_id, []);
+        participantsByChat.get(row.chat_id).push(row.user_id);
+      });
     }
-    const otherIds = [...new Set([...participantsByChat.values()].flat().filter(id => id !== currentUserData.uid))];
+    const otherIds = [...new Set([...participantsByChat.values()].flat().filter(id => id !== ownerId))];
     const profilesById = new Map();
+    const officialBadgesById = new Map();
     if (otherIds.length) {
-      const { data: profiles, error } = await supabase.from('profiles').select('id,username,display_name,avatar_url').in('id', otherIds);
-      if (error) throw error;
-      (profiles || []).forEach(profile => profilesById.set(profile.id, profile));
+      const [profileResult, officialResult] = await Promise.all([
+        supabase.from('profiles').select('id,username,display_name,avatar_url').in('id', otherIds),
+        supabase.from('limo_official_accounts').select('user_id,badge_label').in('user_id', otherIds)
+      ]);
+      if (profileResult.error) throw profileResult.error;
+      (profileResult.data || []).forEach(profile => profilesById.set(profile.id, profile));
+      if (!officialResult.error) (officialResult.data || []).forEach(row => {
+        if (row.badge_label) officialBadgesById.set(row.user_id, row.badge_label);
+      });
     }
     const rows = chats.map(chat => {
-      const participants = participantsByChat.get(chat.id) || [currentUserData.uid];
-      const otherUid = participants.find(id => id !== currentUserData.uid) || '';
+      const participants = participantsByChat.get(chat.id) || [ownerId];
+      const otherUid = participants.find(id => id !== ownerId) || '';
       const profile = profilesById.get(otherUid);
-      const community = ['group','channel'].includes(chat.chat_type); return { id: chat.id, name: community ? (chat.name || (chat.chat_type === 'channel' ? 'کانال' : 'گروه')) : (profile?.display_name || profile?.username || chat.name || 'گفتگوی خصوصی'), avatar: community ? (chat.chat_type === 'channel' ? '▣' : '◉') : (profile?.avatar_url || profile?.display_name || 'ل'), lastMessage: chat.last_message || (community ? 'گفتگوی '+(chat.chat_type === 'channel' ? 'کانال' : 'گروهی') : 'شروع مکالمه...'), participants, otherUid, username: profile?.username || '', type: 'private', chatKind: chat.chat_type, updatedAt: chat.updated_at };
+      const community = ['group','channel'].includes(chat.chat_type);
+      return {
+        id: chat.id,
+        name: community ? (chat.name || (chat.chat_type === 'channel' ? 'کانال' : 'گروه')) : (profile?.display_name || profile?.username || chat.name || 'گفتگوی خصوصی'),
+        avatar: community ? (chat.chat_type === 'channel' ? '▣' : '◉') : (profile?.avatar_url || profile?.display_name || 'ل'),
+        lastMessage: chat.last_message || (community ? 'گفتگوی ' + (chat.chat_type === 'channel' ? 'کانال' : 'گروهی') : 'شروع مکالمه...'),
+        participants, otherUid, username: profile?.username || '',
+        officialBadge: officialBadgesById.get(otherUid) || '',
+        type: 'private', chatKind: chat.chat_type, updatedAt: chat.updated_at
+      };
     });
-    await loadUnreadCounts(ids);
-    if (window.LimoOffline) void window.LimoOffline.cacheChatList(currentUserData.uid, rows);
     renderChatList(rows);
     ensureChatListChannel();
+    // Unread counters are useful but must not delay the first paint of the inbox.
+    void loadUnreadCounts(ids).then(() => {
+      if (currentUserData?.uid === ownerId && chatListCache === rows) renderChatList(rows);
+    });
   } catch (error) {
     console.error('Chat list:', error);
     if (!container.querySelector('.chat-row')) container.innerHTML = '<div class="empty-state"><i class="fa-regular fa-comments"></i><p>بارگذاری گفتگوها انجام نشد. لطفاً دوباره تلاش کنید.</p></div>';
@@ -1923,37 +1946,86 @@ async function fetchAndRenderChatList() {
 function renderChatList(chats = []) {
   chatListCache = chats;
   const container = $('chat-list');
-  const pinned = getSet(pinKey()); const hidden = getSet(hiddenKey()); const archived = archivedChatKeys.size ? archivedChatKeys : getSet(archivedKey());
+  const pinned = getSet(pinKey());
+  const hidden = getSet(hiddenKey());
+  const archived = archivedChatKeys.size ? archivedChatKeys : getSet(archivedKey());
   const signature = JSON.stringify([chatInboxFilter,chats.map(c => [c.id,c.name,c.avatar,c.lastMessage,c.updatedAt,(c.participants||[]).join(',')]),[...pinned],[...hidden],[...archived],[...unreadCounts],blockedUsers]);
   if (signature === lastChatListSig && container.querySelector('.chat-row')) return;
   lastChatListSig = signature;
-  const animateRows = !chatListAnimated; const previousScroll = container.scrollTop; container.replaceChildren();
+  const renderId = ++chatRenderEpoch;
+  const animateRows = !chatListAnimated;
+  const previousScroll = container.scrollTop;
+  container.replaceChildren();
   const visibleArchived = chats.filter(chat => archived.has(chat.id) && !hidden.has(chat.id));
   if (chatInboxFilter === 'all' && visibleArchived.length) {
-    const summary=document.createElement('button');summary.type='button';summary.className='archive-summary-row';
-    summary.innerHTML=`<span class="archive-summary-icon"><i class="fa-solid fa-box-archive"></i></span><span class="archive-summary-copy"><b>گفتگوهای بایگانی‌شده</b><small>${visibleArchived.length} گفتگو · برای مشاهده لمس کنید</small></span><i class="fa-solid fa-chevron-left"></i>`;
-    summary.addEventListener('click',()=>window.setInboxFilter('archived'));container.append(summary);
+    const summary = document.createElement('button');
+    summary.type = 'button';
+    summary.className = 'archive-summary-row';
+    summary.innerHTML = '<span class="archive-summary-icon"><i class="fa-solid fa-box-archive"></i></span><span class="archive-summary-copy"><b>گفتگوهای بایگانی‌شده</b><small>' + visibleArchived.length + ' گفتگو · برای مشاهده لمس کنید</small></span><i class="fa-solid fa-chevron-left"></i>';
+    summary.addEventListener('click', () => window.setInboxFilter('archived'));
+    container.append(summary);
   }
-  const rows=[];
-  if(chatInboxFilter==='all'||chatInboxFilter==='bot') rows.push({id:'bot',name:'لیمو بات',avatar:'./logo.svg',lastMessage:'دستیار راهنمای داخل برنامه',type:'bot'});
-  if(chatInboxFilter==='all'||chatInboxFilter==='public') rows.push({id:'global',name:'گفتگوی عمومی',avatar:'./logo.svg',lastMessage:'گفتگوی جمعی لیمو چت',type:'global'});
-  const eligible=chats.filter(chat=>!hidden.has(chat.id)&&!(chat.participants||[]).some(uid=>isBlocked(uid)&&uid!==currentUserData.uid));
-  let selected=[];
-  if(chatInboxFilter==='archived') selected=eligible.filter(chat=>archived.has(chat.id));
-  else if(chatInboxFilter==='private') selected=eligible.filter(chat=>!archived.has(chat.id)&&!['group','channel'].includes(chat.chatKind));
-  else if(chatInboxFilter==='public') selected=eligible.filter(chat=>!archived.has(chat.id)&&['group','channel'].includes(chat.chatKind));
-  else if(chatInboxFilter==='all') selected=eligible.filter(chat=>!archived.has(chat.id));
-  selected.sort((a,b)=>Number(pinned.has(b.id))-Number(pinned.has(a.id))||String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+  const rows = [];
+  if (chatInboxFilter === 'all' || chatInboxFilter === 'bot') rows.push({id:'bot',name:'لیمو بات',avatar:'./logo.svg',lastMessage:'دستیار راهنمای داخل برنامه',type:'bot'});
+  if (chatInboxFilter === 'all' || chatInboxFilter === 'public') rows.push({id:'global',name:'گفتگوی عمومی',avatar:'./logo.svg',lastMessage:'گفتگوی جمعی لیمو چت',type:'global'});
+  const eligible = chats.filter(chat => !hidden.has(chat.id) && !(chat.participants || []).some(uid => isBlocked(uid) && uid !== currentUserData.uid));
+  let selected = [];
+  if (chatInboxFilter === 'archived') selected = eligible.filter(chat => archived.has(chat.id));
+  else if (chatInboxFilter === 'private') selected = eligible.filter(chat => !archived.has(chat.id) && !['group','channel'].includes(chat.chatKind));
+  else if (chatInboxFilter === 'public') selected = eligible.filter(chat => !archived.has(chat.id) && ['group','channel'].includes(chat.chatKind));
+  else if (chatInboxFilter === 'all') selected = eligible.filter(chat => !archived.has(chat.id));
+  selected.sort((a,b) => Number(pinned.has(b.id)) - Number(pinned.has(a.id)) || String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
   rows.push(...selected);
-  if(chatInboxFilter==='archived'){
-    const back=document.createElement('button');back.type='button';back.className='archive-back-row';back.innerHTML='<i class="fa-solid fa-arrow-right"></i><span>بازگشت به گفتگوها</span>';
-    back.addEventListener('click',()=>window.setInboxFilter('all'));container.append(back);
+  if (chatInboxFilter === 'archived') {
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'archive-back-row';
+    back.innerHTML = '<i class="fa-solid fa-arrow-right"></i><span>بازگشت به گفتگوها</span>';
+    back.addEventListener('click', () => window.setInboxFilter('all'));
+    container.append(back);
   }
-  rows.forEach(row=>container.appendChild(makeChatRow(row)));
-  if(!rows.length){const hint=document.createElement('div');hint.className='empty-state';hint.textContent=chatInboxFilter==='private'?'هنوز گفتگوی خصوصی ندارید. با جستجوی آیدی دوستانتان را پیدا کنید.':chatInboxFilter==='archived'?'گفتگوی بایگانی‌شده‌ای ندارید.':'موردی در این دسته وجود ندارد.';container.appendChild(hint);}
-  if(animateRows){chatListAnimated=true;[...container.children].forEach((el,i)=>{el.classList.add('row-enter');el.style.animationDelay=(Math.min(i,10)*45)+'ms';});}
-  container.scrollTop=previousScroll;
-  document.querySelectorAll('#chat-inbox-filters [data-filter]').forEach(button=>button.classList.toggle('active',button.dataset.filter===chatInboxFilter));
+  let index = 0;
+  const schedule = callback => window.requestAnimationFrame ? window.requestAnimationFrame(callback) : setTimeout(callback, 16);
+  const appendChunk = () => {
+    if (renderId !== chatRenderEpoch || !container.isConnected) return;
+    const fragment = document.createDocumentFragment();
+    const end = Math.min(rows.length, index + CHAT_RENDER_CHUNK_SIZE);
+    for (; index < end; index++) {
+      const row = makeChatRow(rows[index]);
+      if (animateRows && index < 10) {
+        row.classList.add('row-enter');
+        row.style.animationDelay = (Math.min(index, 10) * 32) + 'ms';
+      }
+      fragment.append(row);
+    }
+    container.append(fragment);
+    if (index < rows.length) {
+      schedule(appendChunk);
+      return;
+    }
+    if (!rows.length) {
+      const hint = document.createElement('div');
+      hint.className = 'empty-state';
+      hint.textContent = chatInboxFilter === 'private'
+        ? 'هنوز گفتگوی خصوصی ندارید. با جستجوی آیدی دوستانتان را پیدا کنید.'
+        : chatInboxFilter === 'archived' ? 'گفتگوی بایگانی‌شده‌ای ندارید.' : 'موردی در این دسته وجود ندارد.';
+      container.appendChild(hint);
+    }
+    if (animateRows) chatListAnimated = true;
+    container.scrollTop = previousScroll;
+  };
+  if (rows.length) appendChunk();
+  else {
+    const hint = document.createElement('div');
+    hint.className = 'empty-state';
+    hint.textContent = chatInboxFilter === 'private'
+      ? 'هنوز گفتگوی خصوصی ندارید. با جستجوی آیدی دوستانتان را پیدا کنید.'
+      : chatInboxFilter === 'archived' ? 'گفتگوی بایگانی‌شده‌ای ندارید.' : 'موردی در این دسته وجود ندارد.';
+    container.appendChild(hint);
+    if (animateRows) chatListAnimated = true;
+  }
+  container.scrollTop = previousScroll;
+  document.querySelectorAll('#chat-inbox-filters [data-filter]').forEach(button => button.classList.toggle('active', button.dataset.filter === chatInboxFilter));
 }
 function renderInboxTabs(){
   const root=$('chat-inbox-filters');if(!root)return;const tabs=Array.isArray(userPrefs.inboxTabs)?userPrefs.inboxTabs:[];root.replaceChildren();
@@ -1968,7 +2040,7 @@ function makeChatRow(info) {
   const avatar=document.createElement('div');avatar.className='avatar';createAvatar(avatar,info.avatar||'ل');if(info.otherUid){avatar.style.cursor='pointer';avatar.title='نمایش پروفایل';avatar.addEventListener('click',event=>{event.stopPropagation();window.LimoV2?.openUser(info.otherUid);});}
   const body=document.createElement('div');body.className='chat-details';
   const top=document.createElement('div');top.className='chat-topline';
-  const name=document.createElement('span');name.className='chat-name';name.textContent=info.name;if(info.otherUid){supabase.from('limo_official_accounts').select('badge_label').eq('user_id',info.otherUid).maybeSingle().then(({data})=>{if(data?.badge_label&&!name.querySelector('.official-check')){const tick=document.createElement('span');tick.className='official-check';tick.title=data.badge_label;tick.innerHTML='<i class="fa-solid fa-circle-check"></i>';name.append(tick);}}).catch(()=>{});}
+  const name=document.createElement('span');name.className='chat-name';name.textContent=info.name;if(info.officialBadge){const tick=document.createElement('span');tick.className='official-check';tick.title=info.officialBadge;tick.innerHTML='<i class="fa-solid fa-circle-check"></i>';name.append(tick);}
   const isArchived=archivedChatKeys.has(info.id);const isPinned=getSet(pinKey()).has(info.id);
   if(isPinned){const pin=document.createElement('i');pin.className='fa-solid fa-thumbtack pin-mark';name.prepend(pin);}
   if(isArchived){const archive=document.createElement('i');archive.className='fa-solid fa-box-archive archive-mark';name.prepend(archive);}
