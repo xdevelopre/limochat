@@ -1316,7 +1316,7 @@ function finishBootstrap(session) {
   bootstrapPending = false;
   clearTimeout(bootstrapTimer);
   // Keep the splash brief, but never let a stalled profile request trap the user here.
-  const remaining = Math.max(0, 350 - (Date.now() - splashStartedAt));
+  const remaining = Math.max(0, 220 - (Date.now() - splashStartedAt));
   setTimeout(() => {
     let settled = false;
     const failSafe = setTimeout(() => {
@@ -1683,6 +1683,15 @@ supabase.auth.onAuthStateChange((event, session) => {
     try { const ready=await applySession(session); if(ready&&session) await rememberCurrentAccount(session); }
     catch(error){console.error('Auth state update:',error);}
   }, 0);
+});
+
+// Fast path: read the locally persisted Supabase session immediately instead of
+// waiting only for INITIAL_SESSION. The auth event remains a race-safe fallback.
+Promise.resolve().then(() => supabase.auth.getSession()).then(({data,error}) => {
+  if (error) throw error;
+  if (bootstrapPending) finishBootstrap(data?.session || null);
+}).catch(error => {
+  console.warn('Fast local session read unavailable; waiting for INITIAL_SESSION:', error);
 });
 
 window.signInWithGoogle = async () => {
