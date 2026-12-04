@@ -343,6 +343,11 @@ fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);i
 
 check('2.17.10 main core is an external ES module and no longer embedded in index',read('index.html').includes('<script type="module" src="./src/limo-core.js"></script>')&&!read('index.html').includes('<script type="module">')&&read('src/limo-core.js').length>180000);
 check('2.17.10 feature bundles are not loaded during initial page startup',!read('src/limo-core.js').includes("window.ensureLimoV2().catch")&&read('src/limo-core.js').includes("window.ensureLimoV2('core')"));
+check('2.17.10 all LimoV214 page routes load workspace before roadmap and App Center wrappers',
+  ['appcenter','live','decision','voice','inbox','offline','studio','reputation','shell','secure','contacts','worldplus','games','music','market','search','news','posters'].every(key => read('src/limo-core.js').includes("'"+key+"'")) &&
+  read('src/limo-core.js').includes('limoWorkspaceFeatures.has(feature) || limoRoadmapFeatures.has(feature) || limoAppCenterFeatures.has(feature)') &&
+  read('src/limo-core.js').indexOf("loadLimoModule('workspace')") < read('src/limo-core.js').indexOf("loadLimoModule('roadmap')") &&
+  read('src/limo-core.js').indexOf("loadLimoModule('roadmap')") < read('src/limo-core.js').indexOf("loadLimoModule('appcenter')"));
 check('2.17.10 bundles are grouped by feature and loaded through shared promises',read('src/limo-core.js').includes('const limoWorkspaceFeatures = new Set')&&read('src/limo-core.js').includes('const limoRoadmapFeatures = new Set')&&read('src/limo-core.js').includes('const limoAppCenterFeatures = new Set')&&read('src/limo-core.js').includes('limoModulePromises.has(name)'));
 check('2.17.10 motion uses compositor properties and respects reduced-motion preference',motion.includes('transition: opacity 180ms')&&motion.includes('transform 220ms')&&motion.includes('@media (prefers-reduced-motion: reduce)')&&!motion.includes('transition: all'));
 check('2.17.10 splash recovery no longer offers the guest offline entry button',!read('index.html').includes('بازکردن ابزارهای آفلاین')&&read('index.html').includes('راه‌اندازی سامانه ورود بیش از حد طول کشید'));

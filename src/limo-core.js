@@ -160,8 +160,10 @@ function loadLimoModule(name) {
   return pending;
 }
 const limoWorkspaceFeatures = new Set([
-  'contacts','worldplus','secure','jobs','posters','live','decision','voice',
-  'inbox','studio','reputation','privacy','sessions','search'
+  // Every page registered by LimoV214 requires the workspace bundle first.
+  'appcenter','live','decision','voice','inbox','offline','studio','reputation',
+  'shell','secure','contacts','worldplus','games','music','market','search',
+  'news','posters','jobs','privacy','sessions'
 ]);
 const limoRoadmapFeatures = new Set(['calendar','saved','video','support','worldplus','stickers']);
 const limoAppCenterFeatures = new Set(['appcenter','apps','games','market','music','news','video']);
@@ -175,7 +177,7 @@ window.ensureLimoV2 = async (feature = 'stickers') => {
     return locale;
   }
   await loadLimoModule('core');
-  if (limoWorkspaceFeatures.has(feature) || limoRoadmapFeatures.has(feature)) {
+  if (limoWorkspaceFeatures.has(feature) || limoRoadmapFeatures.has(feature) || limoAppCenterFeatures.has(feature)) {
     await loadLimoModule('workspace');
   }
   if (limoRoadmapFeatures.has(feature) || limoAppCenterFeatures.has(feature)) {
