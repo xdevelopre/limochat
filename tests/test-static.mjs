@@ -344,9 +344,9 @@ check('2.17.10 optional feature modules are loaded by route instead of at applic
 check('2.17.10 dynamic module imports are deduplicated and avoid duplicate no-store probes',core.includes('const limoModulePromises = new Map()')&&core.includes('pending = import(moduleUrl.href)')&&!core.includes("cache: 'no-store'"));
 check('2.17.10 Service Worker precaches only app shell and core files, not feature bundles',sw.includes("'./src/limo-core.js'")&&sw.includes("'./src/limo-app.css'")&&!sw.includes("'./src/limo-v2.js'")&&!sw.includes("'./src/limo-v2-14.js'"));
 check('2.17.10 user profile and voice-note actions lazy-load their required APIs',core.includes("ensureLimoV2('profile')")&&core.includes("ensureLimoV2('voice-note')"));
-check('2.17.10 session profile reads have a bounded abort signal',core.includes('new AbortController()')&&core.includes('setTimeout(() => profileAbortController.abort(), 2800)')&&core.includes('.abortSignal(profileAbortController.signal)'));
-check('2.17.10 splash fallback is bounded and removes the offline guest action',core.includes('}, 5000);')&&core.includes('}, 3600);')&&!read('index.html').includes('بازکردن ابزارهای آفلاین'));
-check('2.17.10 screen and submenu transitions use compositor transforms and respect reduced motion',css.includes('@media (prefers-reduced-motion:no-preference)')&&css.includes('translate3d(')&&css.includes('@media(prefers-reduced-motion:reduce)'));
+check('2.17.10 session profile reads have a bounded abort signal',core.includes('new AbortController()')&&core.includes('setTimeout(() => profileAbortController.abort(), 3800)')&&core.includes('.abortSignal(profileAbortController.signal)'));
+check('2.17.10 splash fallback is bounded and removes the offline guest action',core.includes('}, 6000);')&&core.includes('}, 4800);')&&!read('index.html').includes('بازکردن ابزارهای آفلاین'));
+check('2.17.10 screen and submenu transitions use compositor transforms and respect reduced motion',css.includes('@media (prefers-reduced-motion:no-preference)')&&css.includes('translate3d(')&&css.includes('@media(prefers-reduced-motion:reduce)')&&css.includes('.auth-screen.limo-boot-recovery-visible'));
 
 const report = `LimoChat 2.17.10 modular startup and performance checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
