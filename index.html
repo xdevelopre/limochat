@@ -1509,7 +1509,7 @@ async function initializeSession(session) {
   }
   if (currentSessionUid === user.id && currentUserData) { currentAuthUser = user; return; }
   currentSessionUid = user.id; currentAuthUser = user; lastChatListSig = ''; chatListAnimated = false;
-  userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, theme: 'aero', primary: '#91d832', textScale: 1, fontFamily: 'Vazirmatn' };
+  userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, autoTranslate: false, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, theme: 'aero', primary: '#91d832', textScale: 1, fontFamily: 'Vazirmatn' };
   try {
     // 1) دریافت نمایه موجود. select('*') برای سازگاری با نصب‌های قبلی حفظ شده است.
     let { data: profile, error: profileError } = await supabase
@@ -2259,7 +2259,7 @@ function buildMessageEl(message, animate) {
     text.className = sticker ? 'msg-text limo-live-sticker' : 'msg-text'; if (sticker) bubble.classList.add('limo-sticker-bubble'); text.textContent = message.text; bubble.appendChild(text);
     if(!isMe&&!sticker&&userPrefs.autoTranslate&&['fa','en','ar'].includes(userPrefs.locale)){
       const translated=document.createElement('div');translated.className='msg-translation';translated.textContent='در حال ترجمه…';translated.setAttribute('aria-live','polite');bubble.appendChild(translated);
-      window.translateLimoText?.(message.text,userPrefs.locale).then(value=>{if(translated.isConnected)translated.textContent=value;}).catch(()=>{if(translated.isConnected)translated.textContent='ترجمه در دسترس نیست';});
+      Promise.resolve(window.translateLimoText?.(message.text,userPrefs.locale)).then(value=>{if(translated.isConnected)translated.textContent=value||'ترجمه در دسترس نیست';}).catch(()=>{if(translated.isConnected)translated.textContent='ترجمه در دسترس نیست';});
     }
   }
   const meta = document.createElement('div'); meta.className = 'msg-meta';
