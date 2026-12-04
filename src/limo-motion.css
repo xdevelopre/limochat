@@ -1,4 +1,4 @@
-/* LimoChat 2.17.10 — compositor-first motion tuning.
+/* LimoChat 2.17.11 — compositor-first motion tuning.
    Transitions animate transform/opacity rather than layout-heavy properties. */
 :root {
   --limo-motion-fast: 140ms;
@@ -27,6 +27,7 @@
   transform: translate3d(0,0,0);
   will-change: transform;
 }
+.chat-row { transform: none; }
 .chat-row, .setting-row, .nav-item, .icon-btn, .btn, .send-btn, .fab,
 .action-row, .call-control, .attach-btn {
   transition-property: transform, opacity, background-color, border-color, box-shadow, color;
