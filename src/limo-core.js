@@ -49,7 +49,8 @@ let userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, auto
 const DEFAULT_ACCENT = '#91d832';
 let channelSeq = 0;
 const uniqueTopic = base => `${base}-${++channelSeq}-${Math.random().toString(36).slice(2, 6)}`;
-let chatListLoadPromise = null, chatListReloadQueued = false, chatListRefreshTimer = null, lastChatListSig = '', chatListAnimated = false;
+let chatListLoadPromise = null, chatListReloadQueued = false, chatListRefreshTimer = null, lastChatListSig = '', chatListAnimated = false, chatRenderEpoch = 0;
+const CHAT_RENDER_CHUNK_SIZE = 12;
 const messageNodes = new Map();
 const loadedMessages = new Map();
 let messagePageCursor = null, hasMoreMessages = false, loadingOlderMessages = false;
@@ -135,11 +136,11 @@ window.LimoV2Ready = null;
 
 const limoModulePromises = new Map();
 const limoModuleDefinitions = {
-  core: { file: './limo-v2.js?build=21710-core', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
-  workspace: { file: './limo-v2-14.js?build=21710-workspace', global: 'LimoV214', label: 'فضای کاری' },
-  roadmap: { file: './limo-v2-17-5.js?build=21710-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
-  appcenter: { file: './limo-app-center.js?build=21710-appcenter', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
-  locale: { file: './limo-locale.js?build=21710-locale', global: 'LimoLocale', label: 'زبان برنامه' }
+  core: { file: './limo-v2.js?build=21711-core', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
+  workspace: { file: './limo-v2-14.js?build=21711-workspace', global: 'LimoV214', label: 'فضای کاری' },
+  roadmap: { file: './limo-v2-17-5.js?build=21711-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
+  appcenter: { file: './limo-app-center.js?build=21711-appcenter', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
+  locale: { file: './limo-locale.js?build=21711-locale', global: 'LimoLocale', label: 'زبان برنامه' }
 };
 function loadLimoModule(name) {
   const spec = limoModuleDefinitions[name];
@@ -1203,9 +1204,10 @@ async function loadChatList() {
 }
 async function fetchAndRenderChatList() {
   if (!currentUserData) return;
+  const ownerId = currentUserData.uid;
   const container = $('chat-list');
   try {
-    const { data: memberships, error: memberError } = await supabase.from('chat_members').select('chat_id,user_id').eq('user_id', currentUserData.uid);
+    const { data: memberships, error: memberError } = await supabase.from('chat_members').select('chat_id,user_id').eq('user_id', ownerId);
     if (memberError) throw memberError;
     const ids = (memberships || []).map(row => row.chat_id);
     let chats = [];
@@ -1218,25 +1220,51 @@ async function fetchAndRenderChatList() {
     if (ids.length) {
       const { data: members, error } = await supabase.from('chat_members').select('chat_id,user_id').in('chat_id', ids);
       if (error) throw error;
-      (members || []).forEach(row => { if (!participantsByChat.has(row.chat_id)) participantsByChat.set(row.chat_id, []); participantsByChat.get(row.chat_id).push(row.user_id); });
+      (members || []).forEach(row => {
+        if (!participantsByChat.has(row.chat_id)) participantsByChat.set(row.chat_id, []);
+        participantsByChat.get(row.chat_id).push(row.user_id);
+      });
     }
-    const otherIds = [...new Set([...participantsByChat.values()].flat().filter(id => id !== currentUserData.uid))];
+    const otherIds = [...new Set([...participantsByChat.values()].flat().filter(id => id !== ownerId))];
     const profilesById = new Map();
+    const officialBadgesById = new Map();
     if (otherIds.length) {
-      const { data: profiles, error } = await supabase.from('profiles').select('id,username,display_name,avatar_url').in('id', otherIds);
-      if (error) throw error;
-      (profiles || []).forEach(profile => profilesById.set(profile.id, profile));
+      const [profileResult, officialResult] = await Promise.all([
+        supabase.from('profiles').select('id,username,display_name,avatar_url').in('id', otherIds),
+        supabase.from('limo_official_accounts').select('user_id,badge_label').in('user_id', otherIds)
+      ]);
+      if (profileResult.error) throw profileResult.error;
+      (profileResult.data || []).forEach(profile => profilesById.set(profile.id, profile));
+      if (!officialResult.error) (officialResult.data || []).forEach(row => {
+        if (row.badge_label) officialBadgesById.set(row.user_id, row.badge_label);
+      });
     }
+    if (currentUserData?.uid !== ownerId) return;
     const rows = chats.map(chat => {
-      const participants = participantsByChat.get(chat.id) || [currentUserData.uid];
-      const otherUid = participants.find(id => id !== currentUserData.uid) || '';
+      const participants = participantsByChat.get(chat.id) || [ownerId];
+      const otherUid = participants.find(id => id !== ownerId) || '';
       const profile = profilesById.get(otherUid);
-      const community = ['group','channel'].includes(chat.chat_type); return { id: chat.id, name: community ? (chat.name || (chat.chat_type === 'channel' ? 'کانال' : 'گروه')) : (profile?.display_name || profile?.username || chat.name || 'گفتگوی خصوصی'), avatar: community ? (chat.chat_type === 'channel' ? '▣' : '◉') : (profile?.avatar_url || profile?.display_name || 'ل'), lastMessage: chat.last_message || (community ? 'گفتگوی '+(chat.chat_type === 'channel' ? 'کانال' : 'گروهی') : 'شروع مکالمه...'), participants, otherUid, username: profile?.username || '', type: 'private', chatKind: chat.chat_type, updatedAt: chat.updated_at };
+      const community = ['group','channel'].includes(chat.chat_type);
+      return {
+        id: chat.id,
+        name: community ? (chat.name || (chat.chat_type === 'channel' ? 'کانال' : 'گروه')) : (profile?.display_name || profile?.username || chat.name || 'گفتگوی خصوصی'),
+        avatar: community ? (chat.chat_type === 'channel' ? '▣' : '◉') : (profile?.avatar_url || profile?.display_name || 'ل'),
+        lastMessage: chat.last_message || (community ? 'گفتگوی ' + (chat.chat_type === 'channel' ? 'کانال' : 'گروهی') : 'شروع مکالمه...'),
+        participants, otherUid, username: profile?.username || '',
+        officialBadge: officialBadgesById.get(otherUid) || '',
+        type: 'private', chatKind: chat.chat_type, updatedAt: chat.updated_at
+      };
     });
-    await loadUnreadCounts(ids);
-    if (window.LimoOffline) void window.LimoOffline.cacheChatList(currentUserData.uid, rows);
+    if (window.LimoOffline) void window.LimoOffline.cacheChatList(ownerId, rows);
     renderChatList(rows);
     ensureChatListChannel();
+    // Unread counters are supplemental; paint the chat list before the heavier count query.
+    void loadUnreadCounts(ids).then(() => {
+      if (currentUserData?.uid === ownerId && chatListCache === rows) {
+        lastChatListSig = '';
+        renderChatList(rows);
+      }
+    });
   } catch (error) {
     console.error('Chat list:', error);
     if (!container.querySelector('.chat-row')) container.innerHTML = '<div class="empty-state"><i class="fa-regular fa-comments"></i><p>بارگذاری گفتگوها انجام نشد. لطفاً دوباره تلاش کنید.</p></div>';
@@ -1246,37 +1274,83 @@ async function fetchAndRenderChatList() {
 function renderChatList(chats = []) {
   chatListCache = chats;
   const container = $('chat-list');
-  const pinned = getSet(pinKey()); const hidden = getSet(hiddenKey()); const archived = archivedChatKeys.size ? archivedChatKeys : getSet(archivedKey());
+  const pinned = getSet(pinKey());
+  const hidden = getSet(hiddenKey());
+  const archived = archivedChatKeys.size ? archivedChatKeys : getSet(archivedKey());
   const signature = JSON.stringify([chatInboxFilter,chats.map(c => [c.id,c.name,c.avatar,c.lastMessage,c.updatedAt,(c.participants||[]).join(',')]),[...pinned],[...hidden],[...archived],[...unreadCounts],blockedUsers]);
   if (signature === lastChatListSig && container.querySelector('.chat-row')) return;
   lastChatListSig = signature;
-  const animateRows = !chatListAnimated; const previousScroll = container.scrollTop; container.replaceChildren();
+  const renderId = ++chatRenderEpoch;
+  const animateRows = !chatListAnimated;
+  const previousScroll = container.scrollTop;
+  container.replaceChildren();
   const visibleArchived = chats.filter(chat => archived.has(chat.id) && !hidden.has(chat.id));
   if (chatInboxFilter === 'all' && visibleArchived.length) {
-    const summary=document.createElement('button');summary.type='button';summary.className='archive-summary-row';
-    summary.innerHTML=`<span class="archive-summary-icon"><i class="fa-solid fa-box-archive"></i></span><span class="archive-summary-copy"><b>گفتگوهای بایگانی‌شده</b><small>${visibleArchived.length} گفتگو · برای مشاهده لمس کنید</small></span><i class="fa-solid fa-chevron-left"></i>`;
-    summary.addEventListener('click',()=>window.setInboxFilter('archived'));container.append(summary);
+    const summary = document.createElement('button');
+    summary.type = 'button';
+    summary.className = 'archive-summary-row';
+    summary.innerHTML = '<span class="archive-summary-icon"><i class="fa-solid fa-box-archive"></i></span><span class="archive-summary-copy"><b>گفتگوهای بایگانی‌شده</b><small>' + visibleArchived.length + ' گفتگو · برای مشاهده لمس کنید</small></span><i class="fa-solid fa-chevron-left"></i>';
+    summary.addEventListener('click', () => window.setInboxFilter('archived'));
+    container.append(summary);
   }
-  const rows=[];
-  if(chatInboxFilter==='all'||chatInboxFilter==='bot') rows.push({id:'bot',name:'لیمو بات',avatar:'./logo.svg',lastMessage:'دستیار راهنمای داخل برنامه',type:'bot'});
-  if(chatInboxFilter==='all'||chatInboxFilter==='public') rows.push({id:'global',name:'گفتگوی عمومی',avatar:'./logo.svg',lastMessage:'گفتگوی جمعی لیمو چت',type:'global'});
-  const eligible=chats.filter(chat=>!hidden.has(chat.id)&&!(chat.participants||[]).some(uid=>isBlocked(uid)&&uid!==currentUserData.uid));
-  let selected=[];
-  if(chatInboxFilter==='archived') selected=eligible.filter(chat=>archived.has(chat.id));
-  else if(chatInboxFilter==='private') selected=eligible.filter(chat=>!archived.has(chat.id)&&!['group','channel'].includes(chat.chatKind));
-  else if(chatInboxFilter==='public') selected=eligible.filter(chat=>!archived.has(chat.id)&&['group','channel'].includes(chat.chatKind));
-  else if(chatInboxFilter==='all') selected=eligible.filter(chat=>!archived.has(chat.id));
-  selected.sort((a,b)=>Number(pinned.has(b.id))-Number(pinned.has(a.id))||String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+  const rows = [];
+  if (chatInboxFilter === 'all' || chatInboxFilter === 'bot') rows.push({id:'bot',name:'لیمو بات',avatar:'./logo.svg',lastMessage:'دستیار راهنمای داخل برنامه',type:'bot'});
+  if (chatInboxFilter === 'all' || chatInboxFilter === 'public') rows.push({id:'global',name:'گفتگوی عمومی',avatar:'./logo.svg',lastMessage:'گفتگوی جمعی لیمو چت',type:'global'});
+  const eligible = chats.filter(chat => !hidden.has(chat.id) && !(chat.participants || []).some(uid => isBlocked(uid) && uid !== currentUserData.uid));
+  let selected = [];
+  if (chatInboxFilter === 'archived') selected = eligible.filter(chat => archived.has(chat.id));
+  else if (chatInboxFilter === 'private') selected = eligible.filter(chat => !archived.has(chat.id) && !['group','channel'].includes(chat.chatKind));
+  else if (chatInboxFilter === 'public') selected = eligible.filter(chat => !archived.has(chat.id) && ['group','channel'].includes(chat.chatKind));
+  else if (chatInboxFilter === 'all') selected = eligible.filter(chat => !archived.has(chat.id));
+  selected.sort((a,b) => Number(pinned.has(b.id)) - Number(pinned.has(a.id)) || String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
   rows.push(...selected);
-  if(chatInboxFilter==='archived'){
-    const back=document.createElement('button');back.type='button';back.className='archive-back-row';back.innerHTML='<i class="fa-solid fa-arrow-right"></i><span>بازگشت به گفتگوها</span>';
-    back.addEventListener('click',()=>window.setInboxFilter('all'));container.append(back);
+  if (chatInboxFilter === 'archived') {
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'archive-back-row';
+    back.innerHTML = '<i class="fa-solid fa-arrow-right"></i><span>بازگشت به گفتگوها</span>';
+    back.addEventListener('click', () => window.setInboxFilter('all'));
+    container.append(back);
   }
-  rows.forEach(row=>container.appendChild(makeChatRow(row)));
-  if(!rows.length){const hint=document.createElement('div');hint.className='empty-state';hint.textContent=chatInboxFilter==='private'?'هنوز گفتگوی خصوصی ندارید. با جستجوی آیدی دوستانتان را پیدا کنید.':chatInboxFilter==='archived'?'گفتگوی بایگانی‌شده‌ای ندارید.':'موردی در این دسته وجود ندارد.';container.appendChild(hint);}
-  if(animateRows){chatListAnimated=true;[...container.children].forEach((el,i)=>{el.classList.add('row-enter');el.style.animationDelay=(Math.min(i,10)*45)+'ms';});}
-  container.scrollTop=previousScroll;
-  document.querySelectorAll('#chat-inbox-filters [data-filter]').forEach(button=>button.classList.toggle('active',button.dataset.filter===chatInboxFilter));
+  const schedule = callback => window.requestAnimationFrame ? window.requestAnimationFrame(callback) : window.setTimeout(callback, 16);
+  let index = 0;
+  const appendChunk = () => {
+    if (renderId !== chatRenderEpoch || !container.isConnected) return;
+    const fragment = document.createDocumentFragment();
+    const end = Math.min(rows.length, index + CHAT_RENDER_CHUNK_SIZE);
+    for (; index < end; index++) {
+      const row = makeChatRow(rows[index]);
+      if (animateRows && index < 10) {
+        row.classList.add('row-enter');
+        row.style.animationDelay = (Math.min(index, 10) * 32) + 'ms';
+      }
+      fragment.append(row);
+    }
+    container.append(fragment);
+    if (index < rows.length) { schedule(appendChunk); return; }
+    if (!rows.length) {
+      const hint = document.createElement('div');
+      hint.className = 'empty-state';
+      hint.textContent = chatInboxFilter === 'private'
+        ? 'هنوز گفتگوی خصوصی ندارید. با جستجوی آیدی دوستانتان را پیدا کنید.'
+        : chatInboxFilter === 'archived' ? 'گفتگوی بایگانی‌شده‌ای ندارید.' : 'موردی در این دسته وجود ندارد.';
+      container.appendChild(hint);
+    }
+    if (animateRows) chatListAnimated = true;
+    container.scrollTop = previousScroll;
+  };
+  if (rows.length) appendChunk();
+  else {
+    const hint = document.createElement('div');
+    hint.className = 'empty-state';
+    hint.textContent = chatInboxFilter === 'private'
+      ? 'هنوز گفتگوی خصوصی ندارید. با جستجوی آیدی دوستانتان را پیدا کنید.'
+      : chatInboxFilter === 'archived' ? 'گفتگوی بایگانی‌شده‌ای ندارید.' : 'موردی در این دسته وجود ندارد.';
+    container.appendChild(hint);
+    if (animateRows) chatListAnimated = true;
+  }
+  container.scrollTop = previousScroll;
+  document.querySelectorAll('#chat-inbox-filters [data-filter]').forEach(button => button.classList.toggle('active', button.dataset.filter === chatInboxFilter));
 }
 function renderInboxTabs(){
   const root=$('chat-inbox-filters');if(!root)return;const tabs=Array.isArray(userPrefs.inboxTabs)?userPrefs.inboxTabs:[];root.replaceChildren();
@@ -1291,7 +1365,7 @@ function makeChatRow(info) {
   const avatar=document.createElement('div');avatar.className='avatar';createAvatar(avatar,info.avatar||'ل');if(info.otherUid){avatar.style.cursor='pointer';avatar.title='نمایش پروفایل';avatar.addEventListener('click',event=>{event.stopPropagation();window.LimoV2?.openUser(info.otherUid);});}
   const body=document.createElement('div');body.className='chat-details';
   const top=document.createElement('div');top.className='chat-topline';
-  const name=document.createElement('span');name.className='chat-name';name.textContent=info.name;if(info.otherUid){supabase.from('limo_official_accounts').select('badge_label').eq('user_id',info.otherUid).maybeSingle().then(({data})=>{if(data?.badge_label&&!name.querySelector('.official-check')){const tick=document.createElement('span');tick.className='official-check';tick.title=data.badge_label;tick.innerHTML='<i class="fa-solid fa-circle-check"></i>';name.append(tick);}}).catch(()=>{});}
+  const name=document.createElement('span');name.className='chat-name';name.textContent=info.name;if(info.officialBadge){const tick=document.createElement('span');tick.className='official-check';tick.title=info.officialBadge;tick.innerHTML='<i class="fa-solid fa-circle-check"></i>';name.append(tick);}
   const isArchived=archivedChatKeys.has(info.id);const isPinned=getSet(pinKey()).has(info.id);
   if(isPinned){const pin=document.createElement('i');pin.className='fa-solid fa-thumbtack pin-mark';name.prepend(pin);}
   if(isArchived){const archive=document.createElement('i');archive.className='fa-solid fa-box-archive archive-mark';name.prepend(archive);}
@@ -1357,13 +1431,22 @@ async function fetchCurrentMessages(chatId, before = null) {
   const newestFirst = data || [];
   const senderIds = [...new Set(newestFirst.filter(row => row.sender_name !== 'کاربر ناشناس').map(row => row.sender_id).filter(Boolean))];
   const profilesById = new Map();
+  const officialBadgesById = new Map();
   if (senderIds.length) {
-    const { data: profiles, error: profileError } = await supabase.from('profiles').select('id,username,display_name,avatar_url').in('id', senderIds);
-    if (profileError) console.warn('Public sender profiles unavailable:', profileError.message);
-    (profiles || []).forEach(profile => profilesById.set(profile.id, profile));
+    const [profileResult, officialResult] = await Promise.all([
+      supabase.from('profiles').select('id,username,display_name,avatar_url').in('id', senderIds),
+      supabase.from('limo_official_accounts').select('user_id,badge_label').in('user_id', senderIds)
+    ]);
+    if (profileResult.error) console.warn('Public sender profiles unavailable:', profileResult.error.message);
+    (profileResult.data || []).forEach(profile => profilesById.set(profile.id, profile));
+    if (!officialResult.error) (officialResult.data || []).forEach(row => {
+      if (row.badge_label) officialBadgesById.set(row.user_id, row.badge_label);
+    });
   }
-  const messages = newestFirst.slice().reverse().map(row => mapMessage(row, profilesById.get(row.sender_id)))
-    .filter(message => message.senderId === currentUserData.uid || !isBlocked(message.senderId));
+  const messages = newestFirst.slice().reverse().map(row => ({
+    ...mapMessage(row, profilesById.get(row.sender_id)),
+    officialBadge: officialBadgesById.get(row.sender_id) || ''
+  })).filter(message => message.senderId === currentUserData.uid || !isBlocked(message.senderId));
   const result = {
     messages,
     hasMore: newestFirst.length === 100,
@@ -1430,7 +1513,7 @@ function loadSignedMedia(media, path, expiresAt = null) {
     }
   }).catch(error => console.warn('Media URL:', error));
 }
-function messageSignature(m) { return JSON.stringify([m.text, m.edited, m.status, m.reactions, m.imagePath, m.attachmentPath, m.attachmentType, m.replyTo?.text || '', m.senderName, m.senderUsername, m.senderAvatar, m.isForwarded, m.isPinned, m.expiresAt]); }
+function messageSignature(m) { return JSON.stringify([m.text, m.edited, m.status, m.reactions, m.imagePath, m.attachmentPath, m.attachmentType, m.replyTo?.text || '', m.senderName, m.senderUsername, m.senderAvatar, m.officialBadge || '', m.isForwarded, m.isPinned, m.expiresAt]); }
 function nextLiveNode(node) { while (node && node.classList.contains('leaving')) node = node.nextElementSibling; return node; }
 function applyMessages(rows) {
   const root = $('messages');
@@ -1546,7 +1629,7 @@ function buildMessageEl(message, animate) {
     const avatar = document.createElement('div'); avatar.className = 'avatar'; createAvatar(avatar, message.senderAvatar || message.senderName || 'ل');
     const copy = document.createElement('span'); copy.className = 'msg-author-copy';
     const name = document.createElement('b'); name.textContent = message.senderName || 'کاربر لیمو';
-    if(message.senderId){supabase.from('limo_official_accounts').select('badge_label').eq('user_id',message.senderId).maybeSingle().then(({data})=>{if(data?.badge_label){const tick=document.createElement('span');tick.className='official-check';tick.title=data.badge_label;tick.innerHTML='<i class="fa-solid fa-circle-check"></i>';name.append(tick);}}).catch(()=>{});}
+    if(message.officialBadge){const tick=document.createElement('span');tick.className='official-check';tick.title=message.officialBadge;tick.innerHTML='<i class="fa-solid fa-circle-check"></i>';name.append(tick);}
     const handle = document.createElement('small'); handle.textContent = message.senderUsername ? '@' + message.senderUsername : (isMe ? 'حساب شما' : '');
     copy.append(name, handle);
     const action = document.createElement('i'); action.className = 'fa-solid ' + (isMe ? 'fa-user-gear' : 'fa-paper-plane') + ' msg-author-action';
@@ -2183,7 +2266,7 @@ window.renderSubMenu = key => {
     const locale=userPrefs.locale||'fa'; const direction=userPrefs.direction||(locale==='en'?'ltr':'rtl');
     html=`<div class="setting-card"><h3>زبان بخش‌های چندزبانه</h3><div class="setting-line"><span>فارسی</span><input type="radio" name="limo-locale" ${locale==='fa'?'checked':''} onchange="setAppLanguage('fa','rtl')"></div><div class="setting-line"><span>English</span><input type="radio" name="limo-locale" ${locale==='en'?'checked':''} onchange="setAppLanguage('en','ltr')"></div><div class="setting-line"><span>العربية</span><input type="radio" name="limo-locale" ${locale==='ar'?'checked':''} onchange="setAppLanguage('ar','rtl')"></div><p class="help">این انتخاب بر بخش‌های چندزبانه و قالب تاریخ اثر می‌گذارد؛ برخی متن‌های اصلی رابط هنوز فارسی هستند.</p></div><div class="setting-card"><h3>جهت نمایش</h3><div class="setting-line"><span>راست‌چین (RTL)</span><input type="radio" name="limo-direction" ${direction==='rtl'?'checked':''} onchange="setAppDirection('rtl')"></div><div class="setting-line"><span>چپ‌چین (LTR)</span><input type="radio" name="limo-direction" ${direction==='ltr'?'checked':''} onchange="setAppDirection('ltr')"></div></div><div class="setting-card"><h3>مترجم خودکار پیام‌ها</h3><div class="setting-line"><span>ترجمه پیام‌های دریافتی به زبان انتخاب‌شده</span><input class="switch" type="checkbox" id="pref-auto-translate" ${userPrefs.autoTranslate?'checked':''} onchange="setAutoTranslate(this.checked)"></div><p class="help">برای ترجمه، متن پیام‌های دریافتی به Google Translate فرستاده می‌شود. این قابلیت فقط با فعال‌سازی خودت کار می‌کند و ترجمه‌ها روی سرور لیمو ذخیره نمی‌شوند.</p></div>`;
   } else if (key === 'about') {
-    title.textContent = 'درباره لیمو چت'; html = `<div class="setting-card" style="text-align:center;padding:26px"><div class="brand-mark"><img src="./logo.svg" alt="Limo Chat"></div><h2>لیمو چت</h2><p>نسخه 2.17.10</p><p><b>ساخته شده توسط امیرمحمد انصاری جابری</b></p><p>پیام‌رسان وب با رابط فارسی، Supabase و قابلیت نصب PWA. تماس‌ها و E2EE محدودیت‌های این نسخه را دارند؛ گزارش TEST-REPORT.md را ببینید.</p><button class="btn outline full" onclick="copyInvite()">کپی لینک رسمی لیموچت</button></div>`;
+    title.textContent = 'درباره لیمو چت'; html = `<div class="setting-card" style="text-align:center;padding:26px"><div class="brand-mark"><img src="./logo.svg" alt="Limo Chat"></div><h2>لیمو چت</h2><p>نسخه 2.17.11</p><p><b>ساخته شده توسط امیرمحمد انصاری جابری</b></p><p>پیام‌رسان وب با رابط فارسی، Supabase و قابلیت نصب PWA. تماس‌ها و E2EE محدودیت‌های این نسخه را دارند؛ گزارش TEST-REPORT.md را ببینید.</p><button class="btn outline full" onclick="copyInvite()">کپی لینک رسمی لیموچت</button></div>`;
   } else {
     title.textContent = 'تنظیمات';
     html = `<div class="setting-card"><h3>این بخش تعریف نشده است</h3><p>این گزینه در نسخه ۲.۰۱ هنوز صفحه عملیاتی ندارد. برای جلوگیری از نمایش یک صفحه خالی، این پیام راهنما نمایش داده می‌شود.</p><button class="btn outline full" onclick="closeSubMenu()">بازگشت به تنظیمات</button></div>`;
