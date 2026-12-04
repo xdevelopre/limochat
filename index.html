@@ -21,7 +21,7 @@ body{margin:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--tex
 button,input,textarea{font:inherit}
 button{cursor:pointer}
 #app{position:relative;width:100%;max-width:520px;height:100dvh;overflow:hidden;background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);display:flex;flex-direction:column;box-shadow:var(--shadow)}
-/* LimoChat 2.17.7: app canvas always occupies the complete browser viewport */
+/* LimoChat 2.17.8: app canvas always occupies the complete browser viewport */
 html,body{width:100%;min-width:0;max-width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}
 body{display:flex;align-items:stretch;justify-content:stretch}
 #app{width:100%;max-width:none;min-width:0;height:100dvh;height:100svh;min-height:100%;border:0;border-radius:0;box-shadow:none}
@@ -527,6 +527,20 @@ html[data-theme="carbon"]{
 .call-video-stage video{width:100%;max-height:42vh;aspect-ratio:16/9;object-fit:cover;background:#000;border-radius:14px}
 </style>
   <meta name="referrer" content="strict-origin-when-cross-origin">
+<style id="limo-2178-call-ux">
+.call-duration{min-height:22px;font:700 13px/1.5 ui-monospace,monospace;letter-spacing:.08em;opacity:.92;text-align:center}
+.call-overlay:has(#call-video-stage:not([hidden])){background:#080b0f;padding:calc(16px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
+.call-overlay:has(#call-video-stage:not([hidden])) #call-label{align-self:flex-start;z-index:2;padding:8px 12px;border-radius:20px;background:rgba(255,255,255,.12);backdrop-filter:blur(12px)}
+.call-overlay:has(#call-video-stage:not([hidden])) .call-person{position:absolute;top:18px;left:18px;z-index:2;margin:0;text-align:left;display:flex;align-items:center;gap:8px;max-width:65%;pointer-events:none}
+.call-overlay:has(#call-video-stage:not([hidden])) .call-person .avatar{width:38px;height:38px;border-radius:14px;margin:0;font-size:15px}
+.call-overlay:has(#call-video-stage:not([hidden])) .call-person h2{font-size:12px;margin:0}
+.call-overlay:has(#call-video-stage:not([hidden])) .call-person p{display:none}
+.call-video-stage{width:100%;max-width:none;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);position:relative;margin:12px auto}
+.call-video-stage video:first-child{width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:contain;border-radius:18px;background:#000}
+.call-video-stage video:last-child{position:absolute;right:14px;bottom:14px;width:min(28vw,170px);height:auto;max-height:24vh;aspect-ratio:3/4;object-fit:cover;border:2px solid rgba(255,255,255,.85);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.call-overlay:has(#call-video-stage:not([hidden])) .call-controls{z-index:2;padding:10px 16px;border-radius:28px;background:rgba(255,255,255,.12);backdrop-filter:blur(16px)}
+@media(max-width:600px){.call-overlay:has(#call-video-stage:not([hidden])){padding:calc(10px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom))}.call-video-stage video:last-child{width:28vw;right:8px;bottom:8px}}
+</style>
 </head>
 <body>
 <div id="app">
@@ -629,7 +643,7 @@ html[data-theme="carbon"]{
         <span class="tg-settings-icon tg-green"><i class="fa-solid fa-shield-halved"></i></span><span class="tg-settings-row-copy"><b>حریم خصوصی</b><small>اطلاعات و کنترل‌های امنیتی حساب</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
     </section>
-    <div class="tg-settings-version">LimoChat 2.17.7<br><small>پیام‌رسان لیمو چت</small></div>
+    <div class="tg-settings-version">LimoChat 2.17.8<br><small>پیام‌رسان لیمو چت</small></div>
   </div>
 </section>
   <section id="screen-profile" class="screen"><header class="topbar"><button class="icon-btn" onclick="switchTab('settings')" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title" style="color:var(--text);font-size:19px">پروفایل من</div><button class="icon-btn" onclick="openSubMenu('account')" aria-label="ویرایش پروفایل"><i class="fa-solid fa-pen"></i></button></header><div class="profile-page-scroll"><div class="profile-hero-card"><button type="button" class="profile-avatar-button" onclick="openProfileAvatarPicker()" aria-label="تغییر تصویر پروفایل"><div class="avatar profile-page-avatar" id="profile-page-avatar">ل</div><span class="profile-camera-badge"><i class="fa-solid fa-camera"></i></span></button><h1 class="profile-hero-name" id="profile-page-name">کاربر لیمو</h1><p class="profile-hero-username" id="profile-page-username">@user</p><p class="profile-hero-bio" id="profile-page-bio">برای معرفی خود، بیوگرافی اضافه کنید.</p><span class="profile-status-pill" id="profile-page-status"><i class="fa-solid fa-user-check"></i> حساب رایگان</span><div class="profile-action-grid"><button class="btn" onclick="openSubMenu('account')"><i class="fa-solid fa-user-pen"></i> ویرایش پروفایل</button><button class="btn outline" onclick="shareMyProfile()"><i class="fa-solid fa-share-nodes"></i> اشتراک‌گذاری</button></div></div><div class="profile-info-card"><div class="profile-info-row"><span>نام نمایشی</span><b id="profile-info-name">—</b></div><div class="profile-info-row"><span>آیدی کاربری</span><b id="profile-info-username" dir="ltr">—</b></div><div class="profile-info-row"><span>شناسه Limo</span><b id="profile-info-id" dir="ltr">—</b></div><div class="profile-info-row"><span>وضعیت اشتراک</span><b id="profile-info-premium">رایگان</b></div></div><div id="profile-avatar-access" class="profile-avatar-premium-note"></div><button class="btn outline full" onclick="openSubMenu('premium')"><i class="fa-solid fa-crown"></i> امکانات اشتراک ویژه</button></div></section>
@@ -3138,7 +3152,7 @@ function showCallScreen(name, status, incoming = false, video = false) {
   $('call-status').textContent = status;
   const clock=$('call-duration'); if(clock)clock.textContent='';
   if(callClockTimer)clearInterval(callClockTimer); callClockTimer=null; callStartedAt=0;
-  $('call-label').textContent = (incoming ? 'تماس ورودی ' : 'تماس ') + (video ? 'تصویری' : 'صوتی');
+  $('call-label').textContent = video ? (incoming ? 'Limo Meet · تماس تصویری ورودی' : 'Limo Meet · تماس تصویری') : (incoming ? 'تماس ورودی صوتی' : 'تماس صوتی');
   $('incoming-actions').style.display = incoming ? 'flex' : 'none';
   $('active-call-controls').style.display = incoming ? 'none' : 'flex';
   const stage = $('call-video-stage'); if (stage) stage.hidden = !video;
