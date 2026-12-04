@@ -737,7 +737,7 @@ const DEFAULT_ACCENT = '#91d832';
 let channelSeq = 0;
 const uniqueTopic = base => `${base}-${++channelSeq}-${Math.random().toString(36).slice(2, 6)}`;
 let chatListLoadPromise = null, chatListReloadQueued = false, chatListRefreshTimer = null, lastChatListSig = '', chatListAnimated = false, chatRenderEpoch = 0;
-const CHAT_RENDER_CHUNK_SIZE = 24;
+const CHAT_RENDER_CHUNK_SIZE = 12;
 const messageNodes = new Map();
 const loadedMessages = new Map();
 let messagePageCursor = null, hasMoreMessages = false, loadingOlderMessages = false;
@@ -1261,7 +1261,10 @@ async function loadPrefs() {
   localStorage.setItem(prefsKey(), JSON.stringify(userPrefs));
   if (window.LimoV2) {
     if (userPrefs.locale === 'ar') void window.ensureLimoFeature('language').catch(error => console.warn('Arabic locale load skipped:', error));
-    else { window.LimoV2.setLocaleObserver?.(userPrefs.locale || 'fa'); }
+    else {
+      window.LimoV2.applyBasicLocale?.(userPrefs.locale || 'fa');
+      window.LimoV2.setLocaleObserver?.(userPrefs.locale || 'fa');
+    }
   }
   renderInboxTabs();
 }
