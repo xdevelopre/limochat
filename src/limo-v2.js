@@ -674,7 +674,7 @@
   async function saveLanguage(){
     const locale=$('limo-locale')?.value==='en'?'en':'fa';
     const direction=$('limo-direction')?.value==='ltr'?'ltr':'rtl';
-    try{await core.setPref('locale',locale);await core.setPref('direction',direction);document.documentElement.lang=locale;document.documentElement.dir=direction;applyBasicLocale(locale);toast('زبان و جهت نمایش ذخیره شد.');}
+    try{await core.setPref('locale',locale);await core.setPref('direction',direction);document.documentElement.lang=locale;document.documentElement.dir=direction;window.LimoLocale?.set(locale);if(locale==='en')startLocaleObserver();else stopLocaleObserver();applyBasicLocale(locale);toast('زبان و جهت نمایش ذخیره شد.');}
     catch(error){toast('ذخیره تنظیمات زبان ناموفق بود: '+(error.message||''));}
   }
   const basicTranslations={
