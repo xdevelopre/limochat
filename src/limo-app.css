@@ -523,3 +523,6 @@ html[data-theme="carbon"]{
   .modal-card,.sheet { animation-duration: .18s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
   .message { animation-duration: .16s; }
 }
+
+/* Recovery screen scroll is enabled only when the boot watchdog had to intervene. */
+.auth-screen.limo-boot-recovery-visible{overflow:auto;justify-content:flex-start}
