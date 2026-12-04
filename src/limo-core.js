@@ -178,7 +178,7 @@ window.ensureLimoV2 = async (feature = 'stickers') => {
   if (limoWorkspaceFeatures.has(feature) || limoRoadmapFeatures.has(feature)) {
     await loadLimoModule('workspace');
   }
-  if (limoRoadmapFeatures.has(feature) || limoAppCenterFeatures.has(feature)) {
+  if (limoRoadmapFeatures.has(feature)) {
     await loadLimoModule('roadmap');
   }
   if (limoAppCenterFeatures.has(feature)) {
@@ -196,7 +196,7 @@ window.openSubMenu = async key => {
     'appcenter','shell','secure','contacts','worldplus','games','music','market','search','news','posters',
     'live','decision','voice','inbox','offline','studio','reputation','privacy','sessions'];
   $('submenu').classList.add('active');
-  if (featureKeys.includes(key) && (!window.LimoV2 || !window.LimoV214 || !window.LimoAppCenter || !window.LimoV2175)) {
+  if (featureKeys.includes(key)) {
     $('submenu-title').textContent='در حال بارگذاری…';
     $('submenu-body').textContent='در حال اتصال به ماژول قابلیت‌ها…';
     try { await window.ensureLimoV2(key); }
