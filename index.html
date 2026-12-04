@@ -797,8 +797,12 @@ html[data-theme="carbon"]{
     if (original.openChatRoom) {
       window.openChatRoom = function () {
         pendingChat = Array.prototype.slice.call(arguments);
-        try { return original.openChatRoom.apply(this, arguments); }
-        finally { pendingChat = null; }
+        var result = original.openChatRoom.apply(this, arguments);
+        if (result && typeof result.then === 'function') {
+          return result.finally(function () { pendingChat = null; });
+        }
+        pendingChat = null;
+        return result;
       };
     }
     if (original.closeChatRoom) {
