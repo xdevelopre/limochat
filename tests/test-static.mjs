@@ -356,7 +356,7 @@ check('2.17.11 chat list official badges are fetched in one batch, not per row',
 check('2.17.11 global-message author badges are batched with sender profile reads',read('src/limo-core.js').includes("select('user_id,badge_label').in('user_id', senderIds)")&&read('src/limo-core.js').includes('officialBadge: officialBadgesById.get(row.sender_id)')&&!read('src/limo-core.js').includes("eq('user_id',message.senderId)"));
 check('2.17.11 all chat-row visual transforms are compositor-safe without forced row promotion',motion.includes('.chat-row { transform: none; }')&&motion.includes('transform 220ms')&&motion.includes('@media (prefers-reduced-motion: reduce)'));
 check('2.17.11 browser title remains clean and visible application version increments by 0.0.1',read('index.html').includes('<title>LimoChat</title>')&&read('index.html').includes('LimoChat 2.17.11<br>')&&!read('index.html').includes('LimoChat 2.17.10<br>'));
-check('2.17.11 service worker installs fresh caches without preloading feature bundles',sw.includes('limo-chat-v2.17.11-performance')&&sw.includes('limo-static-v21711')&&!sw.includes("'./src/limo-v2.js'")&&!sw.includes("'./src/limo-v2-14.js''));
+check('2.17.11 service worker installs fresh caches without preloading feature bundles',sw.includes('limo-chat-v2.17.11-performance')&&sw.includes('limo-static-v21711')&&!sw.includes("'./src/limo-v2.js'")&&!sw.includes("'./src/limo-v2-14.js'"));
 
 const report = `LimoChat 2.17.11 performance checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
