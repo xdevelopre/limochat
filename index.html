@@ -2878,7 +2878,7 @@ window.setAppLanguage = async (locale,direction) => {
   if (!['fa','en','ar'].includes(locale)) return;
   userPrefs.locale=locale; userPrefs.direction=direction || (locale==='en'?'ltr':'rtl');
   document.documentElement.lang=userPrefs.locale; document.documentElement.dir=userPrefs.direction; window.LimoLocale?.set(locale);
-  try { await cacheCurrentPrefs(); showToast('زبان بخش‌های پشتیبانی‌شده به‌روزرسانی شد.'); }
+  try { await cacheCurrentPrefs(); if(currentChatId){messageNodes.clear();applyMessages([...loadedMessages.values()].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))));} showToast('زبان بخش‌های پشتیبانی‌شده به‌روزرسانی شد.');
   catch(error) { showToast('ذخیره زبان انجام نشد: '+error.message); }
 };
 window.setAppDirection = async direction => {
