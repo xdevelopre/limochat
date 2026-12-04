@@ -743,17 +743,17 @@ html[data-theme="carbon"]{
         original.navigateTo(state.screen || 'main');
       }
       activeTab(state.screen || 'main');
+      var submenuPending = null;
       if (state.submenu && original.openSubMenu) {
-        original.openSubMenu(state.submenu);
+        submenuPending = original.openSubMenu(state.submenu);
       } else if (original.closeSubMenu) {
         original.closeSubMenu();
       }
       current = Object.assign({}, state);
-      if (state.appPage) {
-        if (state.submenu === 'appcenter') {
-          if (window.LimoAppCenter) restoreAppPage(state);
-          else window.ensureLimoV2?.('appcenter').then(function(){ restoreAppPage(state); }).catch(function(e){ console.warn(e); });
-        }
+      if (state.appPage && state.submenu === 'appcenter') {
+        Promise.resolve(submenuPending).then(function () {
+          restoreAppPage(state);
+        }).catch(function(e){ console.warn('Limo app history restore failed:', e); });
       }
     } finally {
       restoring = false;
