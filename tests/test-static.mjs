@@ -23,6 +23,7 @@ check('2.17.3 bulk revocation requires a registered active current session',sess
 check('2.17.3 bulk revocation is restricted to the authenticated owner and preserves current device',sessionsSql.includes('auth.uid()')&&sessionsSql.includes('id <> p_current_session_id')&&sessionsSql.includes('to authenticated'));
 
 nodeCheck(read('src/limo-core.js'),'LimoChat 2.17.10 extracted core module syntax');
+nodeCheck(read('sw.js'),'service worker syntax');
 nodeCheck(read('src/limo-v2.js'),'limo-v2.js syntax');
 nodeCheck(read('src/limo-v2-14.js'),'Limo v2.14 extension syntax');
 nodeCheck(read('src/limo-app-center.js'),'Limo App Center v2.17 syntax');
@@ -43,8 +44,8 @@ const settingsUi=read('src/limo-v2-15-ui.js');
 check('2.16.6 settings profile identity and avatar controls are rendered',app.includes('id="settings-avatar"')&&app.includes('id="settings-name"')&&app.includes('id="settings-username"')&&app.includes('id="settings-public-id"')&&app.includes('openProfileAvatarPicker()'));
 check('v2.15 UI layer is not injected over the original v2.13 interface',!app.includes("await import('./src/limo-v2-15-ui.js"));
 check('v2.13 five-tab navigation remains in original document markup',app.includes("switchTab('main',this)")&&app.includes("switchTab('calls',this)")&&app.includes("switchTab('apps',this)")&&app.includes("switchTab('settings',this)")&&app.includes("switchTab('profile',this)") );
-check('v2.14 feature modules load on demand while the v2.15 UI override stays disabled',app.includes('await window.ensureLimoV2(key)')&&app.includes("new URL('./limo-v2-14.js?build=21710-workspace', import.meta.url)")&&!app.includes("await import('./src/limo-v2-15-ui.js"));
-check('module loader resolves sibling feature modules relative to the extracted core',app.includes("new URL('./limo-v2.js?build=21710-core', import.meta.url)")&&app.includes("new URL('./limo-v2-14.js?build=21710-workspace', import.meta.url)"));
+check('v2.14 feature modules load on demand while the v2.15 UI override stays disabled',app.includes('await window.ensureLimoV2(key)')&&app.includes("workspace: { file: './limo-v2-14.js?build=21710-workspace'")&&!app.includes("await import('./src/limo-v2-15-ui.js"));
+check('module loader resolves sibling feature modules relative to the extracted core',app.includes("core: { file: './limo-v2.js?build=21710-core'")&&app.includes('new URL(spec.file, import.meta.url)'));
 check('module loader uses one shared dynamic import per module, without duplicate preflight downloads',app.includes('const pending = import(moduleUrl.href)')&&app.includes('limoModulePromises.has(name)')&&app.includes('limoModulePromises.delete(name)')&&!app.includes("cache: 'no-store', credentials: 'same-origin' }"));
 check('module loader gives a useful file protocol warning',app.includes("location.protocol === 'file:'")&&app.includes('HTTPS'));
 check('module file exists beside index.html',fs.existsSync(path.join(root,'src/limo-v2.js')));
