@@ -2842,7 +2842,8 @@ window.setTextScale = async value => {
   try { await cacheCurrentPrefs(); showToast('اندازه متن ذخیره شد.'); }
   catch (error) { userPrefs.textScale = previous; window.previewTextScale(previous); showToast('ذخیره اندازه متن ناموفق بود: ' + error.message); }
 };
-window.setAppFont = async family => { const allowed=['Vazirmatn','Tahoma','Arial','system-ui']; if(!allowed.includes(family))return; const prev=userPrefs.fontFamily||'Vazirmatn'; userPrefs.fontFamily=family; document.documentElement.style.setProperty('--limo-font-family',family); try{await cacheCurrentPrefs();showToast('قلم برنامه ذخیره شد.');}catch(error){userPrefs.fontFamily=prev;document.documentElement.style.setProperty('--limo-font-family',prev);showToast('ذخیره قلم ناموفق بود: '+error.message);} };\nwindow.previewAccent = color => applyAccent(color);
+window.setAppFont = async family => { const allowed=['Vazirmatn','Tahoma','Arial','system-ui']; if(!allowed.includes(family))return; const prev=userPrefs.fontFamily||'Vazirmatn'; userPrefs.fontFamily=family; document.documentElement.style.setProperty('--limo-font-family',family); try{await cacheCurrentPrefs();showToast('قلم برنامه ذخیره شد.');}catch(error){userPrefs.fontFamily=prev;document.documentElement.style.setProperty('--limo-font-family',prev);showToast('ذخیره قلم ناموفق بود: '+error.message);} };
+window.previewAccent = color => applyAccent(color);
 window.setPrimaryColor = async color => {
   if (!/^#[0-9a-f]{6}$/i.test(String(color))) return showToast('کد رنگ معتبر نیست.');
   const previous = userPrefs.primary || DEFAULT_ACCENT;
