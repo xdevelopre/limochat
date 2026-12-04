@@ -315,5 +315,16 @@ check('2.17.8 Limo Studio groups theme accent text size and font controls',app.i
 check('2.17.8 browser title remains LimoChat and visible app version increments',app.includes('<title>LimoChat</title>')&&app.includes('نسخه 2.17.8'));
 check('2.17.8 Arabic locale source includes Arabic strings and skips message content',read('src/limo-locale.js').includes("ar:{")&&read('src/limo-locale.js').includes(".msg-text,.message-bubble")&&read('src/limo-locale.js').includes("[data-no-translate]"));
 
+
+check('2.17.8 last-seen preference is loaded from profile and saved through owner-only RPC',app.includes('showLastSeen: row.show_last_seen !== false')&&app.includes('limo_set_last_seen_visibility')&&app.includes('id="pref-last-seen"'));
+check('2.17.8 presence RPC hides last-seen for private profiles and blocked pairs',read('supabase/migrations/20261204150000_limo_v2_17_8_presence_lef.sql').includes('p.show_last_seen')&&read('supabase/migrations/20261204150000_limo_v2_17_8_presence_lef.sql').includes('public.user_blocks'));
+check('2.17.8 LEF v2 uses authenticated AES-GCM metadata and preserves legacy v1 decryption',read('src/limo-v2-14.js').includes('format_version,created_at')&&read('src/limo-v2-14.js').includes('additionalData=lefAad')&&read('src/limo-v2-14.js').includes('format_version:version')&&read('src/limo-v2-14.js').includes("version >= 2 ? 'limo-encrypt-formula-v2|'"));
+check('2.17.8 LEF migration is additive and versions existing ciphertext as v1',read('supabase/migrations/20261204150000_limo_v2_17_8_presence_lef.sql').includes('add column if not exists format_version smallint not null default 1'));
+check('2.17.8 message translation is user-triggered with explicit third-party disclosure',app.includes('translateLimoMessage')&&app.includes('فقط متن همین پیام به سرویس Google Translate ارسال می‌شود')&&app.includes("items.push(['fa-language','ترجمه پیام'"));
+check('2.17.8 video calls show Limo Meet and elapsed call duration',app.includes('Limo Meet · تماس تصویری')&&app.includes('call-duration')&&app.includes('callClockTimer'));
+check('2.17.8 desktop layout remains full viewport rather than a centered 94dvh card',app.includes('@media(min-width:700px){html,body,#app{width:100%;height:100%;min-height:100%;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none}'));
+check('2.17.8 title is brand-only and visible version is incremented',app.includes('<title>LimoChat</title>')&&app.includes('LimoChat 2.17.8'));
+check('2.17.8 locale dictionary includes expanded Arabic and English UI labels',read('src/limo-locale.js').includes("'نمایش آخرین بازدید من':'إظهار آخر ظهور لي'")&&read('src/limo-locale.js').includes("'نمایش آخرین بازدید من':'Show my last seen'"));
+
 const report = `Limo Chat 2.17.1 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
