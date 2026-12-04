@@ -1259,6 +1259,10 @@ async function loadPrefs() {
   applyAccent(userPrefs.primary || DEFAULT_ACCENT);
   applyTextScale(Number(userPrefs.textScale || 1)); document.documentElement.style.setProperty('--limo-font-family',userPrefs.fontFamily||'Vazirmatn');
   localStorage.setItem(prefsKey(), JSON.stringify(userPrefs));
+  if (window.LimoV2) {
+    if (userPrefs.locale === 'ar') void window.ensureLimoFeature('language').catch(error => console.warn('Arabic locale load skipped:', error));
+    else { window.LimoV2.setLocaleObserver?.(userPrefs.locale || 'fa'); }
+  }
   renderInboxTabs();
 }
 async function loadChatStates() {
