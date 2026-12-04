@@ -781,7 +781,7 @@
     renderSpace,createSpace,joinSpace,copySpaceInvite,addTask,addNote,renderAI,aiSummarize,aiTasks,aiLinks,aiSearch,aiReply,copyAI,
     renderMini,miniDice,miniCalculator,calcRun,miniText,textStats,miniPicker,pickOption,
     renderSchedule,saveScheduled,renderPremium,renderLanguage,saveLanguage,renderProfileId,renderInstall,renderDiagnostics,runDiagnostics,copyText,startMainVoiceNote,applyBasicLocale,openUser,chooseRoomMedia,uploadRoomMedia,requestPremium,copyPremiumRequest,startPrivateChat,loadOlderRoomMessages,
-    installApp,flushOutbox,loadRoomMessages
+    installApp,flushOutbox,loadRoomMessages,setLocaleObserver
   };
 
   const featureRender=(key)=>{
@@ -816,10 +816,11 @@
     });
     localeObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
   }
-  document.documentElement.lang=prefs().locale==='en'?'en':'fa';
+  const currentLocale=['fa','en','ar'].includes(prefs().locale)?prefs().locale:'fa';
+  document.documentElement.lang=currentLocale;
   document.documentElement.dir=prefs().direction==='ltr'?'ltr':'rtl';
-  if(prefs().locale==='en')applyBasicLocale('en');
-  setLocaleObserver(prefs().locale);
+  if(currentLocale==='en')applyBasicLocale('en');
+  setLocaleObserver(currentLocale);
 
   // On sign-in, attempt due scheduled messages and queued text. This is not a push daemon:
   // the client must be open unless pg_cron is enabled in the Supabase project.
