@@ -335,6 +335,7 @@ check('2.17.8 desktop layout remains full viewport rather than a centered 94dvh 
 check('2.17.8 title is brand-only and visible version is incremented',app.includes('<title>LimoChat</title>')&&app.includes('LimoChat 2.17.8'));
 check('2.17.8 locale dictionary includes expanded Arabic and English UI labels',read('src/limo-locale.js').includes("'نمایش آخرین بازدید من':'إظهار آخر ظهور لي'")&&read('src/limo-locale.js').includes("'نمایش آخرین بازدید من':'Show my last seen'"));
 check('2.17.9 optional Supabase preference and chat-state reads do not block authenticated session startup',app.includes('Optional account preferences must never hold session restoration open')&&app.includes('void Promise.allSettled([')&&!app.includes('const optionalLoads = await Promise.allSettled(['));
+check('2.17.10 splash restores locally persisted Supabase session without waiting only for INITIAL_SESSION',app.includes('supabase.auth.getSession()')&&app.includes('Fast path: read the locally persisted Supabase session immediately')&&app.includes('Math.max(0, 220 - (Date.now() - splashStartedAt))'));
 
 const report = `LimoChat 2.17.8 complete roadmap checks (syntax fix): ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
