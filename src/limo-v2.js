@@ -674,7 +674,7 @@
   async function saveLanguage(){
     const locale=$('limo-locale')?.value==='en'?'en':'fa';
     const direction=$('limo-direction')?.value==='ltr'?'ltr':'rtl';
-    try{await core.setPref('locale',locale);await core.setPref('direction',direction);document.documentElement.lang=locale;document.documentElement.dir=direction;applyBasicLocale(locale);toast('زبان و جهت نمایش ذخیره شد.');}
+    try{await core.setPref('locale',locale);await core.setPref('direction',direction);document.documentElement.lang=locale;document.documentElement.dir=direction;window.LimoLocale?.set(locale);if(locale==='en')startLocaleObserver();else stopLocaleObserver();applyBasicLocale(locale);toast('زبان و جهت نمایش ذخیره شد.');}
     catch(error){toast('ذخیره تنظیمات زبان ناموفق بود: '+(error.message||''));}
   }
   const basicTranslations={
@@ -776,7 +776,7 @@
     renderWorld,loadWorld,filterWorld,openCreateRoom,closeCreateRoom,createRoom,openRoom,sendRoomMessage,leaveRoom,createPoll,toggleRoomVoice,beginRoomExpiryHold,endRoomExpiryHold,cancelRoomExpiryHold,handleRoomSendClick,openRoomExpiryMenu,closeRoomExpiryMenu,setRoomMessageExpiry,
     renderSpace,createSpace,joinSpace,copySpaceInvite,addTask,addNote,renderAI,aiSummarize,aiTasks,aiLinks,aiSearch,aiReply,copyAI,
     renderMini,miniDice,miniCalculator,calcRun,miniText,textStats,miniPicker,pickOption,
-    renderSchedule,saveScheduled,renderPremium,renderLanguage,saveLanguage,renderProfileId,renderInstall,renderDiagnostics,runDiagnostics,copyText,startMainVoiceNote,applyBasicLocale,openUser,chooseRoomMedia,uploadRoomMedia,requestPremium,copyPremiumRequest,startPrivateChat,loadOlderRoomMessages,
+    renderSchedule,saveScheduled,renderPremium,renderLanguage,saveLanguage,renderProfileId,renderInstall,renderDiagnostics,runDiagnostics,copyText,startMainVoiceNote,applyBasicLocale,startLocaleObserver,stopLocaleObserver,openUser,chooseRoomMedia,uploadRoomMedia,requestPremium,copyPremiumRequest,startPrivateChat,loadOlderRoomMessages,
     installApp,flushOutbox,loadRoomMessages
   };
 
@@ -788,7 +788,32 @@
   window.renderSubMenu=(key)=>{try{if(featureRender(key))return;baseRender(key);}catch(error){console.error('Settings page failed:',key,error);featureHeader('خطا در بارگذاری تنظیمات');setBody(`<div class="limo-v2-card"><h3>این بخش بارگذاری نشد</h3><p class="limo-v2-muted">${esc(error?.message||'خطای نامشخص')}</p><button class="limo-v2-btn secondary" onclick="LimoV2.renderWorld()">بازگشت به جهان لیمو</button></div>`);}};
   window.startLimoVoiceNote=startMainVoiceNote;
 
-  document.documentElement.lang=prefs().locale==='en'?'en':'fa';document.documentElement.dir=prefs().direction==='ltr'?'ltr':'rtl';if(prefs().locale==='en')applyBasicLocale('en');const localeObserver=new MutationObserver(()=>{if(prefs().locale==='en')applyBasicLocale('en');});localeObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
+  let localeObserver = null, localeFrame = 0;
+  function startLocaleObserver() {
+    if (localeObserver || prefs().locale !== 'en') return;
+    localeObserver = new MutationObserver(() => {
+      if (prefs().locale !== 'en' || localeFrame) return;
+      localeFrame = requestAnimationFrame(() => {
+        localeFrame = 0;
+        if (!localeObserver || prefs().locale !== 'en') return;
+        localeObserver.disconnect();
+        applyBasicLocale('en');
+        if (localeObserver && prefs().locale === 'en') {
+          localeObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+        }
+      });
+    });
+    localeObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  function stopLocaleObserver() {
+    if (localeObserver) localeObserver.disconnect();
+    localeObserver = null;
+    if (localeFrame) { cancelAnimationFrame(localeFrame); localeFrame = 0; }
+  }
+
+  document.documentElement.lang=prefs().locale==='en'?'en':(prefs().locale==='ar'?'ar':'fa');
+  document.documentElement.dir=prefs().direction==='ltr'?'ltr':'rtl';
+  if (prefs().locale === 'en') { applyBasicLocale('en'); startLocaleObserver(); }
 
   // On sign-in, attempt due scheduled messages and queued text. This is not a push daemon:
   // the client must be open unless pg_cron is enabled in the Supabase project.
