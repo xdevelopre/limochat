@@ -17,7 +17,7 @@ html[data-theme="dark"]{--primary:#a5e65c;--primary-dark:#71b52e;--primary-soft:
 html[data-theme="light"]{--primary:#58ae24;--primary-dark:#367b17;--primary-soft:rgba(88,174,36,.12);--bg:#f4f6f3;--panel:rgba(255,255,255,.92);--panel-solid:#fff;--chat-bg:#edf1ea;--text:#182018;--muted:#738070;--border:rgba(40,60,35,.12);--out:#def4d1;--in:#fff;--shadow:0 10px 30px rgba(0,0,0,.08);color-scheme:light}
 html[data-theme="carbon"]{--primary:#c6f36a;--primary-dark:#d5ff91;--primary-soft:rgba(198,243,106,.14);--bg:#080a0d;--panel:rgba(20,23,28,.88);--panel-solid:#15191f;--chat-bg:#090c10;--text:#f2f5f7;--muted:#a0a9b3;--border:rgba(228,238,246,.11);--out:#293b22;--in:#1b222a;--shadow:0 16px 45px rgba(0,0,0,.45);color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;outline:none}
-body{margin:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--text);font-family:Vazirmatn,sans-serif;display:flex;align-items:center;justify-content:center;transition:background .3s}
+body{margin:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--limo-font-family,Vazirmatn),sans-serif;display:flex;align-items:center;justify-content:center;transition:background .3s}
 button,input,textarea{font:inherit}
 button{cursor:pointer}
 #app{position:relative;width:100%;max-width:520px;height:100dvh;overflow:hidden;background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);display:flex;flex-direction:column;box-shadow:var(--shadow)}
@@ -589,7 +589,7 @@ html[data-theme="carbon"]{
         <span class="tg-settings-icon tg-blue"><i class="fa-solid fa-user"></i></span><span class="tg-settings-row-copy"><b>حساب کاربری</b><small>شماره، آیدی، نام و بیوگرافی</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
       <button class="tg-settings-row" type="button" onclick="openSubMenu('theme')">
-        <span class="tg-settings-icon tg-orange"><i class="fa-solid fa-comment-dots"></i></span><span class="tg-settings-row-copy"><b>تنظیمات گفتگو</b><small>پوسته و رنگ برنامه؛ والپیپر از منوی هر گفتگو</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
+        <span class="tg-settings-icon tg-orange"><i class="fa-solid fa-comment-dots"></i></span><span class="tg-settings-row-copy"><b>Limo Studio</b><small>پوسته، رنگ، فونت و اندازه متن در یک مکان</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
       <button class="tg-settings-row" type="button" onclick="openSubMenu('privacy')">
         <span class="tg-settings-icon tg-green"><i class="fa-solid fa-key"></i></span><span class="tg-settings-row-copy"><b>حریم خصوصی و امنیت</b><small>نمایه عمومی، مسدودسازی و امنیت حساب</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
@@ -806,7 +806,7 @@ window.toggleAuthMode = () => {
 };
 window.LimoV2Ready = null;
 window.ensureLimoV2 = async () => {
-  if (window.LimoV2 && window.LimoV214 && window.LimoAppCenter && window.LimoV2175) return window.LimoV2;
+  if (window.LimoV2 && window.LimoV214 && window.LimoAppCenter && window.LimoV2175 && window.LimoLocale) return window.LimoV2;
   if (!window.LimoV2Ready) {
     window.LimoV2Ready = (async () => {
       if (location.protocol === 'file:') throw new Error('اجرای مستقیم index.html با file:// پشتیبانی نمی‌شود؛ پروژه را روی HTTPS مانند GitHub Pages یا Cloudflare Pages منتشر کنید.');
@@ -842,6 +842,12 @@ window.ensureLimoV2 = async () => {
       if (roadSample.startsWith('<!doctype html') || roadSample.startsWith('<html')) throw new Error('به‌جای ماژول ۲.۱۷.۵ صفحه HTML یا 404 دریافت شد.');
       await import(roadUrl);
       if (!window.LimoV2175) throw new Error('ماژول ۲.۱۷.۵ بارگذاری نشد.');
+      const localeUrl = new URL('./src/limo-locale.js?build=2178-arabic', import.meta.url).href;
+      const localeProbe = await fetch(localeUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
+      if (!localeProbe.ok) throw new Error('ماژول زبان‌های LimoChat دریافت نشد (HTTP ' + localeProbe.status + ').');
+      await import(localeUrl);
+      if (!window.LimoLocale) throw new Error('ماژول زبان بارگذاری نشد.');
+      window.LimoLocale.set(userPrefs.locale || 'fa');
       if (!window.LimoV214) throw new Error('ماژول اصلی بارگذاری شد اما افزونه ۲.۱۴ ثبت نشد.');
       return window.LimoV2;
     })().catch(error => { window.LimoV2Ready = null; throw error; });
@@ -1234,7 +1240,7 @@ async function loadPrefs() {
   document.documentElement.lang = userPrefs.locale || 'fa';
   document.documentElement.dir = userPrefs.direction || (userPrefs.locale === 'en' ? 'ltr' : 'rtl');
   applyAccent(userPrefs.primary || DEFAULT_ACCENT);
-  applyTextScale(Number(userPrefs.textScale || 1));
+  applyTextScale(Number(userPrefs.textScale || 1)); document.documentElement.style.setProperty('--limo-font-family',userPrefs.fontFamily||'Vazirmatn');
   localStorage.setItem(prefsKey(), JSON.stringify(userPrefs));
   renderInboxTabs();
 }
@@ -2733,8 +2739,8 @@ window.renderSubMenu = key => {
     title.textContent = 'حریم خصوصی و چت ایمن';
     html = `<div class="setting-card"><h3>نمایش و حریم خصوصی</h3><div class="setting-line"><span>نمایش نام من به‌صورت ناشناس در پیام‌های جدید</span><input class="switch" type="checkbox" id="pref-anonymous" ${userPrefs.anonymous ? 'checked' : ''} onchange="setPref('anonymous',this.checked)"></div><div class="setting-line"><span>ارسال رسید خوانده‌شدن پیام‌ها</span><input class="switch" type="checkbox" id="pref-read" ${userPrefs.readReceipts ? 'checked' : ''} onchange="setPref('readReceipts',this.checked)"></div><div class="setting-line"><span>نمایش عمومی پروفایل من</span><input class="switch" type="checkbox" id="pref-public-profile" ${currentUserData.publicProfile !== false ? 'checked' : ''} onchange="savePublicProfile(this.checked)"></div></div><div class="setting-card"><h3>وضعیت حضور آنلاین</h3><p>نمایش و مخفی‌کردن وضعیت آنلاین بین کاربران هنوز در این نسخه فعال نیست؛ بنابراین گزینه‌ای نمایشی برای آن قرار نداده‌ایم.</p></div><div class="setting-card"><h3>توضیح امنیت</h3><p>حالت ناشناس فقط نام نمایشی پیام‌های جدید را پنهان می‌کند؛ شناسهٔ فرستنده برای مدیریت و امنیت ذخیره می‌شود. این نسخه هنوز رمزنگاری سرتاسری (E2EE) ندارد؛ پیام‌ها روی Supabase قابل دسترسی‌اند. حالت پیام ناپدیدشونده فقط زمان نمایش/نگهداری سمت سرور را محدود می‌کند و جلوی کپی، عکس‌گرفتن با دستگاه دیگر یا ذخیره قبلی را نمی‌گیرد.</p></div><div class="setting-card"><button class="btn outline full" onclick="openSubMenu('blocked')">مدیریت کاربران مسدودشده</button></div>`;
   } else if (key === 'theme') {
-    title.textContent = 'Limo Shell · پوسته و ظاهر'; const theme = document.documentElement.dataset.theme || 'aero';
-    html = `<div class="setting-card"><h3>پوسته برنامه</h3><p>فقط دو پوسته اصلی در دسترس است: سفید Aero و تاریک Carbon Black.</p><div class="setting-line"><span>سفید Aero · روشن</span><input type="radio" name="theme" ${theme==='aero'||theme==='light'?'checked':''} onchange="setTheme('aero')"></div><div class="setting-line"><span>Carbon Black · تاریک</span><input type="radio" name="theme" ${theme==='carbon'||theme==='dark'?'checked':''} onchange="setTheme('carbon')"></div></div><div class="setting-card"><h3>رنگ تاکیدی برنامه</h3><div class="swatch-row">${['#91d832','#2fb36d','#18a0d8','#6c7bff','#a35cf0','#ee5fa0','#ff7a45','#f5b21a'].map(c => `<button type="button" class="swatch${(userPrefs.primary || '#91d832').toLowerCase() === c ? ' selected' : ''}" style="background:${c}" aria-label="${c}" onclick="setPrimaryColor('${c}')"></button>`).join('')}</div><input type="color" id="primary-color" class="color-input" value="${userPrefs.primary || '#91d832'}" oninput="previewAccent(this.value)" onchange="setPrimaryColor(this.value)"><button type="button" class="btn outline full" onclick="setPrimaryColor('#91d832')">بازگشت به رنگ پیش‌فرض</button></div><div class="setting-card"><h3>اندازه متن</h3><p>اندازه نوشته‌های برنامه را تنظیم کن؛ پیش‌نمایش زیر هم‌زمان تغییر می‌کند.</p><div class="setting-line"><span>کوچک‌تر</span><strong id="text-scale-value">${Math.round((userPrefs.textScale||1)*100)}٪</strong><span>بزرگ‌تر</span></div><input id="text-scale-slider" type="range" min="0.85" max="1.3" step="0.05" value="${userPrefs.textScale||1}" style="width:100%;accent-color:var(--primary)" oninput="previewTextScale(this.value)" onchange="setTextScale(this.value)"><div class="setting-card" style="margin-top:12px;background:var(--bg)"><b>پیش‌نمایش متن</b><p id="text-scale-preview" style="font-size:calc(14px * ${userPrefs.textScale||1});line-height:1.9;margin:8px 0">سلام! این اندازه متن در گفتگوها، تنظیمات و بخش‌های برنامه نمایش داده می‌شود.</p><small>نمونه متن معمولی · نمونه متن کوچک</small></div><button type="button" class="btn outline full" onclick="setTextScale(1)">بازنشانی اندازه متن</button></div>`;
+    title.textContent = 'Limo Studio · پوسته و ظاهر'; const theme = document.documentElement.dataset.theme || 'aero';
+    html = `<div class="setting-card"><h3>پوسته برنامه</h3><p>فقط دو پوسته اصلی در دسترس است: سفید Aero و تاریک Carbon Black.</p><div class="setting-line"><span>سفید Aero · روشن</span><input type="radio" name="theme" ${theme==='aero'||theme==='light'?'checked':''} onchange="setTheme('aero')"></div><div class="setting-line"><span>Carbon Black · تاریک</span><input type="radio" name="theme" ${theme==='carbon'||theme==='dark'?'checked':''} onchange="setTheme('carbon')"></div></div><div class="setting-card"><h3>رنگ تاکیدی برنامه</h3><div class="swatch-row">${['#91d832','#2fb36d','#18a0d8','#6c7bff','#a35cf0','#ee5fa0','#ff7a45','#f5b21a'].map(c => `<button type="button" class="swatch${(userPrefs.primary || '#91d832').toLowerCase() === c ? ' selected' : ''}" style="background:${c}" aria-label="${c}" onclick="setPrimaryColor('${c}')"></button>`).join('')}</div><input type="color" id="primary-color" class="color-input" value="${userPrefs.primary || '#91d832'}" oninput="previewAccent(this.value)" onchange="setPrimaryColor(this.value)"><button type="button" class="btn outline full" onclick="setPrimaryColor('#91d832')">بازگشت به رنگ پیش‌فرض</button></div><div class="setting-card"><h3>اندازه متن</h3><p>اندازه نوشته‌های برنامه را تنظیم کن؛ پیش‌نمایش زیر هم‌زمان تغییر می‌کند.</p><div class="setting-line"><span>کوچک‌تر</span><strong id="text-scale-value">${Math.round((userPrefs.textScale||1)*100)}٪</strong><span>بزرگ‌تر</span></div><input id="text-scale-slider" type="range" min="0.85" max="1.3" step="0.05" value="${userPrefs.textScale||1}" style="width:100%;accent-color:var(--primary)" oninput="previewTextScale(this.value)" onchange="setTextScale(this.value)"><div class="setting-card" style="margin-top:12px;background:var(--bg)"><b>پیش‌نمایش متن</b><p id="text-scale-preview" style="font-size:calc(14px * ${userPrefs.textScale||1});line-height:1.9;margin:8px 0">سلام! این اندازه متن در گفتگوها، تنظیمات و بخش‌های برنامه نمایش داده می‌شود.</p><small>نمونه متن معمولی · نمونه متن کوچک</small></div><button type="button" class="btn outline full" onclick="setTextScale(1)">بازنشانی اندازه متن</button></div><div class="setting-card"><h3>نوع قلم برنامه</h3><p>قلم نوشته‌های رابط را انتخاب کن.</p><select id="limo-font-family" class="plain-input" onchange="setAppFont(this.value)"><option value="Vazirmatn">Vazirmatn</option><option value="Tahoma">Tahoma</option><option value="Arial">Arial</option><option value="system-ui">System UI</option></select></div>`;
   } else if (key === 'notifications') {
     title.textContent='اعلان‌ها';
     html=`<div class="setting-card"><h3>اعلان‌های داخل حساب</h3><button class="btn outline full" onclick="loadLimoNotifications()"><i class="fa-solid fa-rotate"></i> تازه‌سازی اعلان‌ها</button><div id="limo-notification-list" class="notification-list">در حال بارگذاری اعلان‌ها…</div></div><div class="setting-card"><h3>اعلان پیام‌های جدید</h3><div class="setting-line"><span>نمایش اعلان مرورگر در پس‌زمینه</span><input id="pref-notifications" class="switch" type="checkbox" ${userPrefs.notifications?'checked':''} onchange="toggleNotifications(this.checked)"></div><div class="setting-line"><span>پیش‌نمایش متن و فایل پیام</span><input class="switch" type="checkbox" ${userPrefs.notificationPreview!==false?'checked':''} onchange="setPref('notificationPreview',this.checked)"></div><div class="setting-line"><span>صدای اعلان</span><input class="switch" type="checkbox" ${userPrefs.notificationSound!==false?'checked':''} onchange="setPref('notificationSound',this.checked)"></div><button class="btn outline full" onclick="testNotification()"><i class="fa-solid fa-bell"></i> آزمایش اعلان</button></div><div class="setting-card"><h3>اعلان هنگام بسته بودن برنامه</h3><p>برای دریافت اعلان در PWA حتی پس از بسته‌شدن تب، مرورگر باید Web Push را پشتیبانی کند و تابع سمت سرور Limo Push با کلیدهای VAPID نصب شده باشد.</p><div class="setting-line"><span>فعال‌سازی اعلان Push</span><input id="pref-push" class="switch" type="checkbox" ${userPrefs.pushNotifications?'checked':''} onchange="togglePushNotifications(this.checked)"></div><small id="push-status" class="help">وضعیت: ${userPrefs.pushNotifications?'درخواست فعال‌سازی ثبت شده':'غیرفعال'}</small></div>`;
@@ -2753,14 +2759,14 @@ window.renderSubMenu = key => {
   } else if (key === 'language') {
     title.textContent='زبان و جهت نمایش';
     const locale=userPrefs.locale||'fa'; const direction=userPrefs.direction||(locale==='en'?'ltr':'rtl');
-    html=`<div class="setting-card"><h3>زبان بخش‌های چندزبانه</h3><div class="setting-line"><span>فارسی</span><input type="radio" name="limo-locale" ${locale==='fa'?'checked':''} onchange="setAppLanguage('fa','rtl')"></div><div class="setting-line"><span>English</span><input type="radio" name="limo-locale" ${locale==='en'?'checked':''} onchange="setAppLanguage('en','ltr')"></div><p class="help">این انتخاب بر بخش‌های چندزبانه و قالب تاریخ اثر می‌گذارد؛ برخی متن‌های اصلی رابط هنوز فارسی هستند.</p></div><div class="setting-card"><h3>جهت نمایش</h3><div class="setting-line"><span>راست‌چین (RTL)</span><input type="radio" name="limo-direction" ${direction==='rtl'?'checked':''} onchange="setAppDirection('rtl')"></div><div class="setting-line"><span>چپ‌چین (LTR)</span><input type="radio" name="limo-direction" ${direction==='ltr'?'checked':''} onchange="setAppDirection('ltr')"></div></div>`;
+    html=`<div class="setting-card"><h3>زبان بخش‌های چندزبانه</h3><div class="setting-line"><span>فارسی</span><input type="radio" name="limo-locale" ${locale==='fa'?'checked':''} onchange="setAppLanguage('fa','rtl')"></div><div class="setting-line"><span>English</span><input type="radio" name="limo-locale" ${locale==='en'?'checked':''} onchange="setAppLanguage('en','ltr')"></div><div class="setting-line"><span>العربية</span><input type="radio" name="limo-locale" ${locale==='ar'?'checked':''} onchange="setAppLanguage('ar','rtl')"></div><p class="help">این انتخاب بر بخش‌های چندزبانه و قالب تاریخ اثر می‌گذارد؛ برخی متن‌های اصلی رابط هنوز فارسی هستند.</p></div><div class="setting-card"><h3>جهت نمایش</h3><div class="setting-line"><span>راست‌چین (RTL)</span><input type="radio" name="limo-direction" ${direction==='rtl'?'checked':''} onchange="setAppDirection('rtl')"></div><div class="setting-line"><span>چپ‌چین (LTR)</span><input type="radio" name="limo-direction" ${direction==='ltr'?'checked':''} onchange="setAppDirection('ltr')"></div></div>`;
   } else if (key === 'about') {
-    title.textContent = 'درباره لیمو چت'; html = `<div class="setting-card" style="text-align:center;padding:26px"><div class="brand-mark"><img src="./logo.svg" alt="Limo Chat"></div><h2>لیمو چت</h2><p>نسخه 2.16.4</p><p><b>ساخته شده توسط امیرمحمد انصاری جابری</b></p><p>پیام‌رسان وب با رابط فارسی، Supabase و قابلیت نصب PWA. تماس‌ها و E2EE محدودیت‌های این نسخه را دارند؛ گزارش TEST-REPORT.md را ببینید.</p><button class="btn outline full" onclick="copyInvite()">کپی لینک رسمی لیموچت</button></div>`;
+    title.textContent = 'درباره لیمو چت'; html = `<div class="setting-card" style="text-align:center;padding:26px"><div class="brand-mark"><img src="./logo.svg" alt="Limo Chat"></div><h2>لیمو چت</h2><p>نسخه 2.17.8</p><p><b>ساخته شده توسط امیرمحمد انصاری جابری</b></p><p>پیام‌رسان وب با رابط فارسی، Supabase و قابلیت نصب PWA. تماس‌ها و E2EE محدودیت‌های این نسخه را دارند؛ گزارش TEST-REPORT.md را ببینید.</p><button class="btn outline full" onclick="copyInvite()">کپی لینک رسمی لیموچت</button></div>`;
   } else {
     title.textContent = 'تنظیمات';
     html = `<div class="setting-card"><h3>این بخش تعریف نشده است</h3><p>این گزینه در نسخه ۲.۰۱ هنوز صفحه عملیاتی ندارد. برای جلوگیری از نمایش یک صفحه خالی، این پیام راهنما نمایش داده می‌شود.</p><button class="btn outline full" onclick="closeSubMenu()">بازگشت به تنظیمات</button></div>`;
   }
-  body.innerHTML = html;
+  body.innerHTML = html; const fs=$('limo-font-family'); if(fs)fs.value=userPrefs.fontFamily||'Vazirmatn';
   if (key === 'account') window.renderSavedAccounts();
   if (key === 'blocked') window.renderBlockedList();
   if (key === 'sessions') window.loadDeviceSessions();
@@ -2776,9 +2782,9 @@ window.setReducedMotion = async enabled => {
   await window.setPref('reduceMotion', !!enabled);
 };
 window.setAppLanguage = async (locale,direction) => {
-  if (!['fa','en'].includes(locale)) return;
+  if (!['fa','en','ar'].includes(locale)) return;
   userPrefs.locale=locale; userPrefs.direction=direction || (locale==='en'?'ltr':'rtl');
-  document.documentElement.lang=userPrefs.locale; document.documentElement.dir=userPrefs.direction;
+  document.documentElement.lang=userPrefs.locale; document.documentElement.dir=userPrefs.direction; window.LimoLocale?.set(locale);
   try { await cacheCurrentPrefs(); showToast('زبان بخش‌های پشتیبانی‌شده به‌روزرسانی شد.'); }
   catch(error) { showToast('ذخیره زبان انجام نشد: '+error.message); }
 };
@@ -2836,7 +2842,7 @@ window.setTextScale = async value => {
   try { await cacheCurrentPrefs(); showToast('اندازه متن ذخیره شد.'); }
   catch (error) { userPrefs.textScale = previous; window.previewTextScale(previous); showToast('ذخیره اندازه متن ناموفق بود: ' + error.message); }
 };
-window.previewAccent = color => applyAccent(color);
+window.setAppFont = async family => { const allowed=['Vazirmatn','Tahoma','Arial','system-ui']; if(!allowed.includes(family))return; const prev=userPrefs.fontFamily||'Vazirmatn'; userPrefs.fontFamily=family; document.documentElement.style.setProperty('--limo-font-family',family); try{await cacheCurrentPrefs();showToast('قلم برنامه ذخیره شد.');}catch(error){userPrefs.fontFamily=prev;document.documentElement.style.setProperty('--limo-font-family',prev);showToast('ذخیره قلم ناموفق بود: '+error.message);} };\nwindow.previewAccent = color => applyAccent(color);
 window.setPrimaryColor = async color => {
   if (!/^#[0-9a-f]{6}$/i.test(String(color))) return showToast('کد رنگ معتبر نیست.');
   const previous = userPrefs.primary || DEFAULT_ACCENT;
