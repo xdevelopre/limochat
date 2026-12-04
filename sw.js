@@ -1,5 +1,5 @@
 const CACHE_NAME='limo-chat-v2.17.10-performance';
-const APP_SHELL=['./','./index.html','./offline.html','./src/offline.js','./src/limo-core.js','./src/limo-motion.css','./manifest.json','./favicon.svg','./logo.svg','./icon-192.png','./icon-512.png'];
+const APP_SHELL=['./','./index.html','./offline.html','./src/offline.js','./src/limo-motion.css','./manifest.json','./favicon.svg','./logo.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE_NAME);await c.addAll(APP_SHELL);await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('limo-chat-')&&k!==CACHE_NAME).map(k=>caches.delete(k)));await self.clients.claim()})()));
 const STATIC_CACHE='limo-static-v21710';const STATIC_HOSTS=new Set(['fonts.googleapis.com','fonts.gstatic.com','cdnjs.cloudflare.com']);
