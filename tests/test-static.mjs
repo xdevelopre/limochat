@@ -300,5 +300,13 @@ check('2.17.6 malformed literal backslash-n before head close is removed',!app.i
 check('2.17.6 settings version is incremented while browser title stays LimoChat',app.includes('<title>LimoChat</title>')&&app.includes('LimoChat 2.17.6<br>')&&!app.includes('LimoChat 2.17.5<br>'));
 check('2.17.6 service worker uses fresh full-screen fix cache keys',sw.includes('limo-chat-v2.17.6-mobile-fullscreen')&&sw.includes('limo-static-v2176'));
 
+
+check('2.17.7 app shell fills the viewport on mobile and desktop without a fixed-width frame',app.includes('LimoChat 2.17.7: app canvas always occupies the complete browser viewport')&&app.includes('#app{width:100%;max-width:none;min-width:0;height:100dvh;height:100svh;min-height:100%;border:0;border-radius:0;box-shadow:none}'));
+check('2.17.7 body and document cannot expose white side gutters',app.includes('html,body{width:100%;min-width:0;max-width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}')&&app.includes('body{display:flex;align-items:stretch;justify-content:stretch}'));
+check('2.17.7 splash screen covers the complete app canvas',app.includes('#screen-splash{position:absolute;inset:0;width:100%;min-width:0;min-height:100%;}'));
+check('2.17.7 keeps clean browser title and increments visible app version by 0.0.1',app.includes('<title>LimoChat</title>')&&app.includes('LimoChat 2.17.7<br>')&&!app.includes('LimoChat 2.17.6<br>'));
+check('2.17.7 service worker forces a fresh viewport-fix cache',sw.includes('limo-chat-v2.17.7-viewport-canvas')&&sw.includes('limo-static-v2177'));
+check('2.17.7 no escaped newline token is emitted between head and body',!/<\\/style>\\s*(?:n\\\\|\\\\n)\\s*<\\/head>/.test(app));
+
 const report = `Limo Chat 2.17.1 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
