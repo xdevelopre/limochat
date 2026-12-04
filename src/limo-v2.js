@@ -674,7 +674,7 @@
   async function saveLanguage(){
     const locale=$('limo-locale')?.value==='en'?'en':'fa';
     const direction=$('limo-direction')?.value==='ltr'?'ltr':'rtl';
-    try{await core.setPref('locale',locale);await core.setPref('direction',direction);document.documentElement.lang=locale;document.documentElement.dir=direction;applyBasicLocale(locale);toast('زبان و جهت نمایش ذخیره شد.');}
+    try{await core.setPref('locale',locale);await core.setPref('direction',direction);document.documentElement.lang=locale;document.documentElement.dir=direction;applyBasicLocale(locale);setLocaleObserver(locale);toast('زبان و جهت نمایش ذخیره شد.');}
     catch(error){toast('ذخیره تنظیمات زبان ناموفق بود: '+(error.message||''));}
   }
   const basicTranslations={
@@ -686,16 +686,20 @@
   });
   const localeOriginalText = new WeakMap();
   const localeOriginalAttrs = new WeakMap();
-  function applyBasicLocale(locale){
+  function applyBasicLocale(locale, scope = document.body){
     const english = locale === 'en';
-    const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;
+    const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);let node;
     while((node=walker.nextNode())){
       if(english){
         const raw=node.nodeValue, key=raw.trim(), translated=basicTranslations[key];
         if(translated && translated!==key){if(!localeOriginalText.has(node))localeOriginalText.set(node,raw);node.nodeValue=raw.replace(key,translated);}
       } else if(localeOriginalText.has(node)) node.nodeValue=localeOriginalText.get(node);
     }
-    document.querySelectorAll('input[placeholder],textarea[placeholder],button[aria-label],[title]').forEach(el=>{
+    const attrSelector='input[placeholder],textarea[placeholder],button[aria-label],[title]';
+    const attrTargets=[];
+    if(scope.nodeType===1&&scope.matches(attrSelector))attrTargets.push(scope);
+    attrTargets.push(...scope.querySelectorAll(attrSelector));
+    attrTargets.forEach(el=>{
       for(const attr of ['placeholder','aria-label','title']){
         if(!el.hasAttribute(attr))continue;
         const value=el.getAttribute(attr), translated=basicTranslations[value];
@@ -788,7 +792,34 @@
   window.renderSubMenu=(key)=>{try{if(featureRender(key))return;baseRender(key);}catch(error){console.error('Settings page failed:',key,error);featureHeader('خطا در بارگذاری تنظیمات');setBody(`<div class="limo-v2-card"><h3>این بخش بارگذاری نشد</h3><p class="limo-v2-muted">${esc(error?.message||'خطای نامشخص')}</p><button class="limo-v2-btn secondary" onclick="LimoV2.renderWorld()">بازگشت به جهان لیمو</button></div>`);}};
   window.startLimoVoiceNote=startMainVoiceNote;
 
-  document.documentElement.lang=prefs().locale==='en'?'en':'fa';document.documentElement.dir=prefs().direction==='ltr'?'ltr':'rtl';if(prefs().locale==='en')applyBasicLocale('en');const localeObserver=new MutationObserver(()=>{if(prefs().locale==='en')applyBasicLocale('en');});localeObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
+  let localeObserver=null,localeFrame=0;
+  function setLocaleObserver(locale){
+    if(locale!=='en'){
+      localeObserver?.disconnect();localeObserver=null;
+      if(localeFrame){if(window.cancelAnimationFrame)cancelAnimationFrame(localeFrame);else clearTimeout(localeFrame);localeFrame=0;}
+      return;
+    }
+    if(localeObserver)return;
+    localeObserver=new MutationObserver(records=>{
+      if(prefs().locale!=='en'){setLocaleObserver(prefs().locale);return;}
+      if(localeFrame)return;
+      const roots=new Set();
+      records.forEach(record=>{
+        if(record.type==='characterData'){if(record.target?.parentElement)roots.add(record.target.parentElement);}
+        else record.addedNodes.forEach(node=>{if(node.nodeType===1)roots.add(node);else if(node.parentElement)roots.add(node.parentElement);});
+      });
+      const schedule=window.requestAnimationFrame||((callback)=>setTimeout(callback,16));
+      localeFrame=schedule(()=>{
+        localeFrame=0;
+        roots.forEach(root=>{if(root.isConnected)applyBasicLocale('en',root);});
+      });
+    });
+    localeObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
+  }
+  document.documentElement.lang=prefs().locale==='en'?'en':'fa';
+  document.documentElement.dir=prefs().direction==='ltr'?'ltr':'rtl';
+  if(prefs().locale==='en')applyBasicLocale('en');
+  setLocaleObserver(prefs().locale);
 
   // On sign-in, attempt due scheduled messages and queued text. This is not a push daemon:
   // the client must be open unless pg_cron is enabled in the Supabase project.
