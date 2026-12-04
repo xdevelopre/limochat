@@ -1,0 +1,62 @@
+/* LimoChat 2.17.10 — compositor-first motion tuning.
+   Transitions animate transform/opacity rather than layout-heavy properties. */
+:root {
+  --limo-motion-fast: 140ms;
+  --limo-motion-normal: 200ms;
+  --limo-motion-ease: cubic-bezier(.22,.72,.24,1);
+}
+.screen {
+  transition: opacity 180ms ease, transform 220ms var(--limo-motion-ease), visibility 0s linear 220ms;
+  transform: translate3d(18px,0,0);
+  backface-visibility: hidden;
+  will-change: auto;
+}
+.screen.active {
+  transition-delay: 0s;
+  transform: translate3d(0,0,0);
+  will-change: opacity, transform;
+}
+.submenu {
+  transition: transform 220ms var(--limo-motion-ease), visibility 0s linear 220ms;
+  transform: translate3d(105%,0,0);
+  backface-visibility: hidden;
+  will-change: auto;
+}
+.submenu.active {
+  transition-delay: 0s;
+  transform: translate3d(0,0,0);
+  will-change: transform;
+}
+.chat-row, .setting-row, .nav-item, .icon-btn, .btn, .send-btn, .fab,
+.action-row, .call-control, .attach-btn {
+  transition-property: transform, opacity, background-color, border-color, box-shadow, color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--limo-motion-ease);
+}
+.chat-row:active, .setting-row:active, .icon-btn:active, .btn:active,
+.send-btn:active, .fab:active, .action-row:active, .call-control:active {
+  transform: translate3d(0,0,0) scale(.975);
+}
+.message { animation: limoMessageEnter 160ms var(--limo-motion-ease) both; }
+@keyframes limoMessageEnter {
+  from { opacity: 0; transform: translate3d(0,6px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+.modal-overlay { animation: limoOverlayIn 140ms ease-out both; }
+@keyframes limoOverlayIn { from { opacity: 0; } to { opacity: 1; } }
+.sheet { animation: limoSheetIn 190ms var(--limo-motion-ease) both; }
+@keyframes limoSheetIn {
+  from { opacity: .7; transform: translate3d(0,18px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+.toast { transition: transform 220ms var(--limo-motion-ease), opacity 160ms ease; }
+@media (hover:hover) { .chat-row:hover { transform: translate3d(0,-1px,0); } }
+@media (prefers-reduced-motion: reduce) {
+  .screen, .submenu, .chat-row, .setting-row, .nav-item, .icon-btn, .btn,
+  .send-btn, .fab, .action-row, .call-control, .attach-btn, .message,
+  .modal-overlay, .sheet, .toast {
+    animation: none !important;
+    transition-duration: .01ms !important;
+    will-change: auto !important;
+  }
+}
