@@ -17,18 +17,18 @@ html[data-theme="dark"]{--primary:#a5e65c;--primary-dark:#71b52e;--primary-soft:
 html[data-theme="light"]{--primary:#58ae24;--primary-dark:#367b17;--primary-soft:rgba(88,174,36,.12);--bg:#f4f6f3;--panel:rgba(255,255,255,.92);--panel-solid:#fff;--chat-bg:#edf1ea;--text:#182018;--muted:#738070;--border:rgba(40,60,35,.12);--out:#def4d1;--in:#fff;--shadow:0 10px 30px rgba(0,0,0,.08);color-scheme:light}
 html[data-theme="carbon"]{--primary:#c6f36a;--primary-dark:#d5ff91;--primary-soft:rgba(198,243,106,.14);--bg:#080a0d;--panel:rgba(20,23,28,.88);--panel-solid:#15191f;--chat-bg:#090c10;--text:#f2f5f7;--muted:#a0a9b3;--border:rgba(228,238,246,.11);--out:#293b22;--in:#1b222a;--shadow:0 16px 45px rgba(0,0,0,.45);color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;outline:none}
-body{margin:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--text);font-family:Vazirmatn,sans-serif;display:flex;align-items:center;justify-content:center;transition:background .3s}
+body{margin:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--limo-font-family,Vazirmatn),sans-serif;display:flex;align-items:center;justify-content:center;transition:background .3s}
 button,input,textarea{font:inherit}
 button{cursor:pointer}
 #app{position:relative;width:100%;max-width:520px;height:100dvh;overflow:hidden;background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);display:flex;flex-direction:column;box-shadow:var(--shadow)}
-/* LimoChat 2.17.7: app canvas always occupies the complete browser viewport */
+/* LimoChat 2.17.8: app canvas always occupies the complete browser viewport */
 html,body{width:100%;min-width:0;max-width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}
 body{display:flex;align-items:stretch;justify-content:stretch}
 #app{width:100%;max-width:none;min-width:0;height:100dvh;height:100svh;min-height:100%;border:0;border-radius:0;box-shadow:none}
 #app>.screen{min-width:0;max-width:100%;}
 #screen-splash{position:absolute;inset:0;width:100%;min-width:0;min-height:100%;}
 @media(max-width:699px){html,body{width:100%;min-width:0;max-width:100%;overflow:hidden}body{display:block;align-items:stretch;justify-content:stretch}#app{width:100%;max-width:none;min-width:0;height:100dvh;height:100svh;min-height:100%;border:0;border-radius:0;box-shadow:none}}
-@media(min-width:700px){#app{height:min(94dvh,900px);border:1px solid var(--border);border-radius:28px}}
+@media(min-width:700px){html,body,#app{width:100%;height:100%;min-height:100%;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none}body{display:flex;align-items:stretch;justify-content:stretch}#app{height:100dvh;min-height:100dvh}}
 .screen{position:absolute;inset:0;display:flex;flex-direction:column;background:transparent;opacity:0;visibility:hidden;transform:translateX(18px);transition:var(--transition);z-index:1}
 .screen.active{opacity:1;visibility:visible;transform:translateX(0);z-index:3}
 .splash{background:linear-gradient(145deg,#b7f45d,#64bc25);color:#fff;align-items:center;justify-content:center;z-index:99}
@@ -525,8 +525,22 @@ html[data-theme="carbon"]{
 .call-video-stage{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(88px,.6fr);gap:8px;width:100%;max-width:520px;margin:12px auto}
 .call-video-stage[hidden]{display:none!important}
 .call-video-stage video{width:100%;max-height:42vh;aspect-ratio:16/9;object-fit:cover;background:#000;border-radius:14px}
-</style>
+.msg-translation{margin-top:8px;padding:7px 10px;border-inline-start:3px solid var(--primary);border-radius:8px;background:var(--primary-soft);font-size:.92em;line-height:1.8;white-space:pre-wrap}\n</style>
   <meta name="referrer" content="strict-origin-when-cross-origin">
+<style id="limo-2178-call-ux">
+.call-duration{min-height:22px;font:700 13px/1.5 ui-monospace,monospace;letter-spacing:.08em;opacity:.92;text-align:center}
+.call-overlay:has(#call-video-stage:not([hidden])){background:#080b0f;padding:calc(16px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
+.call-overlay:has(#call-video-stage:not([hidden])) #call-label{align-self:flex-start;z-index:2;padding:8px 12px;border-radius:20px;background:rgba(255,255,255,.12);backdrop-filter:blur(12px)}
+.call-overlay:has(#call-video-stage:not([hidden])) .call-person{position:absolute;top:18px;left:18px;z-index:2;margin:0;text-align:left;display:flex;align-items:center;gap:8px;max-width:65%;pointer-events:none}
+.call-overlay:has(#call-video-stage:not([hidden])) .call-person .avatar{width:38px;height:38px;border-radius:14px;margin:0;font-size:15px}
+.call-overlay:has(#call-video-stage:not([hidden])) .call-person h2{font-size:12px;margin:0}
+.call-overlay:has(#call-video-stage:not([hidden])) .call-person p{display:none}
+.call-video-stage{width:100%;max-width:none;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);position:relative;margin:12px auto}
+.call-video-stage video:first-child{width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:contain;border-radius:18px;background:#000}
+.call-video-stage video:last-child{position:absolute;right:14px;bottom:14px;width:min(28vw,170px);height:auto;max-height:24vh;aspect-ratio:3/4;object-fit:cover;border:2px solid rgba(255,255,255,.85);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.call-overlay:has(#call-video-stage:not([hidden])) .call-controls{z-index:2;padding:10px 16px;border-radius:28px;background:rgba(255,255,255,.12);backdrop-filter:blur(16px)}
+@media(max-width:600px){.call-overlay:has(#call-video-stage:not([hidden])){padding:calc(10px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom))}.call-video-stage video:last-child{width:28vw;right:8px;bottom:8px}}
+</style>
 </head>
 <body>
 <div id="app">
@@ -589,7 +603,7 @@ html[data-theme="carbon"]{
         <span class="tg-settings-icon tg-blue"><i class="fa-solid fa-user"></i></span><span class="tg-settings-row-copy"><b>حساب کاربری</b><small>شماره، آیدی، نام و بیوگرافی</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
       <button class="tg-settings-row" type="button" onclick="openSubMenu('theme')">
-        <span class="tg-settings-icon tg-orange"><i class="fa-solid fa-comment-dots"></i></span><span class="tg-settings-row-copy"><b>تنظیمات گفتگو</b><small>پوسته و رنگ برنامه؛ والپیپر از منوی هر گفتگو</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
+        <span class="tg-settings-icon tg-orange"><i class="fa-solid fa-comment-dots"></i></span><span class="tg-settings-row-copy"><b>Limo Studio</b><small>پوسته، رنگ، فونت و اندازه متن در یک مکان</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
       <button class="tg-settings-row" type="button" onclick="openSubMenu('privacy')">
         <span class="tg-settings-icon tg-green"><i class="fa-solid fa-key"></i></span><span class="tg-settings-row-copy"><b>حریم خصوصی و امنیت</b><small>نمایه عمومی، مسدودسازی و امنیت حساب</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
@@ -629,7 +643,7 @@ html[data-theme="carbon"]{
         <span class="tg-settings-icon tg-green"><i class="fa-solid fa-shield-halved"></i></span><span class="tg-settings-row-copy"><b>حریم خصوصی</b><small>اطلاعات و کنترل‌های امنیتی حساب</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
     </section>
-    <div class="tg-settings-version">LimoChat 2.17.7<br><small>پیام‌رسان لیمو چت</small></div>
+    <div class="tg-settings-version">LimoChat 2.17.8<br><small>پیام‌رسان لیمو چت</small></div>
   </div>
 </section>
   <section id="screen-profile" class="screen"><header class="topbar"><button class="icon-btn" onclick="switchTab('settings')" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title" style="color:var(--text);font-size:19px">پروفایل من</div><button class="icon-btn" onclick="openSubMenu('account')" aria-label="ویرایش پروفایل"><i class="fa-solid fa-pen"></i></button></header><div class="profile-page-scroll"><div class="profile-hero-card"><button type="button" class="profile-avatar-button" onclick="openProfileAvatarPicker()" aria-label="تغییر تصویر پروفایل"><div class="avatar profile-page-avatar" id="profile-page-avatar">ل</div><span class="profile-camera-badge"><i class="fa-solid fa-camera"></i></span></button><h1 class="profile-hero-name" id="profile-page-name">کاربر لیمو</h1><p class="profile-hero-username" id="profile-page-username">@user</p><p class="profile-hero-bio" id="profile-page-bio">برای معرفی خود، بیوگرافی اضافه کنید.</p><span class="profile-status-pill" id="profile-page-status"><i class="fa-solid fa-user-check"></i> حساب رایگان</span><div class="profile-action-grid"><button class="btn" onclick="openSubMenu('account')"><i class="fa-solid fa-user-pen"></i> ویرایش پروفایل</button><button class="btn outline" onclick="shareMyProfile()"><i class="fa-solid fa-share-nodes"></i> اشتراک‌گذاری</button></div></div><div class="profile-info-card"><div class="profile-info-row"><span>نام نمایشی</span><b id="profile-info-name">—</b></div><div class="profile-info-row"><span>آیدی کاربری</span><b id="profile-info-username" dir="ltr">—</b></div><div class="profile-info-row"><span>شناسه Limo</span><b id="profile-info-id" dir="ltr">—</b></div><div class="profile-info-row"><span>وضعیت اشتراک</span><b id="profile-info-premium">رایگان</b></div></div><div id="profile-avatar-access" class="profile-avatar-premium-note"></div><button class="btn outline full" onclick="openSubMenu('premium')"><i class="fa-solid fa-crown"></i> امکانات اشتراک ویژه</button></div></section>
@@ -637,7 +651,7 @@ html[data-theme="carbon"]{
   <nav class="bottom-nav hidden" id="bottom-nav" aria-hidden="true"><div class="nav-item active" onclick="switchTab('main',this)"><i class="fa-solid fa-comments"></i><span>چت‌ها</span></div><div class="nav-item" onclick="switchTab('calls',this)"><i class="fa-solid fa-phone"></i><span>تماس‌ها</span></div><div class="nav-item" onclick="switchTab('apps',this)"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i><span>برنامه‌ها</span></div><div class="nav-item" onclick="switchTab('settings',this)"><i class="fa-solid fa-gear"></i><span>تنظیمات</span></div><div class="nav-item" onclick="switchTab('profile',this)"><i class="fa-solid fa-user"></i><span>پروفایل</span></div></nav>
   <div class="submenu" id="submenu"><header class="submenu-head"><button onclick="closeSubMenu()"><i class="fa-solid fa-arrow-right"></i></button><span id="submenu-title">تنظیمات</span></header><div class="submenu-body" id="submenu-body"></div></div>
   <div class="overlay" id="action-overlay" onclick="closeActionMenu()"><div class="sheet" onclick="event.stopPropagation()"><div class="sheet-title" id="action-title">گزینه‌ها</div><div id="action-items"></div></div></div>
-  <div class="call-overlay" id="call-overlay"><div id="call-label">تماس صوتی</div><div class="call-person"><div class="avatar" id="call-avatar">ل</div><h2 id="call-name">کاربر</h2><p id="call-status">در حال اتصال...</p><div class="incoming-actions" id="incoming-actions" style="display:none"><button class="accept" onclick="acceptIncomingCall()"><i class="fa-solid fa-phone"></i></button><button class="decline" onclick="declineIncomingCall()"><i class="fa-solid fa-phone-slash"></i></button></div></div><div class="call-controls" id="active-call-controls"><button class="call-control" onclick="toggleMute()" id="mute-button" title="بی‌صدا کردن میکروفون" aria-label="بی‌صدا کردن میکروفون"><i class="fa-solid fa-microphone"></i></button><button class="call-control end" onclick="endCall()" title="پایان تماس" aria-label="پایان تماس"><i class="fa-solid fa-phone-slash"></i></button><button class="call-control" onclick="toggleSpeaker()" id="speaker-button" title="قطع یا وصل صدای مخاطب" aria-label="قطع یا وصل صدای مخاطب"><i class="fa-solid fa-volume-high"></i></button><button class="call-control" onclick="toggleCamera()" id="toggle-camera-button" title="خاموش‌کردن دوربین" aria-label="خاموش‌کردن دوربین" hidden><i class="fa-solid fa-video"></i></button></div><div id="call-video-stage" class="call-video-stage" hidden><video id="remote-call-video" autoplay playsinline></video><video id="local-call-video" autoplay playsinline muted></video></div><audio id="remote-audio" autoplay playsinline></audio></div>
+  <div class="call-overlay" id="call-overlay"><div id="call-label">تماس صوتی</div><div id="call-duration" class="call-duration" aria-live="polite"></div><div class="call-person"><div class="avatar" id="call-avatar">ل</div><h2 id="call-name">کاربر</h2><p id="call-status">در حال اتصال...</p><div class="incoming-actions" id="incoming-actions" style="display:none"><button class="accept" onclick="acceptIncomingCall()"><i class="fa-solid fa-phone"></i></button><button class="decline" onclick="declineIncomingCall()"><i class="fa-solid fa-phone-slash"></i></button></div></div><div class="call-controls" id="active-call-controls"><button class="call-control" onclick="toggleMute()" id="mute-button" title="بی‌صدا کردن میکروفون" aria-label="بی‌صدا کردن میکروفون"><i class="fa-solid fa-microphone"></i></button><button class="call-control end" onclick="endCall()" title="پایان تماس" aria-label="پایان تماس"><i class="fa-solid fa-phone-slash"></i></button><button class="call-control" onclick="toggleSpeaker()" id="speaker-button" title="قطع یا وصل صدای مخاطب" aria-label="قطع یا وصل صدای مخاطب"><i class="fa-solid fa-volume-high"></i></button><button class="call-control" onclick="toggleCamera()" id="toggle-camera-button" title="خاموش‌کردن دوربین" aria-label="خاموش‌کردن دوربین" hidden><i class="fa-solid fa-video"></i></button></div><div id="call-video-stage" class="call-video-stage" hidden><video id="remote-call-video" autoplay playsinline></video><video id="local-call-video" autoplay playsinline muted></video></div><audio id="remote-audio" autoplay playsinline></audio></div>
   <div class="image-preview" id="image-preview"><div class="image-card"><h3>آماده‌سازی تصویر</h3><img id="image-preview-img" alt="پیش‌نمایش تصویر"><label>کیفیت فشرده‌سازی: <b id="quality-label">۸۰٪</b></label><input id="image-quality" type="range" min="35" max="95" value="80" oninput="updateImageQuality(this.value)"><p class="help" id="image-size-label">در حال محاسبه حجم...</p><div class="image-actions"><button class="btn outline" onclick="cancelImage()">انصراف</button><button class="btn" id="send-image-button" onclick="sendPreparedImage()">ارسال تصویر</button></div></div></div>
   <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadProfileAvatar(event)">
   <div class="toast" id="toast"></div>
@@ -718,7 +732,7 @@ let currentSessionUid = null;
 let bootstrapPending = true;
 let splashStartedAt = Date.now();
 let bootstrapTimer = null;
-let userPrefs = { anonymous: false, readReceipts: true, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, theme: 'aero', primary: '#91d832', textScale: 1 };
+let userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, autoTranslate: false, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, theme: 'aero', primary: '#91d832', textScale: 1, fontFamily: 'Vazirmatn' };
 const DEFAULT_ACCENT = '#91d832';
 let channelSeq = 0;
 const uniqueTopic = base => `${base}-${++channelSeq}-${Math.random().toString(36).slice(2, 6)}`;
@@ -806,7 +820,7 @@ window.toggleAuthMode = () => {
 };
 window.LimoV2Ready = null;
 window.ensureLimoV2 = async () => {
-  if (window.LimoV2 && window.LimoV214 && window.LimoAppCenter && window.LimoV2175) return window.LimoV2;
+  if (window.LimoV2 && window.LimoV214 && window.LimoAppCenter && window.LimoV2175 && window.LimoLocale) return window.LimoV2;
   if (!window.LimoV2Ready) {
     window.LimoV2Ready = (async () => {
       if (location.protocol === 'file:') throw new Error('اجرای مستقیم index.html با file:// پشتیبانی نمی‌شود؛ پروژه را روی HTTPS مانند GitHub Pages یا Cloudflare Pages منتشر کنید.');
@@ -842,6 +856,12 @@ window.ensureLimoV2 = async () => {
       if (roadSample.startsWith('<!doctype html') || roadSample.startsWith('<html')) throw new Error('به‌جای ماژول ۲.۱۷.۵ صفحه HTML یا 404 دریافت شد.');
       await import(roadUrl);
       if (!window.LimoV2175) throw new Error('ماژول ۲.۱۷.۵ بارگذاری نشد.');
+      const localeUrl = new URL('./src/limo-locale.js?build=2178-arabic', import.meta.url).href;
+      const localeProbe = await fetch(localeUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
+      if (!localeProbe.ok) throw new Error('ماژول زبان‌های LimoChat دریافت نشد (HTTP ' + localeProbe.status + ').');
+      await import(localeUrl);
+      if (!window.LimoLocale) throw new Error('ماژول زبان بارگذاری نشد.');
+      window.LimoLocale.set(userPrefs.locale || 'fa');
       if (!window.LimoV214) throw new Error('ماژول اصلی بارگذاری شد اما افزونه ۲.۱۴ ثبت نشد.');
       return window.LimoV2;
     })().catch(error => { window.LimoV2Ready = null; throw error; });
@@ -1200,7 +1220,7 @@ window.shareMyProfile = async () => {
 };
 function coreProfileUrl() { return location.origin + location.pathname + `?user=${encodeURIComponent(currentUserData?.username || '')}`; }
 function mapProfile(row) {
-  return { uid: row.id, username: row.username, displayName: row.display_name || row.username, bio: row.bio || '', avatar: row.avatar_url || null, publicProfile: row.public_profile !== false, isPremium: !!row.is_premium, premiumExpiresAt: row.premium_expires_at || null };
+  return { uid: row.id, username: row.username, displayName: row.display_name || row.username, bio: row.bio || '', avatar: row.avatar_url || null, publicProfile: row.public_profile !== false, showLastSeen: row.show_last_seen !== false, isPremium: !!row.is_premium, premiumExpiresAt: row.premium_expires_at || null };
 }
 function mapMessage(row, profile = null) {
   return {
@@ -1234,7 +1254,7 @@ async function loadPrefs() {
   document.documentElement.lang = userPrefs.locale || 'fa';
   document.documentElement.dir = userPrefs.direction || (userPrefs.locale === 'en' ? 'ltr' : 'rtl');
   applyAccent(userPrefs.primary || DEFAULT_ACCENT);
-  applyTextScale(Number(userPrefs.textScale || 1));
+  applyTextScale(Number(userPrefs.textScale || 1)); document.documentElement.style.setProperty('--limo-font-family',userPrefs.fontFamily||'Vazirmatn');
   localStorage.setItem(prefsKey(), JSON.stringify(userPrefs));
   renderInboxTabs();
 }
@@ -1489,7 +1509,7 @@ async function initializeSession(session) {
   }
   if (currentSessionUid === user.id && currentUserData) { currentAuthUser = user; return; }
   currentSessionUid = user.id; currentAuthUser = user; lastChatListSig = ''; chatListAnimated = false;
-  userPrefs = { anonymous: false, readReceipts: true, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, theme: 'aero', primary: '#91d832', textScale: 1 };
+  userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, autoTranslate: false, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, theme: 'aero', primary: '#91d832', textScale: 1, fontFamily: 'Vazirmatn' };
   try {
     // 1) دریافت نمایه موجود. select('*') برای سازگاری با نصب‌های قبلی حفظ شده است.
     let { data: profile, error: profileError } = await supabase
@@ -1537,6 +1557,7 @@ async function initializeSession(session) {
     optionalLoads.forEach((result, index) => {
       if (result.status === 'rejected') console.warn('Optional account data load failed:', index, result.reason);
     });
+    userPrefs.showLastSeen = currentUserData.showLastSeen !== false;
     safeStep('chat-list-channel', () => ensureChatListChannel());
     void Promise.resolve().then(loadChatList).catch(error => console.warn('Chat list load failed:', error));
     safeStep('incoming-calls', () => watchIncomingCalls());
@@ -2233,7 +2254,21 @@ function buildMessageEl(message, animate) {
     const video = document.createElement('video'); video.controls = true; video.playsInline = true; video.preload = 'metadata'; video.className = 'message-video';
     video.setAttribute('controlsList', 'nodownload'); bubble.appendChild(video); loadSignedMedia(video, message.attachmentPath, message.expiresAt);
   }
-  if (message.text && !(message.text.startsWith('::limo-audio::'))) { const text = document.createElement('div'); const sticker = window.LimoV2175?.isSticker?.(message.text); text.className = sticker ? 'msg-text limo-live-sticker' : 'msg-text'; if (sticker) bubble.classList.add('limo-sticker-bubble'); text.textContent = message.text; bubble.appendChild(text); }
+  if (message.text && !(message.text.startsWith('::limo-audio::'))) {
+    const text = document.createElement('div'); const sticker = window.LimoV2175?.isSticker?.(message.text);
+    text.className = sticker ? 'msg-text limo-live-sticker' : 'msg-text'; if (sticker) bubble.classList.add('limo-sticker-bubble'); text.textContent = message.text; bubble.appendChild(text);
+    if(!isMe&&!sticker&&userPrefs.autoTranslate&&['fa','en','ar'].includes(userPrefs.locale)){
+      const translated=document.createElement('div');translated.className='msg-translation';translated.setAttribute('aria-live','polite');bubble.appendChild(translated);
+      if(localStorage.getItem('limo.translate.external-consent.v1')!=='yes'){
+        translated.textContent='برای ترجمه لمس کن · ارسال متن به Google Translate';
+        translated.tabIndex=0;translated.setAttribute('role','button');
+        translated.addEventListener('click',event=>{event.stopPropagation();window.translateLimoMessage?.(message);});
+      }else{
+        translated.textContent='در حال ترجمه…';
+        Promise.resolve(window.translateLimoText?.(message.text,userPrefs.locale)).then(value=>{if(translated.isConnected)translated.textContent=value||'ترجمه در دسترس نیست';}).catch(()=>{if(translated.isConnected)translated.textContent='ترجمه در دسترس نیست';});
+      }
+    }
+  }
   const meta = document.createElement('div'); meta.className = 'msg-meta';
   const time = document.createElement('span'); time.textContent = displayTime(message.createdAt); meta.appendChild(time);
   if (message.edited) { const edited = document.createElement('span'); edited.className = 'edited'; edited.textContent = 'ویرایش‌شده'; meta.appendChild(edited); }
@@ -2405,6 +2440,7 @@ window.openMessageActions = message => {
   activeMessage=message;
   const items=[['fa-reply','پاسخ',window.replyToMessage],['fa-copy','کپی',window.copyActiveMessage],['fa-comments','مشاهده رشته',()=>window.showMessageThread(message)],['fa-link','کپی لینک',()=>window.copyMessageLink(message)]];
   if(message.text)items.push(['fa-share','فوروارد',window.openForwardPicker]);
+  if(message.text)items.push(['fa-language','ترجمه پیام',()=>window.translateLimoMessage(message)]);
   if(currentChatType==='private')items.push(['fa-thumbtack','سنجاق / برداشتن سنجاق پیام',window.toggleActiveMessagePin]);
   if(message.senderId===currentUserData.uid)items.push(['fa-pen','ویرایش پیام',window.editActiveMessage],['fa-trash','حذف پیام',window.deleteActiveMessage]);
   else items.push(['fa-flag','گزارش',()=>window.reportMessage(message)]);
@@ -2456,6 +2492,69 @@ function showActionSheet(title, items, reactionMessage = null) {
   items.forEach(([icon,label,fn])=>{const row=document.createElement('button');row.type='button';row.className='action-row'+(label.includes('حذف')||label.includes('گزارش')?' danger':'');const i=document.createElement('i');i.className='fa-solid '+icon;const span=document.createElement('span');span.textContent=label;row.append(i,span);row.addEventListener('click',()=>{window.closeActionMenu();fn();});root.appendChild(row);});
   $('action-overlay').classList.add('show');
 }
+const limoTranslationCache=new Map();
+window.translateLimoText = async (text,target) => {
+  const value=String(text||'').trim();if(!value)return '';
+  const lang=['fa','en','ar'].includes(target)?target:'fa';
+  const key=lang+'|'+value;
+  if(limoTranslationCache.has(key))return limoTranslationCache.get(key);
+  const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+encodeURIComponent(lang)+'&dt=t&q='+encodeURIComponent(value);
+  const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store'});
+  if(!response.ok)throw new Error('سرویس ترجمه پاسخ نداد ('+response.status+').');
+  const data=await response.json();
+  const translated=Array.isArray(data?.[0])?data[0].map(x=>x?.[0]||'').join(''):'';
+  if(!translated)throw new Error('ترجمه خالی دریافت شد.');
+  limoTranslationCache.set(key,translated);
+  if(limoTranslationCache.size>200)limoTranslationCache.delete(limoTranslationCache.keys().next().value);
+  return translated;
+};
+window.setAutoTranslate = async enabled => {
+  const input=$('pref-auto-translate'),previous=!!userPrefs.autoTranslate;
+  if(enabled&&localStorage.getItem('limo.translate.external-consent.v1')!=='yes'){
+    if(!confirm('با فعال‌سازی مترجم خودکار، متن پیام‌های دریافتی برای ترجمه به Google Translate ارسال می‌شود. این سرویس خارج از لیموچت است. موافقی؟')){if(input)input.checked=false;return;}
+    localStorage.setItem('limo.translate.external-consent.v1','yes');
+  }
+  userPrefs.autoTranslate=!!enabled;
+  if(input)input.disabled=true;
+  try{
+    await cacheCurrentPrefs();
+    if(typeof currentChatId==='string'&&currentChatId){
+      messageNodes.clear();
+      applyMessages([...loadedMessages.values()].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))));
+    }
+    showToast(enabled?'مترجم خودکار فعال شد.':'مترجم خودکار غیرفعال شد.');
+  }catch(error){userPrefs.autoTranslate=previous;if(input)input.checked=previous;showToast('ذخیره تنظیم مترجم ناموفق بود: '+error.message);}
+  finally{if(input)input.disabled=false;}
+};
+window.translateLimoMessage = async message => {
+  const text=String(message?.text||'').trim();
+  if(!text)return showToast('این پیام متن قابل ترجمه ندارد.');
+  const target=({fa:'fa',en:'en',ar:'ar'})[userPrefs.locale]||'fa';
+  const consentKey='limo.translate.external-consent.v1';
+  if(localStorage.getItem(consentKey)!=='yes'){
+    if(!confirm('برای ترجمه، فقط متن همین پیام به سرویس Google Translate ارسال می‌شود. ترجمه خودکار و ارسال پنهانی پیام فعال نیست. ادامه می‌دهی؟'))return;
+    localStorage.setItem(consentKey,'yes');
+  }
+  showToast('در حال ترجمه پیام…');
+  try{
+    const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+encodeURIComponent(target)+'&dt=t&q='+encodeURIComponent(text);
+    const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store'});
+    if(!response.ok)throw new Error('سرویس ترجمه پاسخ نداد ('+response.status+').');
+    const data=await response.json();
+    const translated=Array.isArray(data?.[0])?data[0].map(x=>x?.[0]||'').join(''):'';
+    if(!translated)throw new Error('ترجمه خالی دریافت شد.');
+    const overlay=document.createElement('div');overlay.className='modal-overlay';
+    const card=document.createElement('div');card.className='modal-card';
+    const head=document.createElement('div');head.className='modal-head';
+    const title=document.createElement('b');title.textContent='ترجمه پیام';
+    const close=document.createElement('button');close.type='button';close.className='icon-btn';close.textContent='×';close.onclick=()=>overlay.remove();
+    head.append(title,close);
+    const original=document.createElement('p');original.className='help';original.textContent='متن اصلی: '+text;
+    const result=document.createElement('p');result.style.cssText='white-space:pre-wrap;line-height:2;font-size:15px';result.textContent=translated;
+    const copy=document.createElement('button');copy.className='btn full';copy.textContent='کپی ترجمه';copy.onclick=async()=>{try{await navigator.clipboard.writeText(translated);showToast('ترجمه کپی شد.')}catch{showToast('کپی در دسترس نیست.')}};
+    card.append(head,original,result,copy);overlay.append(card);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});document.body.append(overlay);
+  }catch(error){showToast('ترجمه انجام نشد: '+error.message);}
+};
 window.copyActiveMessage = async () => {
   if (!activeMessage?.text) return showToast('این پیام متن ندارد');
   try { await navigator.clipboard.writeText(activeMessage.text); showToast('متن کپی شد'); } catch { showToast('دسترسی کپی فعال نیست'); }
@@ -2731,10 +2830,10 @@ window.renderSubMenu = key => {
     html = `<div class="setting-card"><h3>دستگاه‌های متصل به حساب</h3><p>این فهرست دستگاه‌هایی را نشان می‌دهد که از داخل برنامه ثبت شده‌اند. IP فقط با نصب Edge Function سمت سرور ثبت می‌شود. پایان نشست در همه تب‌های باز برنامه همگام می‌شود؛ نشست‌های احراز هویت خارج از برنامه یا درخواست‌های مستقیم API با این قابلیت باطل نمی‌شوند.</p><button class="btn outline full" onclick="loadDeviceSessions()"><i class="fa-solid fa-rotate"></i> تازه‌سازی نشست‌ها</button><div id="device-sessions-list"></div></div>`;
   } else if (key === 'privacy') {
     title.textContent = 'حریم خصوصی و چت ایمن';
-    html = `<div class="setting-card"><h3>نمایش و حریم خصوصی</h3><div class="setting-line"><span>نمایش نام من به‌صورت ناشناس در پیام‌های جدید</span><input class="switch" type="checkbox" id="pref-anonymous" ${userPrefs.anonymous ? 'checked' : ''} onchange="setPref('anonymous',this.checked)"></div><div class="setting-line"><span>ارسال رسید خوانده‌شدن پیام‌ها</span><input class="switch" type="checkbox" id="pref-read" ${userPrefs.readReceipts ? 'checked' : ''} onchange="setPref('readReceipts',this.checked)"></div><div class="setting-line"><span>نمایش عمومی پروفایل من</span><input class="switch" type="checkbox" id="pref-public-profile" ${currentUserData.publicProfile !== false ? 'checked' : ''} onchange="savePublicProfile(this.checked)"></div></div><div class="setting-card"><h3>وضعیت حضور آنلاین</h3><p>نمایش و مخفی‌کردن وضعیت آنلاین بین کاربران هنوز در این نسخه فعال نیست؛ بنابراین گزینه‌ای نمایشی برای آن قرار نداده‌ایم.</p></div><div class="setting-card"><h3>توضیح امنیت</h3><p>حالت ناشناس فقط نام نمایشی پیام‌های جدید را پنهان می‌کند؛ شناسهٔ فرستنده برای مدیریت و امنیت ذخیره می‌شود. این نسخه هنوز رمزنگاری سرتاسری (E2EE) ندارد؛ پیام‌ها روی Supabase قابل دسترسی‌اند. حالت پیام ناپدیدشونده فقط زمان نمایش/نگهداری سمت سرور را محدود می‌کند و جلوی کپی، عکس‌گرفتن با دستگاه دیگر یا ذخیره قبلی را نمی‌گیرد.</p></div><div class="setting-card"><button class="btn outline full" onclick="openSubMenu('blocked')">مدیریت کاربران مسدودشده</button></div>`;
+    html = `<div class="setting-card"><h3>نمایش و حریم خصوصی</h3><div class="setting-line"><span>نمایش نام من به‌صورت ناشناس در پیام‌های جدید</span><input class="switch" type="checkbox" id="pref-anonymous" ${userPrefs.anonymous ? 'checked' : ''} onchange="setPref('anonymous',this.checked)"></div><div class="setting-line"><span>ارسال رسید خوانده‌شدن پیام‌ها</span><input class="switch" type="checkbox" id="pref-read" ${userPrefs.readReceipts ? 'checked' : ''} onchange="setPref('readReceipts',this.checked)"></div><div class="setting-line"><span>نمایش عمومی پروفایل من</span><input class="switch" type="checkbox" id="pref-public-profile" ${currentUserData.publicProfile !== false ? 'checked' : ''} onchange="savePublicProfile(this.checked)"></div><div class="setting-line"><span>نمایش آخرین بازدید من</span><input class="switch" type="checkbox" id="pref-last-seen" ${userPrefs.showLastSeen !== false ? 'checked' : ''} onchange="setLastSeenVisibility(this.checked)"></div></div><div class="setting-card"><h3>وضعیت حضور آنلاین</h3><p>اگر نمایش آخرین بازدید را خاموش کنی، دیگران زمان آخرین حضور تو را نمی‌بینند. وضعیت برای دو طرفِ مسدودشده نیز مخفی است.</p></div><div class="setting-card"><h3>توضیح امنیت</h3><p>حالت ناشناس فقط نام نمایشی پیام‌های جدید را پنهان می‌کند؛ شناسهٔ فرستنده برای مدیریت و امنیت ذخیره می‌شود. رمزنگاری LEF در نسخه فعلی بتا است و هنوز پروتکل Signal یا Forward Secrecy ندارد. پیام‌های عادی در سرور ذخیره می‌شوند. حالت پیام ناپدیدشونده جلوی کپی یا عکس‌گرفتن با دستگاه دیگر را نمی‌گیرد.</p></div><div class="setting-card"><button class="btn outline full" onclick="openSubMenu('blocked')">مدیریت کاربران مسدودشده</button></div>`;
   } else if (key === 'theme') {
-    title.textContent = 'Limo Shell · پوسته و ظاهر'; const theme = document.documentElement.dataset.theme || 'aero';
-    html = `<div class="setting-card"><h3>پوسته برنامه</h3><p>فقط دو پوسته اصلی در دسترس است: سفید Aero و تاریک Carbon Black.</p><div class="setting-line"><span>سفید Aero · روشن</span><input type="radio" name="theme" ${theme==='aero'||theme==='light'?'checked':''} onchange="setTheme('aero')"></div><div class="setting-line"><span>Carbon Black · تاریک</span><input type="radio" name="theme" ${theme==='carbon'||theme==='dark'?'checked':''} onchange="setTheme('carbon')"></div></div><div class="setting-card"><h3>رنگ تاکیدی برنامه</h3><div class="swatch-row">${['#91d832','#2fb36d','#18a0d8','#6c7bff','#a35cf0','#ee5fa0','#ff7a45','#f5b21a'].map(c => `<button type="button" class="swatch${(userPrefs.primary || '#91d832').toLowerCase() === c ? ' selected' : ''}" style="background:${c}" aria-label="${c}" onclick="setPrimaryColor('${c}')"></button>`).join('')}</div><input type="color" id="primary-color" class="color-input" value="${userPrefs.primary || '#91d832'}" oninput="previewAccent(this.value)" onchange="setPrimaryColor(this.value)"><button type="button" class="btn outline full" onclick="setPrimaryColor('#91d832')">بازگشت به رنگ پیش‌فرض</button></div><div class="setting-card"><h3>اندازه متن</h3><p>اندازه نوشته‌های برنامه را تنظیم کن؛ پیش‌نمایش زیر هم‌زمان تغییر می‌کند.</p><div class="setting-line"><span>کوچک‌تر</span><strong id="text-scale-value">${Math.round((userPrefs.textScale||1)*100)}٪</strong><span>بزرگ‌تر</span></div><input id="text-scale-slider" type="range" min="0.85" max="1.3" step="0.05" value="${userPrefs.textScale||1}" style="width:100%;accent-color:var(--primary)" oninput="previewTextScale(this.value)" onchange="setTextScale(this.value)"><div class="setting-card" style="margin-top:12px;background:var(--bg)"><b>پیش‌نمایش متن</b><p id="text-scale-preview" style="font-size:calc(14px * ${userPrefs.textScale||1});line-height:1.9;margin:8px 0">سلام! این اندازه متن در گفتگوها، تنظیمات و بخش‌های برنامه نمایش داده می‌شود.</p><small>نمونه متن معمولی · نمونه متن کوچک</small></div><button type="button" class="btn outline full" onclick="setTextScale(1)">بازنشانی اندازه متن</button></div>`;
+    title.textContent = 'Limo Studio · پوسته و ظاهر'; const theme = document.documentElement.dataset.theme || 'aero';
+    html = `<div class="setting-card"><h3>پوسته برنامه</h3><p>فقط دو پوسته اصلی در دسترس است: سفید Aero و تاریک Carbon Black.</p><div class="setting-line"><span>سفید Aero · روشن</span><input type="radio" name="theme" ${theme==='aero'||theme==='light'?'checked':''} onchange="setTheme('aero')"></div><div class="setting-line"><span>Carbon Black · تاریک</span><input type="radio" name="theme" ${theme==='carbon'||theme==='dark'?'checked':''} onchange="setTheme('carbon')"></div></div><div class="setting-card"><h3>رنگ تاکیدی برنامه</h3><div class="swatch-row">${['#91d832','#2fb36d','#18a0d8','#6c7bff','#a35cf0','#ee5fa0','#ff7a45','#f5b21a'].map(c => `<button type="button" class="swatch${(userPrefs.primary || '#91d832').toLowerCase() === c ? ' selected' : ''}" style="background:${c}" aria-label="${c}" onclick="setPrimaryColor('${c}')"></button>`).join('')}</div><input type="color" id="primary-color" class="color-input" value="${userPrefs.primary || '#91d832'}" oninput="previewAccent(this.value)" onchange="setPrimaryColor(this.value)"><button type="button" class="btn outline full" onclick="setPrimaryColor('#91d832')">بازگشت به رنگ پیش‌فرض</button></div><div class="setting-card"><h3>اندازه متن</h3><p>اندازه نوشته‌های برنامه را تنظیم کن؛ پیش‌نمایش زیر هم‌زمان تغییر می‌کند.</p><div class="setting-line"><span>کوچک‌تر</span><strong id="text-scale-value">${Math.round((userPrefs.textScale||1)*100)}٪</strong><span>بزرگ‌تر</span></div><input id="text-scale-slider" type="range" min="0.85" max="1.3" step="0.05" value="${userPrefs.textScale||1}" style="width:100%;accent-color:var(--primary)" oninput="previewTextScale(this.value)" onchange="setTextScale(this.value)"><div class="setting-card" style="margin-top:12px;background:var(--bg)"><b>پیش‌نمایش متن</b><p id="text-scale-preview" style="font-size:calc(14px * ${userPrefs.textScale||1});line-height:1.9;margin:8px 0">سلام! این اندازه متن در گفتگوها، تنظیمات و بخش‌های برنامه نمایش داده می‌شود.</p><small>نمونه متن معمولی · نمونه متن کوچک</small></div><button type="button" class="btn outline full" onclick="setTextScale(1)">بازنشانی اندازه متن</button></div><div class="setting-card"><h3>نوع قلم برنامه</h3><p>قلم نوشته‌های رابط را انتخاب کن.</p><select id="limo-font-family" class="plain-input" onchange="setAppFont(this.value)"><option value="Vazirmatn">Vazirmatn</option><option value="Tahoma">Tahoma</option><option value="Arial">Arial</option><option value="system-ui">System UI</option></select></div>`;
   } else if (key === 'notifications') {
     title.textContent='اعلان‌ها';
     html=`<div class="setting-card"><h3>اعلان‌های داخل حساب</h3><button class="btn outline full" onclick="loadLimoNotifications()"><i class="fa-solid fa-rotate"></i> تازه‌سازی اعلان‌ها</button><div id="limo-notification-list" class="notification-list">در حال بارگذاری اعلان‌ها…</div></div><div class="setting-card"><h3>اعلان پیام‌های جدید</h3><div class="setting-line"><span>نمایش اعلان مرورگر در پس‌زمینه</span><input id="pref-notifications" class="switch" type="checkbox" ${userPrefs.notifications?'checked':''} onchange="toggleNotifications(this.checked)"></div><div class="setting-line"><span>پیش‌نمایش متن و فایل پیام</span><input class="switch" type="checkbox" ${userPrefs.notificationPreview!==false?'checked':''} onchange="setPref('notificationPreview',this.checked)"></div><div class="setting-line"><span>صدای اعلان</span><input class="switch" type="checkbox" ${userPrefs.notificationSound!==false?'checked':''} onchange="setPref('notificationSound',this.checked)"></div><button class="btn outline full" onclick="testNotification()"><i class="fa-solid fa-bell"></i> آزمایش اعلان</button></div><div class="setting-card"><h3>اعلان هنگام بسته بودن برنامه</h3><p>برای دریافت اعلان در PWA حتی پس از بسته‌شدن تب، مرورگر باید Web Push را پشتیبانی کند و تابع سمت سرور Limo Push با کلیدهای VAPID نصب شده باشد.</p><div class="setting-line"><span>فعال‌سازی اعلان Push</span><input id="pref-push" class="switch" type="checkbox" ${userPrefs.pushNotifications?'checked':''} onchange="togglePushNotifications(this.checked)"></div><small id="push-status" class="help">وضعیت: ${userPrefs.pushNotifications?'درخواست فعال‌سازی ثبت شده':'غیرفعال'}</small></div>`;
@@ -2753,14 +2852,14 @@ window.renderSubMenu = key => {
   } else if (key === 'language') {
     title.textContent='زبان و جهت نمایش';
     const locale=userPrefs.locale||'fa'; const direction=userPrefs.direction||(locale==='en'?'ltr':'rtl');
-    html=`<div class="setting-card"><h3>زبان بخش‌های چندزبانه</h3><div class="setting-line"><span>فارسی</span><input type="radio" name="limo-locale" ${locale==='fa'?'checked':''} onchange="setAppLanguage('fa','rtl')"></div><div class="setting-line"><span>English</span><input type="radio" name="limo-locale" ${locale==='en'?'checked':''} onchange="setAppLanguage('en','ltr')"></div><p class="help">این انتخاب بر بخش‌های چندزبانه و قالب تاریخ اثر می‌گذارد؛ برخی متن‌های اصلی رابط هنوز فارسی هستند.</p></div><div class="setting-card"><h3>جهت نمایش</h3><div class="setting-line"><span>راست‌چین (RTL)</span><input type="radio" name="limo-direction" ${direction==='rtl'?'checked':''} onchange="setAppDirection('rtl')"></div><div class="setting-line"><span>چپ‌چین (LTR)</span><input type="radio" name="limo-direction" ${direction==='ltr'?'checked':''} onchange="setAppDirection('ltr')"></div></div>`;
+    html=`<div class="setting-card"><h3>زبان بخش‌های چندزبانه</h3><div class="setting-line"><span>فارسی</span><input type="radio" name="limo-locale" ${locale==='fa'?'checked':''} onchange="setAppLanguage('fa','rtl')"></div><div class="setting-line"><span>English</span><input type="radio" name="limo-locale" ${locale==='en'?'checked':''} onchange="setAppLanguage('en','ltr')"></div><div class="setting-line"><span>العربية</span><input type="radio" name="limo-locale" ${locale==='ar'?'checked':''} onchange="setAppLanguage('ar','rtl')"></div><p class="help">این انتخاب بر بخش‌های چندزبانه و قالب تاریخ اثر می‌گذارد؛ برخی متن‌های اصلی رابط هنوز فارسی هستند.</p></div><div class="setting-card"><h3>جهت نمایش</h3><div class="setting-line"><span>راست‌چین (RTL)</span><input type="radio" name="limo-direction" ${direction==='rtl'?'checked':''} onchange="setAppDirection('rtl')"></div><div class="setting-line"><span>چپ‌چین (LTR)</span><input type="radio" name="limo-direction" ${direction==='ltr'?'checked':''} onchange="setAppDirection('ltr')"></div></div><div class="setting-card"><h3>مترجم خودکار پیام‌ها</h3><div class="setting-line"><span>ترجمه پیام‌های دریافتی به زبان انتخاب‌شده</span><input class="switch" type="checkbox" id="pref-auto-translate" ${userPrefs.autoTranslate?'checked':''} onchange="setAutoTranslate(this.checked)"></div><p class="help">برای ترجمه، متن پیام‌های دریافتی به Google Translate فرستاده می‌شود. این قابلیت فقط با فعال‌سازی خودت کار می‌کند و ترجمه‌ها روی سرور لیمو ذخیره نمی‌شوند.</p></div>`;
   } else if (key === 'about') {
-    title.textContent = 'درباره لیمو چت'; html = `<div class="setting-card" style="text-align:center;padding:26px"><div class="brand-mark"><img src="./logo.svg" alt="Limo Chat"></div><h2>لیمو چت</h2><p>نسخه 2.16.4</p><p><b>ساخته شده توسط امیرمحمد انصاری جابری</b></p><p>پیام‌رسان وب با رابط فارسی، Supabase و قابلیت نصب PWA. تماس‌ها و E2EE محدودیت‌های این نسخه را دارند؛ گزارش TEST-REPORT.md را ببینید.</p><button class="btn outline full" onclick="copyInvite()">کپی لینک رسمی لیموچت</button></div>`;
+    title.textContent = 'درباره لیمو چت'; html = `<div class="setting-card" style="text-align:center;padding:26px"><div class="brand-mark"><img src="./logo.svg" alt="Limo Chat"></div><h2>لیمو چت</h2><p>نسخه 2.17.8</p><p><b>ساخته شده توسط امیرمحمد انصاری جابری</b></p><p>پیام‌رسان وب با رابط فارسی، Supabase و قابلیت نصب PWA. تماس‌ها و E2EE محدودیت‌های این نسخه را دارند؛ گزارش TEST-REPORT.md را ببینید.</p><button class="btn outline full" onclick="copyInvite()">کپی لینک رسمی لیموچت</button></div>`;
   } else {
     title.textContent = 'تنظیمات';
     html = `<div class="setting-card"><h3>این بخش تعریف نشده است</h3><p>این گزینه در نسخه ۲.۰۱ هنوز صفحه عملیاتی ندارد. برای جلوگیری از نمایش یک صفحه خالی، این پیام راهنما نمایش داده می‌شود.</p><button class="btn outline full" onclick="closeSubMenu()">بازگشت به تنظیمات</button></div>`;
   }
-  body.innerHTML = html;
+  body.innerHTML = html; const fs=$('limo-font-family'); if(fs)fs.value=userPrefs.fontFamily||'Vazirmatn';
   if (key === 'account') window.renderSavedAccounts();
   if (key === 'blocked') window.renderBlockedList();
   if (key === 'sessions') window.loadDeviceSessions();
@@ -2776,10 +2875,10 @@ window.setReducedMotion = async enabled => {
   await window.setPref('reduceMotion', !!enabled);
 };
 window.setAppLanguage = async (locale,direction) => {
-  if (!['fa','en'].includes(locale)) return;
+  if (!['fa','en','ar'].includes(locale)) return;
   userPrefs.locale=locale; userPrefs.direction=direction || (locale==='en'?'ltr':'rtl');
-  document.documentElement.lang=userPrefs.locale; document.documentElement.dir=userPrefs.direction;
-  try { await cacheCurrentPrefs(); showToast('زبان بخش‌های پشتیبانی‌شده به‌روزرسانی شد.'); }
+  document.documentElement.lang=userPrefs.locale; document.documentElement.dir=userPrefs.direction; window.LimoLocale?.set(locale);
+  try { await cacheCurrentPrefs(); if(currentChatId){messageNodes.clear();applyMessages([...loadedMessages.values()].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))));} showToast('زبان بخش‌های پشتیبانی‌شده به‌روزرسانی شد.'); }
   catch(error) { showToast('ذخیره زبان انجام نشد: '+error.message); }
 };
 window.setAppDirection = async direction => {
@@ -2836,6 +2935,23 @@ window.setTextScale = async value => {
   try { await cacheCurrentPrefs(); showToast('اندازه متن ذخیره شد.'); }
   catch (error) { userPrefs.textScale = previous; window.previewTextScale(previous); showToast('ذخیره اندازه متن ناموفق بود: ' + error.message); }
 };
+window.setLastSeenVisibility = async enabled => {
+  const input=$('pref-last-seen'), previous=userPrefs.showLastSeen!==false;
+  userPrefs.showLastSeen=!!enabled;
+  if(input)input.disabled=true;
+  try {
+    const {data,error}=await supabase.rpc('limo_set_last_seen_visibility',{p_enabled:!!enabled});
+    if(error)throw error;
+    if(data===false)throw new Error('تنظیم ذخیره نشد.');
+    await cacheCurrentPrefs();
+    showToast(enabled?'آخرین بازدید برای دیگران قابل مشاهده است.':'آخرین بازدید از دیگران پنهان شد.');
+  } catch(error) {
+    userPrefs.showLastSeen=previous;
+    if(input)input.checked=previous;
+    showToast('ذخیره حریم خصوصی ناموفق بود: '+error.message);
+  } finally { if(input)input.disabled=false; }
+};
+window.setAppFont = async family => { const allowed=['Vazirmatn','Tahoma','Arial','system-ui']; if(!allowed.includes(family))return; const prev=userPrefs.fontFamily||'Vazirmatn'; userPrefs.fontFamily=family; document.documentElement.style.setProperty('--limo-font-family',family); try{await cacheCurrentPrefs();showToast('قلم برنامه ذخیره شد.');}catch(error){userPrefs.fontFamily=prev;document.documentElement.style.setProperty('--limo-font-family',prev);showToast('ذخیره قلم ناموفق بود: '+error.message);} };
 window.previewAccent = color => applyAccent(color);
 window.setPrimaryColor = async color => {
   if (!/^#[0-9a-f]{6}$/i.test(String(color))) return showToast('کد رنگ معتبر نیست.');
@@ -3078,11 +3194,14 @@ function botReply(text) {
 // تماس صوتی WebRTC؛ اطلاعات برقراری تماس در سرور برنامه نگهداری می‌شود.
 function otherParticipant() { return currentChatParticipants.find(uid => uid !== currentUserData.uid); }
 let callMode = 'audio';
+let callStartedAt=0,callClockTimer=null;
 function showCallScreen(name, status, incoming = false, video = false) {
   callMode = video ? 'video' : 'audio';
   $('call-name').textContent = name || 'کاربر';
   $('call-status').textContent = status;
-  $('call-label').textContent = (incoming ? 'تماس ورودی ' : 'تماس ') + (video ? 'تصویری' : 'صوتی');
+  const clock=$('call-duration'); if(clock)clock.textContent='';
+  if(callClockTimer)clearInterval(callClockTimer); callClockTimer=null; callStartedAt=0;
+  $('call-label').textContent = video ? (incoming ? 'Limo Meet · تماس تصویری ورودی' : 'Limo Meet · تماس تصویری') : (incoming ? 'تماس ورودی صوتی' : 'تماس صوتی');
   $('incoming-actions').style.display = incoming ? 'flex' : 'none';
   $('active-call-controls').style.display = incoming ? 'none' : 'flex';
   const stage = $('call-video-stage'); if (stage) stage.hidden = !video;
@@ -3100,6 +3219,7 @@ function cleanupCall(updateServer = true) {
   $('remote-audio').srcObject = null;
   const stage = $('call-video-stage'); if (stage) stage.hidden = true;
   const camera = $('toggle-camera-button'); if (camera) camera.hidden = true;
+  if(callClockTimer)clearInterval(callClockTimer);callClockTimer=null;callStartedAt=0;
   $('call-overlay').classList.remove('show');
   callRow = null; callRole = null; callMode = 'audio'; callMuted = false; pendingIncoming = null; seenIceCandidates = new Set(); pendingIceCandidates = [];
 }
@@ -3113,7 +3233,7 @@ function makePeerConnection() {
   };
   pc.ontrack = event => { const stream = event.streams[0]; if (callMode === 'video') { const video = $('remote-call-video'); if (video) { video.srcObject = stream; video.play().catch(() => {}); } } else { const audio = $('remote-audio'); audio.srcObject = stream; audio.play().catch(() => {}); } };
   pc.onconnectionstatechange = () => {
-    if (pc.connectionState === 'connected') $('call-status').textContent = 'تماس برقرار است';
+    if (pc.connectionState === 'connected') { $('call-status').textContent = 'تماس برقرار است'; if(!callStartedAt){callStartedAt=Date.now();callClockTimer=setInterval(()=>{const el=$('call-duration');if(el){const sec=Math.floor((Date.now()-callStartedAt)/1000);el.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}},1000);} }
     if (pc.connectionState === 'disconnected') $('call-status').textContent = 'اتصال ناپایدار است؛ در حال تلاش مجدد…';
     if (pc.connectionState === 'failed') $('call-status').textContent = 'اتصال برقرار نشد؛ شبکه ممکن است به TURN نیاز داشته باشد.';
   };
