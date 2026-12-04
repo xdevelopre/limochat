@@ -149,11 +149,12 @@
     var splash = document.getElementById('screen-splash');
     var auth = document.getElementById('screen-auth');
     if (!splash || !auth || !splash.classList.contains('active')) return;
+    document.documentElement.dataset.limoBootRecovered = 'true';
+    auth.classList.add('limo-boot-recovery-visible');
     splash.classList.remove('active');
     auth.classList.add('active');
     var card = auth.querySelector('.auth-card');
     if (!card || document.getElementById('limo-boot-recovery')) return;
-    card.querySelectorAll('.field,#auth-submit,#google-auth-button,.auth-switch').forEach(function (el) { el.hidden = true; });
     var notice = document.createElement('div');
     notice.id = 'limo-boot-recovery';
     notice.setAttribute('role', 'alert');
@@ -165,8 +166,15 @@
     retry.textContent = 'تلاش دوباره';
     retry.addEventListener('click', function () { window.location.reload(); });
     card.append(notice, retry);
-  }, 5000);
-  window.__limoClearBootGuard = function () { window.clearTimeout(guardTimer); };
+  }, 6000);
+  window.__limoClearBootGuard = function () {
+    window.clearTimeout(guardTimer);
+    var recovered = document.documentElement.dataset.limoBootRecovered === 'true';
+    var notice = document.getElementById('limo-boot-recovery');
+    if (notice) notice.remove();
+    document.getElementById('screen-auth')?.classList.remove('limo-boot-recovery-visible');
+    return recovered;
+  };
 })();
 </script>
 <script src="./src/offline.js"></script>
