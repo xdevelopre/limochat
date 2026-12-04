@@ -175,7 +175,7 @@ check('All App Center and new roadmap routes are included in lazy loading',['app
 check('2.17.1 preserves v2.13 base HTML and CSS shell',app.includes('<title>LimoChat</title>')&&app.includes('.bottom-nav{position:absolute;bottom:0')&&app.includes('.settings-v205{background:var(--bg)')&&app.includes('id="screen-settings"'));
 check('2.16.6 preserves the five requested bottom tabs', ['چت‌ها','تماس‌ها','برنامه‌ها','تنظیمات','پروفایل'].every(x=>app.includes(x)));
 check('2.16.6 preserves bounded current session initialization',app.includes('async function applySession(session)')&&app.includes('sessionInitPromise'));
-check('2.16.6 loads the v2.14 feature add-on with the restored v2.13 shell',app.includes('limo-v2.js?build=2168-accent-fix')&&app.includes('limo-v2-14.js?build=2168-accent-fix'));
+check('2.17.9 loads the v2.14 add-on only after a workspace feature is requested',app.includes("path: './src/limo-v2.js?build=2179-lazy'")&&app.includes("path: './src/limo-v2-14.js?build=2179-lazy'")&&app.includes("required.push('workspace')"));
 
 check('Limo 2.16.6 Apps tab contains only practical app destinations',app.includes("openSubMenu('games')")&&app.includes("openSubMenu('music')")&&app.includes("openSubMenu('market')")&&app.includes("openSubMenu('news')")&&!app.includes("data-category=\"comms\""));
 check('Limo Live is manual, privacy-disclosed translation handoff',addon.includes('function renderLimoLive()')&&addon.includes('translate.google.com')&&addon.includes('ترجمه خودکار پیام‌های چت نیست'));
@@ -252,7 +252,7 @@ check('2.17 games render and execute within Limo UI',appCenter.includes('functio
 check('2.17 store includes embedded Digikala, Torob and Divar search',appCenter.includes('digikala.com/search')&&appCenter.includes('torob.com/search')&&appCenter.includes('divar.ir/s/tehran')&&appCenter.includes('la-store-frame'));
 check('2.17 music embeds Spotify and supports local audio playback',appCenter.includes('open.spotify.com/embed/playlist/')&&appCenter.includes('la-player')&&appCenter.includes('avamusic.ir'));
 check('2.17 news feed loads RSS categories and displays source links',appCenter.includes('news.google.com/rss/search')&&appCenter.includes('api.rss2json.com')&&appCenter.includes('async function loadNews'));
-check('2.17 service worker caches App Center module with fresh cache version',sw.includes('limo-chat-v2.17.9-lazy-modules')&&sw.includes('./src/limo-app-center.js')&&sw.includes('limo-static-v2179'));
+check('2.17.9 service worker fetch handler caches App Center module on demand',sw.includes('limo-chat-v2.17.9-lazy-modules')&&sw.includes('limo-app-center\\.js')&&sw.includes('limo-static-v2179')&&!sw.includes("'./src/limo-app-center.js'"));
 
 
 
@@ -345,5 +345,5 @@ check('2.17.9 UI transitions target compositor properties without promoting ever
 check('2.17.9 splash recovery keeps the login form available and has no offline-entry option',app.includes('card.insertBefore(notice, card.firstChild)')&&!app.includes("el.hidden = true")&&!app.includes('بازکردن ابزارهای آفلاین'));
 check('2.17.9 optional Supabase preference and chat-state reads do not block authenticated session startup',app.includes('Optional account preferences must never hold session restoration open')&&app.includes('void Promise.allSettled([')&&!app.includes('const optionalLoads = await Promise.allSettled(['));
 
-const report = `LimoChat 2.17.9 complete roadmap checks (syntax fix): ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
+const report = `LimoChat 2.17.9 performance checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
