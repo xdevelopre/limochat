@@ -594,6 +594,9 @@ async function loadPrefs() {
   applyAccent(userPrefs.primary || DEFAULT_ACCENT);
   applyTextScale(Number(userPrefs.textScale || 1)); document.documentElement.style.setProperty('--limo-font-family',userPrefs.fontFamily||'Vazirmatn');
   localStorage.setItem(prefsKey(), JSON.stringify(userPrefs));
+  if (userPrefs.locale && userPrefs.locale !== 'fa') {
+    void window.ensureLimoLocale?.().catch(error => console.warn('Locale module load:', error));
+  }
   renderInboxTabs();
 }
 async function loadChatStates() {
@@ -1021,8 +1024,10 @@ function getLimoOAuthRedirect(){
 supabase.auth.onAuthStateChange((event, session) => {
   // Persist each signed-in identity in a separate local account slot. Passwords are never stored.
   if(session && ['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)) void rememberCurrentAccount(session);
-  if (event === 'INITIAL_SESSION' && bootstrapPending) finishBootstrap(session);
-  else if (['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED', 'TOKEN_REFRESHED'].includes(event)) setTimeout(async () => {
+  if (event === 'INITIAL_SESSION') {
+    if (bootstrapPending) finishBootstrap(session);
+    else if (session && !currentUserData) setTimeout(() => { if (!currentUserData) void applySession(session).catch(error => console.error('Late initial session restore:', error)); }, 0);
+  } else if (['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED', 'TOKEN_REFRESHED'].includes(event)) setTimeout(async () => {
     try { const ready=await applySession(session); if(ready&&session) await rememberCurrentAccount(session); }
     catch(error){console.error('Auth state update:',error);}
   }, 0);
@@ -2226,7 +2231,7 @@ window.setAppLanguage = async (locale,direction) => {
   if (!['fa','en','ar'].includes(locale)) return;
   userPrefs.locale=locale; userPrefs.direction=direction || (locale==='en'?'ltr':'rtl');
   document.documentElement.lang=userPrefs.locale; document.documentElement.dir=userPrefs.direction;
-  try { if (locale !== 'fa') await window.ensureLimoLocale(); else window.LimoLocale?.set('fa'); await cacheCurrentPrefs(); if(currentChatId){messageNodes.clear();applyMessages([...loadedMessages.values()].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))));} showToast('زبان بخش‌های پشتیبانی‌شده به‌روزرسانی شد.'); }
+  try { if (locale !== 'fa') await window.ensureLimoLocale(); else window.LimoLocale?.set('fa'); if (locale === 'en') window.LimoV2?.startLocaleObserver?.(); else window.LimoV2?.stopLocaleObserver?.(); await cacheCurrentPrefs(); if(currentChatId){messageNodes.clear();applyMessages([...loadedMessages.values()].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))));} showToast('زبان بخش‌های پشتیبانی‌شده به‌روزرسانی شد.'); }
   catch(error) { showToast('ذخیره زبان انجام نشد: '+error.message); }
 };
 window.setAppDirection = async direction => {
