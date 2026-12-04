@@ -525,7 +525,7 @@ html[data-theme="carbon"]{
 .call-video-stage{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(88px,.6fr);gap:8px;width:100%;max-width:520px;margin:12px auto}
 .call-video-stage[hidden]{display:none!important}
 .call-video-stage video{width:100%;max-height:42vh;aspect-ratio:16/9;object-fit:cover;background:#000;border-radius:14px}
-</style>
+.msg-translation{margin-top:8px;padding:7px 10px;border-inline-start:3px solid var(--primary);border-radius:8px;background:var(--primary-soft);font-size:.92em;line-height:1.8;white-space:pre-wrap}\n</style>
   <meta name="referrer" content="strict-origin-when-cross-origin">
 <style id="limo-2178-call-ux">
 .call-duration{min-height:22px;font:700 13px/1.5 ui-monospace,monospace;letter-spacing:.08em;opacity:.92;text-align:center}
@@ -732,7 +732,7 @@ let currentSessionUid = null;
 let bootstrapPending = true;
 let splashStartedAt = Date.now();
 let bootstrapTimer = null;
-let userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, theme: 'aero', primary: '#91d832', textScale: 1, fontFamily: 'Vazirmatn' };
+let userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, autoTranslate: false, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, theme: 'aero', primary: '#91d832', textScale: 1, fontFamily: 'Vazirmatn' };
 const DEFAULT_ACCENT = '#91d832';
 let channelSeq = 0;
 const uniqueTopic = base => `${base}-${++channelSeq}-${Math.random().toString(36).slice(2, 6)}`;
@@ -2254,7 +2254,14 @@ function buildMessageEl(message, animate) {
     const video = document.createElement('video'); video.controls = true; video.playsInline = true; video.preload = 'metadata'; video.className = 'message-video';
     video.setAttribute('controlsList', 'nodownload'); bubble.appendChild(video); loadSignedMedia(video, message.attachmentPath, message.expiresAt);
   }
-  if (message.text && !(message.text.startsWith('::limo-audio::'))) { const text = document.createElement('div'); const sticker = window.LimoV2175?.isSticker?.(message.text); text.className = sticker ? 'msg-text limo-live-sticker' : 'msg-text'; if (sticker) bubble.classList.add('limo-sticker-bubble'); text.textContent = message.text; bubble.appendChild(text); }
+  if (message.text && !(message.text.startsWith('::limo-audio::'))) {
+    const text = document.createElement('div'); const sticker = window.LimoV2175?.isSticker?.(message.text);
+    text.className = sticker ? 'msg-text limo-live-sticker' : 'msg-text'; if (sticker) bubble.classList.add('limo-sticker-bubble'); text.textContent = message.text; bubble.appendChild(text);
+    if(!isMe&&!sticker&&userPrefs.autoTranslate&&['fa','en','ar'].includes(userPrefs.locale)){
+      const translated=document.createElement('div');translated.className='msg-translation';translated.textContent='در حال ترجمه…';translated.setAttribute('aria-live','polite');bubble.appendChild(translated);
+      window.translateLimoText?.(message.text,userPrefs.locale).then(value=>{if(translated.isConnected)translated.textContent=value;}).catch(()=>{if(translated.isConnected)translated.textContent='ترجمه در دسترس نیست';});
+    }
+  }
   const meta = document.createElement('div'); meta.className = 'msg-meta';
   const time = document.createElement('span'); time.textContent = displayTime(message.createdAt); meta.appendChild(time);
   if (message.edited) { const edited = document.createElement('span'); edited.className = 'edited'; edited.textContent = 'ویرایش‌شده'; meta.appendChild(edited); }
@@ -2478,6 +2485,40 @@ function showActionSheet(title, items, reactionMessage = null) {
   items.forEach(([icon,label,fn])=>{const row=document.createElement('button');row.type='button';row.className='action-row'+(label.includes('حذف')||label.includes('گزارش')?' danger':'');const i=document.createElement('i');i.className='fa-solid '+icon;const span=document.createElement('span');span.textContent=label;row.append(i,span);row.addEventListener('click',()=>{window.closeActionMenu();fn();});root.appendChild(row);});
   $('action-overlay').classList.add('show');
 }
+const limoTranslationCache=new Map();
+window.translateLimoText = async (text,target) => {
+  const value=String(text||'').trim();if(!value)return '';
+  const lang=['fa','en','ar'].includes(target)?target:'fa';
+  const key=lang+'|'+value;
+  if(limoTranslationCache.has(key))return limoTranslationCache.get(key);
+  const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+encodeURIComponent(lang)+'&dt=t&q='+encodeURIComponent(value);
+  const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store'});
+  if(!response.ok)throw new Error('سرویس ترجمه پاسخ نداد ('+response.status+').');
+  const data=await response.json();
+  const translated=Array.isArray(data?.[0])?data[0].map(x=>x?.[0]||'').join(''):'';
+  if(!translated)throw new Error('ترجمه خالی دریافت شد.');
+  limoTranslationCache.set(key,translated);
+  if(limoTranslationCache.size>200)limoTranslationCache.delete(limoTranslationCache.keys().next().value);
+  return translated;
+};
+window.setAutoTranslate = async enabled => {
+  const input=$('pref-auto-translate'),previous=!!userPrefs.autoTranslate;
+  if(enabled&&localStorage.getItem('limo.translate.external-consent.v1')!=='yes'){
+    if(!confirm('با فعال‌سازی مترجم خودکار، متن پیام‌های دریافتی برای ترجمه به Google Translate ارسال می‌شود. این سرویس خارج از لیموچت است. موافقی؟')){if(input)input.checked=false;return;}
+    localStorage.setItem('limo.translate.external-consent.v1','yes');
+  }
+  userPrefs.autoTranslate=!!enabled;
+  if(input)input.disabled=true;
+  try{
+    await cacheCurrentPrefs();
+    if(typeof currentChatId==='string'&&currentChatId){
+      messageNodes.clear();
+      applyMessages([...loadedMessages.values()].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))));
+    }
+    showToast(enabled?'مترجم خودکار فعال شد.':'مترجم خودکار غیرفعال شد.');
+  }catch(error){userPrefs.autoTranslate=previous;if(input)input.checked=previous;showToast('ذخیره تنظیم مترجم ناموفق بود: '+error.message);}
+  finally{if(input)input.disabled=false;}
+};
 window.translateLimoMessage = async message => {
   const text=String(message?.text||'').trim();
   if(!text)return showToast('این پیام متن قابل ترجمه ندارد.');
@@ -2804,7 +2845,7 @@ window.renderSubMenu = key => {
   } else if (key === 'language') {
     title.textContent='زبان و جهت نمایش';
     const locale=userPrefs.locale||'fa'; const direction=userPrefs.direction||(locale==='en'?'ltr':'rtl');
-    html=`<div class="setting-card"><h3>زبان بخش‌های چندزبانه</h3><div class="setting-line"><span>فارسی</span><input type="radio" name="limo-locale" ${locale==='fa'?'checked':''} onchange="setAppLanguage('fa','rtl')"></div><div class="setting-line"><span>English</span><input type="radio" name="limo-locale" ${locale==='en'?'checked':''} onchange="setAppLanguage('en','ltr')"></div><div class="setting-line"><span>العربية</span><input type="radio" name="limo-locale" ${locale==='ar'?'checked':''} onchange="setAppLanguage('ar','rtl')"></div><p class="help">این انتخاب بر بخش‌های چندزبانه و قالب تاریخ اثر می‌گذارد؛ برخی متن‌های اصلی رابط هنوز فارسی هستند.</p></div><div class="setting-card"><h3>جهت نمایش</h3><div class="setting-line"><span>راست‌چین (RTL)</span><input type="radio" name="limo-direction" ${direction==='rtl'?'checked':''} onchange="setAppDirection('rtl')"></div><div class="setting-line"><span>چپ‌چین (LTR)</span><input type="radio" name="limo-direction" ${direction==='ltr'?'checked':''} onchange="setAppDirection('ltr')"></div></div>`;
+    html=`<div class="setting-card"><h3>زبان بخش‌های چندزبانه</h3><div class="setting-line"><span>فارسی</span><input type="radio" name="limo-locale" ${locale==='fa'?'checked':''} onchange="setAppLanguage('fa','rtl')"></div><div class="setting-line"><span>English</span><input type="radio" name="limo-locale" ${locale==='en'?'checked':''} onchange="setAppLanguage('en','ltr')"></div><div class="setting-line"><span>العربية</span><input type="radio" name="limo-locale" ${locale==='ar'?'checked':''} onchange="setAppLanguage('ar','rtl')"></div><p class="help">این انتخاب بر بخش‌های چندزبانه و قالب تاریخ اثر می‌گذارد؛ برخی متن‌های اصلی رابط هنوز فارسی هستند.</p></div><div class="setting-card"><h3>جهت نمایش</h3><div class="setting-line"><span>راست‌چین (RTL)</span><input type="radio" name="limo-direction" ${direction==='rtl'?'checked':''} onchange="setAppDirection('rtl')"></div><div class="setting-line"><span>چپ‌چین (LTR)</span><input type="radio" name="limo-direction" ${direction==='ltr'?'checked':''} onchange="setAppDirection('ltr')"></div></div><div class="setting-card"><h3>مترجم خودکار پیام‌ها</h3><div class="setting-line"><span>ترجمه پیام‌های دریافتی به زبان انتخاب‌شده</span><input class="switch" type="checkbox" id="pref-auto-translate" ${userPrefs.autoTranslate?'checked':''} onchange="setAutoTranslate(this.checked)"></div><p class="help">برای ترجمه، متن پیام‌های دریافتی به Google Translate فرستاده می‌شود. این قابلیت فقط با فعال‌سازی خودت کار می‌کند و ترجمه‌ها روی سرور لیمو ذخیره نمی‌شوند.</p></div>`;
   } else if (key === 'about') {
     title.textContent = 'درباره لیمو چت'; html = `<div class="setting-card" style="text-align:center;padding:26px"><div class="brand-mark"><img src="./logo.svg" alt="Limo Chat"></div><h2>لیمو چت</h2><p>نسخه 2.17.8</p><p><b>ساخته شده توسط امیرمحمد انصاری جابری</b></p><p>پیام‌رسان وب با رابط فارسی، Supabase و قابلیت نصب PWA. تماس‌ها و E2EE محدودیت‌های این نسخه را دارند؛ گزارش TEST-REPORT.md را ببینید.</p><button class="btn outline full" onclick="copyInvite()">کپی لینک رسمی لیموچت</button></div>`;
   } else {
