@@ -1549,15 +1549,19 @@ async function initializeSession(session) {
     };
     safeStep('profile-render', () => renderProfile());
     safeStep('main-navigation', () => window.navigateTo('main'));
-    const optionalLoads = await Promise.allSettled([
+    // Optional account preferences must never hold session restoration open.
+    // Start these reads in the background so slow/offline Supabase requests cannot
+    // trip the bootstrap watchdog or make an authenticated app appear frozen.
+    userPrefs.showLastSeen = currentUserData.showLastSeen !== false;
+    void Promise.allSettled([
       Promise.resolve().then(loadPrefs),
       Promise.resolve().then(loadChatStates),
       Promise.resolve().then(loadBlockedUsers)
-    ]);
-    optionalLoads.forEach((result, index) => {
-      if (result.status === 'rejected') console.warn('Optional account data load failed:', index, result.reason);
+    ]).then(results => {
+      results.forEach((result, index) => {
+        if (result.status === 'rejected') console.warn('Optional account data load failed:', index, result.reason);
+      });
     });
-    userPrefs.showLastSeen = currentUserData.showLastSeen !== false;
     safeStep('chat-list-channel', () => ensureChatListChannel());
     void Promise.resolve().then(loadChatList).catch(error => console.warn('Chat list load failed:', error));
     safeStep('incoming-calls', () => watchIncomingCalls());
