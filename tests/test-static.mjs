@@ -348,5 +348,5 @@ check('2.17.10 session profile reads have a bounded abort signal',core.includes(
 check('2.17.10 splash fallback is bounded and removes the offline guest action',core.includes('}, 5000);')&&core.includes('}, 3600);')&&!read('index.html').includes('بازکردن ابزارهای آفلاین'));
 check('2.17.10 screen and submenu transitions use compositor transforms and respect reduced motion',css.includes('@media (prefers-reduced-motion:no-preference)')&&css.includes('translate3d(')&&css.includes('@media(prefers-reduced-motion:reduce)'));
 
-const report = `LimoChat 2.17.10 modular startup and performance checks
+const report = `LimoChat 2.17.10 modular startup and performance checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
