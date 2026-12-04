@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <style>
-:root{--primary:#91d832;--primary-dark:#4d951c;--primary-soft:rgba(145,216,50,.15);--bg:#eef3e9;--panel:rgba(255,255,255,.76);--panel-solid:#fff;--chat-bg:#e9f0e1;--text:#172316;--muted:#6f7d6d;--border:rgba(65,92,45,.13);--out:#dcf8bd;--in:rgba(255,255,255,.92);--danger:#e34c4c;--shadow:0 12px 40px rgba(48,72,30,.12);--blur:blur(18px);--transition:all .28s cubic-bezier(.2,.75,.25,1);color-scheme:light}
+:root{--primary:#91d832;--primary-dark:#4d951c;--primary-soft:rgba(145,216,50,.15);--bg:#eef3e9;--panel:rgba(255,255,255,.76);--panel-solid:#fff;--chat-bg:#e9f0e1;--text:#172316;--muted:#6f7d6d;--border:rgba(65,92,45,.13);--out:#dcf8bd;--in:rgba(255,255,255,.92);--danger:#e34c4c;--shadow:0 12px 40px rgba(48,72,30,.12);--blur:blur(18px);--transition:transform .28s cubic-bezier(.2,.75,.25,1),opacity .28s cubic-bezier(.2,.75,.25,1),background-color .28s ease,color .28s ease,border-color .28s ease,box-shadow .28s ease;color-scheme:light}
 html[data-theme="dark"]{--primary:#a5e65c;--primary-dark:#71b52e;--primary-soft:rgba(165,230,92,.14);--bg:#101710;--panel:rgba(29,40,28,.78);--panel-solid:#1c281c;--chat-bg:#101a12;--text:#eff5ea;--muted:#a0ae9c;--border:rgba(218,241,205,.10);--out:#34552b;--in:#253126;--shadow:0 12px 40px rgba(0,0,0,.28);color-scheme:dark}
 html[data-theme="light"]{--primary:#58ae24;--primary-dark:#367b17;--primary-soft:rgba(88,174,36,.12);--bg:#f4f6f3;--panel:rgba(255,255,255,.92);--panel-solid:#fff;--chat-bg:#edf1ea;--text:#182018;--muted:#738070;--border:rgba(40,60,35,.12);--out:#def4d1;--in:#fff;--shadow:0 10px 30px rgba(0,0,0,.08);color-scheme:light}
 html[data-theme="carbon"]{--primary:#c6f36a;--primary-dark:#d5ff91;--primary-soft:rgba(198,243,106,.14);--bg:#080a0d;--panel:rgba(20,23,28,.88);--panel-solid:#15191f;--chat-bg:#090c10;--text:#f2f5f7;--muted:#a0a9b3;--border:rgba(228,238,246,.11);--out:#293b22;--in:#1b222a;--shadow:0 16px 45px rgba(0,0,0,.45);color-scheme:dark}
@@ -21,7 +21,7 @@ body{margin:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--tex
 button,input,textarea{font:inherit}
 button{cursor:pointer}
 #app{position:relative;width:100%;max-width:520px;height:100dvh;overflow:hidden;background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);display:flex;flex-direction:column;box-shadow:var(--shadow)}
-/* LimoChat 2.17.8: app canvas always occupies the complete browser viewport */
+/* LimoChat 2.17.9: app canvas always occupies the complete browser viewport */
 html,body{width:100%;min-width:0;max-width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}
 body{display:flex;align-items:stretch;justify-content:stretch}
 #app{width:100%;max-width:none;min-width:0;height:100dvh;height:100svh;min-height:100%;border:0;border-radius:0;box-shadow:none}
@@ -187,8 +187,8 @@ body{display:flex;align-items:stretch;justify-content:stretch}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
 /* v1.11 interaction and motion refinement */
-.screen{will-change:opacity,transform}
-.chat-row{transform:translateZ(0)}
+.screen{will-change:auto}.screen.active{will-change:transform,opacity}
+.chat-row{transform:none}
 .chat-row:hover{background:var(--primary-soft);transform:translateY(-1px)}
 .icon-btn,.btn,.send-btn,.fab,.nav-item,.setting-row{transition:transform .2s cubic-bezier(.2,.8,.2,1),background-color .24s ease,box-shadow .24s ease,color .24s ease}
 .send-btn{box-shadow:0 5px 14px rgba(112,177,45,.22)}
@@ -643,11 +643,11 @@ html[data-theme="carbon"]{
         <span class="tg-settings-icon tg-green"><i class="fa-solid fa-shield-halved"></i></span><span class="tg-settings-row-copy"><b>حریم خصوصی</b><small>اطلاعات و کنترل‌های امنیتی حساب</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
     </section>
-    <div class="tg-settings-version">LimoChat 2.17.8<br><small>پیام‌رسان لیمو چت</small></div>
+    <div class="tg-settings-version">LimoChat 2.17.9<br><small>پیام‌رسان لیمو چت</small></div>
   </div>
 </section>
   <section id="screen-profile" class="screen"><header class="topbar"><button class="icon-btn" onclick="switchTab('settings')" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title" style="color:var(--text);font-size:19px">پروفایل من</div><button class="icon-btn" onclick="openSubMenu('account')" aria-label="ویرایش پروفایل"><i class="fa-solid fa-pen"></i></button></header><div class="profile-page-scroll"><div class="profile-hero-card"><button type="button" class="profile-avatar-button" onclick="openProfileAvatarPicker()" aria-label="تغییر تصویر پروفایل"><div class="avatar profile-page-avatar" id="profile-page-avatar">ل</div><span class="profile-camera-badge"><i class="fa-solid fa-camera"></i></span></button><h1 class="profile-hero-name" id="profile-page-name">کاربر لیمو</h1><p class="profile-hero-username" id="profile-page-username">@user</p><p class="profile-hero-bio" id="profile-page-bio">برای معرفی خود، بیوگرافی اضافه کنید.</p><span class="profile-status-pill" id="profile-page-status"><i class="fa-solid fa-user-check"></i> حساب رایگان</span><div class="profile-action-grid"><button class="btn" onclick="openSubMenu('account')"><i class="fa-solid fa-user-pen"></i> ویرایش پروفایل</button><button class="btn outline" onclick="shareMyProfile()"><i class="fa-solid fa-share-nodes"></i> اشتراک‌گذاری</button></div></div><div class="profile-info-card"><div class="profile-info-row"><span>نام نمایشی</span><b id="profile-info-name">—</b></div><div class="profile-info-row"><span>آیدی کاربری</span><b id="profile-info-username" dir="ltr">—</b></div><div class="profile-info-row"><span>شناسه Limo</span><b id="profile-info-id" dir="ltr">—</b></div><div class="profile-info-row"><span>وضعیت اشتراک</span><b id="profile-info-premium">رایگان</b></div></div><div id="profile-avatar-access" class="profile-avatar-premium-note"></div><button class="btn outline full" onclick="openSubMenu('premium')"><i class="fa-solid fa-crown"></i> امکانات اشتراک ویژه</button></div></section>
-  <section id="screen-chat-room" class="screen"><header class="chat-header"><button class="icon-btn" onclick="closeChatRoom()"><i class="fa-solid fa-arrow-right"></i></button><button type="button" class="avatar room-profile-avatar" id="room-avatar" onclick="openCurrentChatProfile()" aria-label="نمایش پروفایل کاربر گفتگو">ل</button><div class="chat-head-info"><div class="chat-head-name" id="room-name">گفتگو</div><div class="chat-head-status" id="room-status">پیام‌رسانی</div></div><div class="chat-header-actions"><button class="icon-btn" id="call-button" onclick="startVoiceCall()" title="تماس صوتی"><i class="fa-solid fa-phone"></i></button><button class="icon-btn" id="call-video-button" onclick="startVideoCall()" title="تماس تصویری"><i class="fa-solid fa-video"></i></button><button class="icon-btn" onclick="openChatActions()" title="گزینه‌ها"><i class="fa-solid fa-ellipsis-vertical"></i></button></div></header><button type="button" id="load-older-messages" class="load-older-messages" hidden onclick="loadOlderMessages()">نمایش پیام‌های قدیمی‌تر</button><div class="messages" id="messages"></div><div class="reply-preview" id="reply-preview"><span id="reply-preview-text"></span><button class="icon-btn" style="width:25px;height:25px" onclick="clearReply()"><i class="fa-solid fa-xmark"></i></button></div><div class="expiry-popover" id="expiry-popover" hidden><div class="expiry-popover-head"><div><b>زمان ماندگاری پیام</b><br><small>با انتخاب یک گزینه، پیام پس از این مدت حذف می‌شود</small></div><button class="icon-btn" type="button" onclick="closeExpiryMenu()" aria-label="بستن"><i class="fa-solid fa-xmark"></i></button></div><div class="expiry-options" id="expiry-options"></div></div><div class="input-area"><button class="attach-btn" onclick="document.getElementById('image-file').click()" title="ارسال عکس (Premium)"><i class="fa-regular fa-image"></i></button><button class="attach-btn" onclick="document.getElementById('video-file').click()" title="ارسال فیلم (Premium)"><i class="fa-solid fa-video"></i></button><button class="attach-btn" id="voice-record-button" onclick="startLimoVoiceNote()" title="ضبط و ارسال پیام صوتی"><i class="fa-solid fa-microphone"></i></button><button class="attach-btn" type="button" onclick="window.ensureLimoV2().then(()=>window.openLimoStickerPicker?.()).catch(()=>showToast('استیکرها بارگذاری نشدند.'))" title="استیکر متحرک" aria-label="استیکر متحرک"><i class="fa-solid fa-face-smile-wink"></i></button><select id="limo-expiry-select" class="limo-expiry-select" title="عمر پیام" aria-label="عمر پیام" hidden><option value="0">ماندگار</option><option value="5">۵ ثانیه</option><option value="10">۱۰ ثانیه</option><option value="30">۳۰ ثانیه</option><option value="60">۱ دقیقه</option><option value="300">۵ دقیقه</option><option value="3600">۱ ساعت</option><option value="86400">۱ روز</option><option value="604800">۷ روز</option><option value="2592000">۳۰ روز</option></select><input id="image-file" type="file" accept="image/*" hidden onchange="chooseImage(event)"><input id="video-file" type="file" accept="video/mp4,video/webm,video/quicktime" hidden onchange="chooseVideo(event)"><input class="message-input" id="message-input" placeholder="پیام بنویسید..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"><button class="send-btn" id="message-send-button" onclick="handleSendButtonClick(event)" onpointerdown="beginExpiryHold(event)" onpointerup="endExpiryHold(event)" onpointercancel="cancelExpiryHold()" onpointerleave="cancelExpiryHold()" oncontextmenu="return false" aria-label="ارسال؛ نگه دارید تا زمان ماندگاری را انتخاب کنید"><i class="fa-solid fa-paper-plane"></i><span class="expiry-dot"></span></button></div></section>
+  <section id="screen-chat-room" class="screen"><header class="chat-header"><button class="icon-btn" onclick="closeChatRoom()"><i class="fa-solid fa-arrow-right"></i></button><button type="button" class="avatar room-profile-avatar" id="room-avatar" onclick="openCurrentChatProfile()" aria-label="نمایش پروفایل کاربر گفتگو">ل</button><div class="chat-head-info"><div class="chat-head-name" id="room-name">گفتگو</div><div class="chat-head-status" id="room-status">پیام‌رسانی</div></div><div class="chat-header-actions"><button class="icon-btn" id="call-button" onclick="startVoiceCall()" title="تماس صوتی"><i class="fa-solid fa-phone"></i></button><button class="icon-btn" id="call-video-button" onclick="startVideoCall()" title="تماس تصویری"><i class="fa-solid fa-video"></i></button><button class="icon-btn" onclick="openChatActions()" title="گزینه‌ها"><i class="fa-solid fa-ellipsis-vertical"></i></button></div></header><button type="button" id="load-older-messages" class="load-older-messages" hidden onclick="loadOlderMessages()">نمایش پیام‌های قدیمی‌تر</button><div class="messages" id="messages"></div><div class="reply-preview" id="reply-preview"><span id="reply-preview-text"></span><button class="icon-btn" style="width:25px;height:25px" onclick="clearReply()"><i class="fa-solid fa-xmark"></i></button></div><div class="expiry-popover" id="expiry-popover" hidden><div class="expiry-popover-head"><div><b>زمان ماندگاری پیام</b><br><small>با انتخاب یک گزینه، پیام پس از این مدت حذف می‌شود</small></div><button class="icon-btn" type="button" onclick="closeExpiryMenu()" aria-label="بستن"><i class="fa-solid fa-xmark"></i></button></div><div class="expiry-options" id="expiry-options"></div></div><div class="input-area"><button class="attach-btn" onclick="document.getElementById('image-file').click()" title="ارسال عکس (Premium)"><i class="fa-regular fa-image"></i></button><button class="attach-btn" onclick="document.getElementById('video-file').click()" title="ارسال فیلم (Premium)"><i class="fa-solid fa-video"></i></button><button class="attach-btn" id="voice-record-button" onclick="startLimoVoiceNote()" title="ضبط و ارسال پیام صوتی"><i class="fa-solid fa-microphone"></i></button><button class="attach-btn" type="button" onclick="window.ensureLimoFeature('stickers').then(()=>window.openLimoStickerPicker?.()).catch(()=>showToast('استیکرها بارگذاری نشدند.'))" title="استیکر متحرک" aria-label="استیکر متحرک"><i class="fa-solid fa-face-smile-wink"></i></button><select id="limo-expiry-select" class="limo-expiry-select" title="عمر پیام" aria-label="عمر پیام" hidden><option value="0">ماندگار</option><option value="5">۵ ثانیه</option><option value="10">۱۰ ثانیه</option><option value="30">۳۰ ثانیه</option><option value="60">۱ دقیقه</option><option value="300">۵ دقیقه</option><option value="3600">۱ ساعت</option><option value="86400">۱ روز</option><option value="604800">۷ روز</option><option value="2592000">۳۰ روز</option></select><input id="image-file" type="file" accept="image/*" hidden onchange="chooseImage(event)"><input id="video-file" type="file" accept="video/mp4,video/webm,video/quicktime" hidden onchange="chooseVideo(event)"><input class="message-input" id="message-input" placeholder="پیام بنویسید..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"><button class="send-btn" id="message-send-button" onclick="handleSendButtonClick(event)" onpointerdown="beginExpiryHold(event)" onpointerup="endExpiryHold(event)" onpointercancel="cancelExpiryHold()" onpointerleave="cancelExpiryHold()" oncontextmenu="return false" aria-label="ارسال؛ نگه دارید تا زمان ماندگاری را انتخاب کنید"><i class="fa-solid fa-paper-plane"></i><span class="expiry-dot"></span></button></div></section>
   <nav class="bottom-nav hidden" id="bottom-nav" aria-hidden="true"><div class="nav-item active" onclick="switchTab('main',this)"><i class="fa-solid fa-comments"></i><span>چت‌ها</span></div><div class="nav-item" onclick="switchTab('calls',this)"><i class="fa-solid fa-phone"></i><span>تماس‌ها</span></div><div class="nav-item" onclick="switchTab('apps',this)"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i><span>برنامه‌ها</span></div><div class="nav-item" onclick="switchTab('settings',this)"><i class="fa-solid fa-gear"></i><span>تنظیمات</span></div><div class="nav-item" onclick="switchTab('profile',this)"><i class="fa-solid fa-user"></i><span>پروفایل</span></div></nav>
   <div class="submenu" id="submenu"><header class="submenu-head"><button onclick="closeSubMenu()"><i class="fa-solid fa-arrow-right"></i></button><span id="submenu-title">تنظیمات</span></header><div class="submenu-body" id="submenu-body"></div></div>
   <div class="overlay" id="action-overlay" onclick="closeActionMenu()"><div class="sheet" onclick="event.stopPropagation()"><div class="sheet-title" id="action-title">گزینه‌ها</div><div id="action-items"></div></div></div>
@@ -657,7 +657,7 @@ html[data-theme="carbon"]{
   <div class="toast" id="toast"></div>
 </div>
 <script>
-/* مستقل از Supabase و تمام ماژول‌های خارجی: اجازه نده اسپلش برای همیشه بماند. */
+/* مستقل از Supabase و ماژول‌های قابلیت‌ها: بازیابی ورود باید قابل مشاهده بماند. */
 (function () {
   var guardTimer = window.setTimeout(function () {
     var splash = document.getElementById('screen-splash');
@@ -667,21 +667,21 @@ html[data-theme="carbon"]{
     auth.classList.add('active');
     var card = auth.querySelector('.auth-card');
     if (!card || document.getElementById('limo-boot-recovery')) return;
-    card.querySelectorAll('.field,#auth-submit,#google-auth-button,.auth-switch').forEach(function (el) { el.hidden = true; });
     var notice = document.createElement('div');
     notice.id = 'limo-boot-recovery';
     notice.setAttribute('role', 'alert');
-    notice.style.cssText = 'padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--panel);text-align:center;line-height:2;font-size:13px';
-    notice.textContent = 'راه‌اندازی آنلاین کامل نشد. می‌توانید ابزارهای آفلاین دستگاه را باز کنید؛ ورود و همگام‌سازی پیام‌ها به اینترنت نیاز دارند.';
+    notice.style.cssText = 'padding:12px;border:1px solid var(--border);border-radius:16px;background:var(--panel);text-align:center;line-height:2;font-size:12px;margin-bottom:12px';
+    notice.textContent = 'راه‌اندازی برنامه بیش از حد طول کشید. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.';
     var retry = document.createElement('button');
     retry.type = 'button';
     retry.className = 'btn full';
     retry.textContent = 'تلاش دوباره';
     retry.addEventListener('click', function () { window.location.reload(); });
-    var offline = document.createElement('button'); offline.type='button'; offline.className='btn outline full'; offline.textContent='بازکردن ابزارهای آفلاین'; offline.addEventListener('click',function(){ location.href='./offline.html'; }); card.append(notice, offline, retry);
+    card.insertBefore(notice, card.firstChild);
+    card.append(retry);
   }, 10000);
   window.__limoClearBootGuard = function () { window.clearTimeout(guardTimer); };
-})();
+})(); 
 </script>
 <script src="./src/offline.js"></script>
 <script type="module">
@@ -819,73 +819,75 @@ window.toggleAuthMode = () => {
   $('auth-password').autocomplete = isLoginMode ? 'current-password' : 'new-password';
 };
 window.LimoV2Ready = null;
-window.ensureLimoV2 = async () => {
-  if (window.LimoV2 && window.LimoV214 && window.LimoAppCenter && window.LimoV2175 && window.LimoLocale) return window.LimoV2;
-  if (!window.LimoV2Ready) {
-    window.LimoV2Ready = (async () => {
-      if (location.protocol === 'file:') throw new Error('اجرای مستقیم index.html با file:// پشتیبانی نمی‌شود؛ پروژه را روی HTTPS مانند GitHub Pages یا Cloudflare Pages منتشر کنید.');
-      // Resolve beside this inline module, not against a possibly changed document base URL.
-      const moduleUrl = new URL('./src/limo-v2.js?build=2168-accent-fix', import.meta.url).href;
-      const probe = await fetch(moduleUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
-      if (!probe.ok) throw new Error(`فایل ماژول از سرور دریافت نشد (HTTP ${probe.status}). مسیر مورد انتظار: ${moduleUrl}`);
-      const mime = (probe.headers.get('content-type') || '').toLowerCase();
-      if (mime && !/(javascript|ecmascript)/.test(mime)) throw new Error(`نوع فایل src/limo-v2.js اشتباه است (${mime}). فایل باید با MIME جاوااسکریپت سرو شود.`);
-      const sample = (await probe.clone().text()).slice(0, 300).trimStart().toLowerCase();
-      if (sample.startsWith('<!doctype html') || sample.startsWith('<html')) throw new Error('به‌جای limo-v2.js صفحه HTML یا صفحه 404 دریافت شد؛ فایل باید کنار index.html قرار داشته باشد.');
-      await import(moduleUrl);
-      if (!window.LimoV2) throw new Error('فایل بارگذاری شد اما API نسخه دوم ثبت نشد؛ خطاهای کنسول را بررسی کنید.');
-      const addonUrl = new URL('./src/limo-v2-14.js?build=2168-accent-fix', import.meta.url).href;
-      const addonProbe = await fetch(addonUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
-      if (!addonProbe.ok) throw new Error('ماژول ۲.۱۴ دریافت نشد (HTTP ' + addonProbe.status + '). مسیر: ' + addonUrl);
-      const addonMime = (addonProbe.headers.get('content-type') || '').toLowerCase();
-      if (addonMime && !/(javascript|ecmascript)/.test(addonMime)) throw new Error('نوع فایل ماژول ۲.۱۴ معتبر نیست: ' + addonMime);
-      const addonSample = (await addonProbe.clone().text()).slice(0, 240).trimStart().toLowerCase();
-      if (addonSample.startsWith('<!doctype html') || addonSample.startsWith('<html')) throw new Error('به‌جای ماژول ۲.۱۴ صفحه HTML یا 404 دریافت شد.');
-      await import(addonUrl);
-      const appCenterUrl = new URL('./src/limo-app-center.js?build=2175-appcenter', import.meta.url).href;
-      const appCenterProbe = await fetch(appCenterUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
-      if (!appCenterProbe.ok) throw new Error('ماژول App Center نسخه ۲.۱۷ دریافت نشد (HTTP ' + appCenterProbe.status + ').');
-      await import(appCenterUrl);
-      if (!window.LimoAppCenter) throw new Error('ماژول App Center بارگذاری نشد.');
-      const roadUrl = new URL('./src/limo-v2-17-5.js?build=2175-roadmap', import.meta.url).href;
-      const roadProbe = await fetch(roadUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
-      if (!roadProbe.ok) throw new Error('ماژول تکمیلی ۲.۱۷.۵ دریافت نشد (HTTP ' + roadProbe.status + ').');
-      const roadMime = (roadProbe.headers.get('content-type') || '').toLowerCase();
-      if (roadMime && !/(javascript|ecmascript)/.test(roadMime)) throw new Error('نوع فایل ماژول تکمیلی معتبر نیست.');
-      const roadSample = (await roadProbe.clone().text()).slice(0, 240).trimStart().toLowerCase();
-      if (roadSample.startsWith('<!doctype html') || roadSample.startsWith('<html')) throw new Error('به‌جای ماژول ۲.۱۷.۵ صفحه HTML یا 404 دریافت شد.');
-      await import(roadUrl);
-      if (!window.LimoV2175) throw new Error('ماژول ۲.۱۷.۵ بارگذاری نشد.');
-      const localeUrl = new URL('./src/limo-locale.js?build=2178-arabic', import.meta.url).href;
-      const localeProbe = await fetch(localeUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
-      if (!localeProbe.ok) throw new Error('ماژول زبان‌های LimoChat دریافت نشد (HTTP ' + localeProbe.status + ').');
-      await import(localeUrl);
-      if (!window.LimoLocale) throw new Error('ماژول زبان بارگذاری نشد.');
-      window.LimoLocale.set(userPrefs.locale || 'fa');
-      if (!window.LimoV214) throw new Error('ماژول اصلی بارگذاری شد اما افزونه ۲.۱۴ ثبت نشد.');
-      return window.LimoV2;
-    })().catch(error => { window.LimoV2Ready = null; throw error; });
-  }
-  return window.LimoV2Ready;
+const limoModulePromises = new Map();
+const LIMO_MODULE_SPECS = {
+  core: { path: './src/limo-v2.js?build=2179-lazy', ready: () => !!window.LimoV2, label: 'ماژول اصلی قابلیت‌ها' },
+  workspace: { path: './src/limo-v2-14.js?build=2179-lazy', ready: () => !!window.LimoV214, label: 'ماژول محیط کاری' },
+  appcenter: { path: './src/limo-app-center.js?build=2179-lazy', ready: () => !!window.LimoAppCenter, label: 'ماژول مرکز برنامه‌ها' },
+  roadmap: { path: './src/limo-v2-17-5.js?build=2179-lazy', ready: () => !!window.LimoV2175, label: 'ماژول قابلیت‌های تکمیلی' },
+  locale: { path: './src/limo-locale.js?build=2179-lazy', ready: () => !!window.LimoLocale, label: 'ماژول زبان‌ها' }
 };
+const LIMO_CORE_FEATURES = new Set(['world','ai','space','mini','schedule','premium','language','limoid','install','diagnostics']);
+const LIMO_WORKSPACE_FEATURES = new Set(['appcenter','live','decision','voice','inbox','offline','studio','reputation','shell','secure','contacts','worldplus','games','music','market','search','news','posters']);
+const LIMO_APPCENTER_FEATURES = new Set(['appcenter','games','music','market','news','apps','shop','video']);
+const LIMO_ROADMAP_FEATURES = new Set(['calendar','saved','support','video','worldplus','stickers']);
+function limoFeatureModules(feature) {
+  const key = String(feature || 'search');
+  const required = [];
+  if (LIMO_CORE_FEATURES.has(key) || LIMO_WORKSPACE_FEATURES.has(key) || LIMO_APPCENTER_FEATURES.has(key) || LIMO_ROADMAP_FEATURES.has(key)) required.push('core');
+  if (LIMO_WORKSPACE_FEATURES.has(key) || LIMO_APPCENTER_FEATURES.has(key) || LIMO_ROADMAP_FEATURES.has(key)) required.push('workspace');
+  if (LIMO_APPCENTER_FEATURES.has(key)) required.push('appcenter');
+  if (LIMO_ROADMAP_FEATURES.has(key)) required.push('roadmap');
+  if (key === 'language') required.push('locale');
+  return required;
+}
+async function loadLimoModule(moduleName) {
+  const spec = LIMO_MODULE_SPECS[moduleName];
+  if (!spec) throw new Error('شناسه ماژول ناشناخته است: ' + moduleName);
+  if (spec.ready()) return true;
+  if (location.protocol === 'file:') throw new Error('اجرای مستقیم با file:// پشتیبانی نمی‌شود؛ برنامه را از HTTPS باز کنید.');
+  if (limoModulePromises.has(moduleName)) return limoModulePromises.get(moduleName);
+  const url = new URL(spec.path, import.meta.url);
+  const task = import(url.href).then(() => {
+    if (!spec.ready()) throw new Error(spec.label + ' بارگذاری شد اما API آن ثبت نشد.');
+    return true;
+  }).catch(error => {
+    limoModulePromises.delete(moduleName);
+    console.error('Limo module load failed:', moduleName, error);
+    throw new Error(spec.label + ' بارگذاری نشد: ' + (error?.message || 'خطای نامشخص') + '؛ اتصال اینترنت و انتشار فایل را بررسی کنید.');
+  });
+  limoModulePromises.set(moduleName, task);
+  return task;
+}
+window.isLimoFeatureReady = feature => limoFeatureModules(feature).every(name => LIMO_MODULE_SPECS[name].ready());
+window.ensureLimoFeature = async (feature = 'search') => {
+  const key = String(feature || 'search');
+  for (const moduleName of limoFeatureModules(key)) await loadLimoModule(moduleName);
+  if (key === 'language' && window.LimoLocale) window.LimoLocale.set(userPrefs.locale || 'fa');
+  return true;
+};
+// Compatibility bridge for older buttons and global search. It no longer loads every add-on.
+window.ensureLimoV2 = () => window.ensureLimoFeature('search');
 window.openSubMenu = async key => {
   if (!currentUserData) return openAuth();
-  const featureKeys=['world','ai','space','mini','schedule','calendar','saved','video','support','premium','language','limoid','install','diagnostics',
+  const featureKeys = new Set([
+    'world','ai','space','mini','schedule','calendar','saved','video','support','premium','language','limoid','install','diagnostics',
     'appcenter','shell','secure','contacts','worldplus','games','music','market','search','news','posters',
-    'live','decision','voice','inbox','offline','studio','reputation','privacy','sessions'];
+    'live','decision','voice','inbox','offline','studio','reputation'
+  ]);
   $('submenu').classList.add('active');
-  if (featureKeys.includes(key) && (!window.LimoV2 || !window.LimoV214 || !window.LimoAppCenter || !window.LimoV2175)) {
-    $('submenu-title').textContent='در حال بارگذاری…';
-    $('submenu-body').textContent='در حال اتصال به ماژول قابلیت‌ها…';
-    try { await window.ensureLimoV2(); }
+  if (featureKeys.has(key) && !window.isLimoFeatureReady(key)) {
+    $('submenu-title').textContent = 'در حال بارگذاری…';
+    $('submenu-body').textContent = 'در حال آماده‌سازی همین بخش…';
+    try { await window.ensureLimoFeature(key); }
     catch(error) {
-      console.error('LimoV2 load failed:', error);
-      $('submenu-title').textContent='خطا در بارگذاری قابلیت‌ها';
-      $('submenu-body').textContent=`فایل src/limo-v2.js بارگذاری نشد: ${error?.message || error}. آدرس فایل: ${new URL('./src/limo-v2.js', import.meta.url).href}`;
+      console.error('Limo feature load failed:', key, error);
+      $('submenu-title').textContent = 'خطا در بارگذاری قابلیت';
+      $('submenu-body').textContent = error?.message || 'ماژول موردنیاز بارگذاری نشد. اتصال اینترنت را بررسی کنید.';
       return;
     }
   }
-  if (typeof window.renderSubMenu !== 'function') { $('submenu-body').textContent='تابع نمایش تنظیمات در دسترس نیست.'; return; }
+  if (typeof window.renderSubMenu !== 'function') { $('submenu-body').textContent = 'تابع نمایش تنظیمات در دسترس نیست.'; return; }
   window.renderSubMenu(key);
 };
 window.closeSubMenu = () => $('submenu').classList.remove('active');
@@ -2858,7 +2860,7 @@ window.renderSubMenu = key => {
     const locale=userPrefs.locale||'fa'; const direction=userPrefs.direction||(locale==='en'?'ltr':'rtl');
     html=`<div class="setting-card"><h3>زبان بخش‌های چندزبانه</h3><div class="setting-line"><span>فارسی</span><input type="radio" name="limo-locale" ${locale==='fa'?'checked':''} onchange="setAppLanguage('fa','rtl')"></div><div class="setting-line"><span>English</span><input type="radio" name="limo-locale" ${locale==='en'?'checked':''} onchange="setAppLanguage('en','ltr')"></div><div class="setting-line"><span>العربية</span><input type="radio" name="limo-locale" ${locale==='ar'?'checked':''} onchange="setAppLanguage('ar','rtl')"></div><p class="help">این انتخاب بر بخش‌های چندزبانه و قالب تاریخ اثر می‌گذارد؛ برخی متن‌های اصلی رابط هنوز فارسی هستند.</p></div><div class="setting-card"><h3>جهت نمایش</h3><div class="setting-line"><span>راست‌چین (RTL)</span><input type="radio" name="limo-direction" ${direction==='rtl'?'checked':''} onchange="setAppDirection('rtl')"></div><div class="setting-line"><span>چپ‌چین (LTR)</span><input type="radio" name="limo-direction" ${direction==='ltr'?'checked':''} onchange="setAppDirection('ltr')"></div></div><div class="setting-card"><h3>مترجم خودکار پیام‌ها</h3><div class="setting-line"><span>ترجمه پیام‌های دریافتی به زبان انتخاب‌شده</span><input class="switch" type="checkbox" id="pref-auto-translate" ${userPrefs.autoTranslate?'checked':''} onchange="setAutoTranslate(this.checked)"></div><p class="help">برای ترجمه، متن پیام‌های دریافتی به Google Translate فرستاده می‌شود. این قابلیت فقط با فعال‌سازی خودت کار می‌کند و ترجمه‌ها روی سرور لیمو ذخیره نمی‌شوند.</p></div>`;
   } else if (key === 'about') {
-    title.textContent = 'درباره لیمو چت'; html = `<div class="setting-card" style="text-align:center;padding:26px"><div class="brand-mark"><img src="./logo.svg" alt="Limo Chat"></div><h2>لیمو چت</h2><p>نسخه 2.17.8</p><p><b>ساخته شده توسط امیرمحمد انصاری جابری</b></p><p>پیام‌رسان وب با رابط فارسی، Supabase و قابلیت نصب PWA. تماس‌ها و E2EE محدودیت‌های این نسخه را دارند؛ گزارش TEST-REPORT.md را ببینید.</p><button class="btn outline full" onclick="copyInvite()">کپی لینک رسمی لیموچت</button></div>`;
+    title.textContent = 'درباره لیمو چت'; html = `<div class="setting-card" style="text-align:center;padding:26px"><div class="brand-mark"><img src="./logo.svg" alt="Limo Chat"></div><h2>لیمو چت</h2><p>نسخه 2.17.9</p><p><b>ساخته شده توسط امیرمحمد انصاری جابری</b></p><p>پیام‌رسان وب با رابط فارسی، Supabase و قابلیت نصب PWA. تماس‌ها و E2EE محدودیت‌های این نسخه را دارند؛ گزارش TEST-REPORT.md را ببینید.</p><button class="btn outline full" onclick="copyInvite()">کپی لینک رسمی لیموچت</button></div>`;
   } else {
     title.textContent = 'تنظیمات';
     html = `<div class="setting-card"><h3>این بخش تعریف نشده است</h3><p>این گزینه در نسخه ۲.۰۱ هنوز صفحه عملیاتی ندارد. برای جلوگیری از نمایش یک صفحه خالی، این پیام راهنما نمایش داده می‌شود.</p><button class="btn outline full" onclick="closeSubMenu()">بازگشت به تنظیمات</button></div>`;
@@ -3552,7 +3554,7 @@ window.openGlobalSearch = async (initialQuery = '') => {
   window.navigateTo('global-search');
   const field = $('l14-search-query');
   if (field) { field.value = String(initialQuery || ''); if (!initialQuery) field.focus({preventScroll:true}); }
-  try { await window.ensureLimoV2(); if (String(initialQuery || '').trim().length >= 2) await window.runGlobalSearch(); }
+  try { await window.ensureLimoFeature('search'); if (String(initialQuery || '').trim().length >= 2) await window.runGlobalSearch(); }
   catch (error) { console.error(error); showToast('ماژول جستجو بارگذاری نشد.'); }
 };
 
@@ -3648,7 +3650,7 @@ window.runGlobalSearch = async () => {
   if (query.length < 2) { showToast('حداقل دو نویسه وارد کن.'); return; }
   target.replaceChildren();
   try {
-    await window.ensureLimoV2();
+    await window.ensureLimoFeature('search');
     if (!window.LimoV214?.runLimoSearch) throw new Error('جستجوی یکپارچه در دسترس نیست.');
     await window.LimoV214.runLimoSearch();
     const localChats = (chatListCache || []).filter(x => [x.name,x.lastMessage,x.username].join(' ').toLocaleLowerCase().includes(query.toLocaleLowerCase())).slice(0,12);
@@ -3740,7 +3742,8 @@ async function loadLimoBrandLogo() {
     if (asset?.publicUrl) { document.querySelectorAll('[data-limo-brand-logo]').forEach(image => { image.src = asset.publicUrl; }); const favicon = document.getElementById('limo-favicon'); if (favicon) { favicon.href = asset.publicUrl; favicon.type = path.toLowerCase().endsWith('.png') ? 'image/png' : path.toLowerCase().endsWith('.webp') ? 'image/webp' : 'image/jpeg'; } }
   } catch (error) { console.info('Custom brand logo unavailable; using built-in logo.', error?.message || error); }
 }
-void loadLimoBrandLogo();
+if (currentUserData && navigator.onLine) void loadLimoBrandLogo();
+else window.addEventListener('limo:session-ready', () => { if (navigator.onLine) void loadLimoBrandLogo(); }, { once: true });
 
 window.LimoCore = {
   supabase,
@@ -3757,7 +3760,7 @@ window.LimoCore = {
   formatTime: displayTime,
   isBlocked: uid => blockedUsers.includes(uid)
 };
-window.ensureLimoV2().catch(error => { console.error('Limo v2 module load failed:', error); const box=document.getElementById('submenu-body'); if(box && document.getElementById('submenu')?.classList.contains('active')) box.textContent='ماژول قابلیت‌ها بارگذاری نشد: '+(error?.message||error)+' — اتصال اینترنت، نام دقیق limo-v2.js و انتشار فایل در ریشه GitHub Pages را بررسی کنید.'; window.showToast('اتصال ماژول قابلیت‌ها ناموفق بود؛ از بخش عیب‌یابی دوباره تلاش کنید.'); });
+// Feature modules are loaded only when the corresponding page is opened.
 window.__limoClearBootGuard?.();
 </script>
 
