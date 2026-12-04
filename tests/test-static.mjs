@@ -306,7 +306,7 @@ check('2.17.6 settings version was incremented while browser title stayed LimoCh
 check('2.17.6 service worker uses fresh full-screen fix cache keys',sw.includes('limo-chat-v2.18.1-browser-history')&&sw.includes('limo-static-v21801'));
 
 
-check('2.17.7 app shell fills the viewport on mobile and desktop without a fixed-width frame',app.includes('LimoChat 2.17.11: app canvas always occupies the complete browser viewport')&&app.includes('@media(min-width:700px){html,body,#app{width:100%;height:100%;min-height:100%;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none}'));
+check('2.17.7 app shell fills the viewport on mobile and desktop without a fixed-width frame',app.includes('LimoChat 2.18.1: app canvas always occupies the complete browser viewport')&&app.includes('@media(min-width:700px){html,body,#app{width:100%;height:100%;min-height:100%;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none}'));
 check('2.17.7 body and document cannot expose white side gutters',app.includes('html,body{width:100%;min-width:0;max-width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}')&&app.includes('body{display:flex;align-items:stretch;justify-content:stretch}'));
 check('2.17.7 splash screen covers the complete app canvas',app.includes('#screen-splash{position:absolute;inset:0;width:100%;min-width:0;min-height:100%;}'));
 check('2.17.7 keeps clean browser title and increments visible app version by 0.0.1',app.includes('<title>LimoChat</title>')&&app.includes('LimoChat 2.18.1<br>')&&!app.includes('LimoChat 2.17.7<br>'));
@@ -336,7 +336,7 @@ check('2.17.11 translated message text is rendered separately without replacing 
 check('2.17.11 translation preference defaults to off',app.includes('autoTranslate: false'));
 check('2.17.11 video calls show Limo Meet and elapsed call duration',app.includes('Limo Meet · تماس تصویری')&&app.includes('call-duration')&&app.includes('callClockTimer'));
 check('2.17.11 desktop layout remains full viewport rather than a centered 94dvh card',app.includes('@media(min-width:700px){html,body,#app{width:100%;height:100%;min-height:100%;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none}'));
-check('2.17.11 title is brand-only and visible version is incremented',app.includes('<title>LimoChat</title>')&&app.includes('LimoChat 2.17.11'));
+check('2.17.11 title is brand-only and visible version is incremented',app.includes('<title>LimoChat</title>')&&app.includes('LimoChat 2.18.1'));
 check('2.17.11 locale dictionary includes expanded Arabic and English UI labels',read('src/limo-locale.js').includes("'نمایش آخرین بازدید من':'إظهار آخر ظهور لي'")&&read('src/limo-locale.js').includes("'نمایش آخرین بازدید من':'Show my last seen'"));
 check('2.17.9 optional Supabase preference and chat-state reads do not block authenticated session startup',app.includes('Optional account preferences must never hold session restoration open')&&app.includes('void Promise.allSettled([')&&!app.includes('const optionalLoads = await Promise.allSettled(['));
 
