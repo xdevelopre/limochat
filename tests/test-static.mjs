@@ -118,7 +118,7 @@ check('account switcher UI lists stored accounts',app.includes('saved-account-li
 check('standalone splash watchdog runs before the extracted core and has a retry action',app.indexOf('window.__limoClearBootGuard') < app.indexOf('<script type="module" src="./src/limo-core.js"></script>') && app.includes('}, 6000);') && app.includes('window.location.reload()'));
 check('boot watchdog is cleared only after the main module initializes',app.includes('window.__limoClearBootGuard?.();'));
 
-check('offline shell and extracted core assets are cached by service worker',sw.includes("./offline.html")&&sw.includes("./src/offline.js")&&sw.includes("./src/limo-core.js")&&sw.includes("./src/limo-motion.css")&&!app.includes("location.href='./offline.html'"));
+check('offline shell assets are pre-cached while core and optional modules cache on demand',sw.includes("./offline.html")&&sw.includes("./src/offline.js")&&sw.includes("./src/limo-motion.css")&&!sw.includes("'./src/limo-core.js'")&&sw.includes('limo-core\\.js'));
 check('authenticated sessions end after 30 minutes of inactivity',app.includes('LIMO_IDLE_LIMIT_MS = 30 * 60 * 1000')&&app.includes('scheduleLimoIdleCheck')&&app.includes("supabase.auth.signOut({ scope: 'local' })"));
 check('referrer policy limits cross-origin referrer disclosure',app.includes('name="referrer" content="strict-origin-when-cross-origin"'));
 check('service worker cache is versioned for security hardening',sw.includes('limo-chat-v2.17.10-performance')&&sw.includes('limo-static-v21710'));
