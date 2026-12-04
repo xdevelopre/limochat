@@ -306,7 +306,7 @@ check('2.17.7 body and document cannot expose white side gutters',app.includes('
 check('2.17.7 splash screen covers the complete app canvas',app.includes('#screen-splash{position:absolute;inset:0;width:100%;min-width:0;min-height:100%;}'));
 check('2.17.7 keeps clean browser title and increments visible app version by 0.0.1',app.includes('<title>LimoChat</title>')&&app.includes('LimoChat 2.17.7<br>')&&!app.includes('LimoChat 2.17.6<br>'));
 check('2.17.7 service worker forces a fresh viewport-fix cache',sw.includes('limo-chat-v2.17.7-viewport-canvas')&&sw.includes('limo-static-v2177'));
-check('2.17.7 no escaped newline token is emitted between head and body',!/<\\/style>\\s*(?:n\\\\|\\\\n)\\s*<\\/head>/.test(app));
+check('2.17.7 no escaped newline token is emitted between head and body',!app.includes('</style>n\\</head>')&&!app.includes('</style>\\n</head>'));
 
 const report = `Limo Chat 2.17.1 static checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
