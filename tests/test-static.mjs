@@ -336,6 +336,13 @@ check('2.17.8 title is brand-only and visible version is incremented',app.includ
 check('2.17.8 locale dictionary includes expanded Arabic and English UI labels',read('src/limo-locale.js').includes("'نمایش آخرین بازدید من':'إظهار آخر ظهور لي'")&&read('src/limo-locale.js').includes("'نمایش آخرین بازدید من':'Show my last seen'"));
 check('2.17.9 optional Supabase preference and chat-state reads do not block authenticated session startup',app.includes('Optional account preferences must never hold session restoration open')&&app.includes('void Promise.allSettled([')&&!app.includes('const optionalLoads = await Promise.allSettled(['));
 
+
+const splashFix = read('index.html');
+check('2.17.10 splash has a short minimum display',splashFix.includes('120 - (Date.now() - splashStartedAt)'));
+check('2.17.10 splash fallback keeps login controls available',splashFix.includes('6500);')&&splashFix.includes('اتصال اینترنت را بررسی و دوباره تلاش کنید.')&&!splashFix.includes('بازکردن ابزارهای آفلاین'));
+check('2.17.10 late INITIAL_SESSION can still restore a signed-in user',splashFix.includes("else if (session) setTimeout(() => { void applySession(session)"));
+check('2.17.10 service worker cache is versioned',read('sw.js').includes('limo-chat-v2.17.10-fast-splash')&&read('sw.js').includes('limo-static-v21710'));
+
 const report = `LimoChat 2.17.8 complete roadmap checks (syntax fix): ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
 
