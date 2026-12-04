@@ -178,7 +178,7 @@ window.ensureLimoV2 = async (feature = 'stickers') => {
   if (limoWorkspaceFeatures.has(feature) || limoRoadmapFeatures.has(feature)) {
     await loadLimoModule('workspace');
   }
-  if (limoRoadmapFeatures.has(feature)) {
+  if (limoRoadmapFeatures.has(feature) || limoAppCenterFeatures.has(feature)) {
     await loadLimoModule('roadmap');
   }
   if (limoAppCenterFeatures.has(feature)) {
