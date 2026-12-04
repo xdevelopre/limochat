@@ -2258,8 +2258,15 @@ function buildMessageEl(message, animate) {
     const text = document.createElement('div'); const sticker = window.LimoV2175?.isSticker?.(message.text);
     text.className = sticker ? 'msg-text limo-live-sticker' : 'msg-text'; if (sticker) bubble.classList.add('limo-sticker-bubble'); text.textContent = message.text; bubble.appendChild(text);
     if(!isMe&&!sticker&&userPrefs.autoTranslate&&['fa','en','ar'].includes(userPrefs.locale)){
-      const translated=document.createElement('div');translated.className='msg-translation';translated.textContent='در حال ترجمه…';translated.setAttribute('aria-live','polite');bubble.appendChild(translated);
-      Promise.resolve(window.translateLimoText?.(message.text,userPrefs.locale)).then(value=>{if(translated.isConnected)translated.textContent=value||'ترجمه در دسترس نیست';}).catch(()=>{if(translated.isConnected)translated.textContent='ترجمه در دسترس نیست';});
+      const translated=document.createElement('div');translated.className='msg-translation';translated.setAttribute('aria-live','polite');bubble.appendChild(translated);
+      if(localStorage.getItem('limo.translate.external-consent.v1')!=='yes'){
+        translated.textContent='برای ترجمه لمس کن · ارسال متن به Google Translate';
+        translated.tabIndex=0;translated.setAttribute('role','button');
+        translated.addEventListener('click',event=>{event.stopPropagation();window.translateLimoMessage?.(message);});
+      }else{
+        translated.textContent='در حال ترجمه…';
+        Promise.resolve(window.translateLimoText?.(message.text,userPrefs.locale)).then(value=>{if(translated.isConnected)translated.textContent=value||'ترجمه در دسترس نیست';}).catch(()=>{if(translated.isConnected)translated.textContent='ترجمه در دسترس نیست';});
+      }
     }
   }
   const meta = document.createElement('div'); meta.className = 'msg-meta';
