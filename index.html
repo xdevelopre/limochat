@@ -123,7 +123,7 @@ body{display:flex;align-items:stretch;justify-content:stretch}
 .setting-row>i:first-child{width:24px;text-align:center;color:var(--primary-dark);font-size:17px}
 .setting-row span{flex:1;font-size:13px;font-weight:700}
 .setting-row .fa-chevron-left{color:var(--muted);font-size:11px}
-.submenu{position:absolute;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;transform:translateX(105%);transition:var(--transition)}
+.submenu{position:absolute;inset:0 0 calc(72px + env(safe-area-inset-bottom));z-index:7;background:var(--bg);display:flex;flex-direction:column;transform:translateX(105%);transition:var(--transition)}
 .submenu.active{transform:translateX(0)}
 .submenu-head{min-height:62px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:13px;background:var(--panel);border-bottom:1px solid var(--border);font-weight:900}
 .submenu-head button{border:0;background:transparent;color:var(--text);font-size:20px}
