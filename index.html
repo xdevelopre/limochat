@@ -1220,7 +1220,7 @@ window.shareMyProfile = async () => {
 };
 function coreProfileUrl() { return location.origin + location.pathname + `?user=${encodeURIComponent(currentUserData?.username || '')}`; }
 function mapProfile(row) {
-  return { uid: row.id, username: row.username, displayName: row.display_name || row.username, bio: row.bio || '', avatar: row.avatar_url || null, publicProfile: row.public_profile !== false, isPremium: !!row.is_premium, premiumExpiresAt: row.premium_expires_at || null };
+  return { uid: row.id, username: row.username, displayName: row.display_name || row.username, bio: row.bio || '', avatar: row.avatar_url || null, publicProfile: row.public_profile !== false, showLastSeen: row.show_last_seen !== false, isPremium: !!row.is_premium, premiumExpiresAt: row.premium_expires_at || null };
 }
 function mapMessage(row, profile = null) {
   return {
@@ -1509,7 +1509,7 @@ async function initializeSession(session) {
   }
   if (currentSessionUid === user.id && currentUserData) { currentAuthUser = user; return; }
   currentSessionUid = user.id; currentAuthUser = user; lastChatListSig = ''; chatListAnimated = false;
-  userPrefs = { anonymous: false, readReceipts: true, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, theme: 'aero', primary: '#91d832', textScale: 1 };
+  userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, theme: 'aero', primary: '#91d832', textScale: 1, fontFamily: 'Vazirmatn' };
   try {
     // 1) دریافت نمایه موجود. select('*') برای سازگاری با نصب‌های قبلی حفظ شده است.
     let { data: profile, error: profileError } = await supabase
@@ -1557,6 +1557,7 @@ async function initializeSession(session) {
     optionalLoads.forEach((result, index) => {
       if (result.status === 'rejected') console.warn('Optional account data load failed:', index, result.reason);
     });
+    userPrefs.showLastSeen = currentUserData.showLastSeen !== false;
     safeStep('chat-list-channel', () => ensureChatListChannel());
     void Promise.resolve().then(loadChatList).catch(error => console.warn('Chat list load failed:', error));
     safeStep('incoming-calls', () => watchIncomingCalls());
