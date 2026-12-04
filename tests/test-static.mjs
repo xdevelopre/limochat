@@ -16,7 +16,7 @@ for(const f of ['index.html','admin.html']){
   const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(x=>! /\bsrc\s*=/.test(x[1]));
   scripts.forEach((x,i)=>nodeCheck(x[2],`${f}: inline module ${i+1} syntax`));
 }
-const sessionsUi = read('index.html');
+const sessionsUi = read('index.html')+'\n'+read('src/limo-core.js');
 const sessionsSql = read('supabase/migrations/20261203110000_limo_v2_17_3_revoke_other_sessions.sql');
 check('2.17.3 session page offers sign out of all other devices',sessionsUi.includes('خروج از همه نشست‌ها به‌جز این دستگاه')&&sessionsUi.includes("limo_revoke_other_device_sessions"));
 check('2.17.3 bulk revocation requires a registered active current session',sessionsSql.includes('CURRENT_SESSION_NOT_ACTIVE')&&sessionsSql.includes('p_current_session_id')&&sessionsSql.includes('revoked_at is null'));
@@ -51,7 +51,7 @@ check('module loader gives a useful file protocol warning',app.includes("locatio
 check('module file exists beside index.html',fs.existsSync(path.join(root,'src/limo-v2.js')));
 check('v2.14 extension file exists and is loaded on demand',fs.existsSync(path.join(root,'src/limo-v2-14.js'))&&app.includes("loadLimoModule('workspace')")&&app.includes('window.LimoV214'));
 check('module loader validates each exposed module API',app.includes('if (!window[spec.global]) throw new Error'));
-check('module bridge initializes before lazy feature imports',app.indexOf('window.LimoCore = {')<app.indexOf('window.ensureLimoV2 = async'));
+check('module bridge initializes before lazy feature imports',app.indexOf('window.LimoCore = {')<app.indexOf("window.addEventListener('limo:session-ready'"));
 check('feature module requires bridge',mod.includes('const core = window.LimoCore'));
 check('sessions setting visible',app.includes("openSubMenu('sessions')"));
 check('sessions realtime filter is per-user',app.includes('filter:`user_id=eq.${currentUserData.uid}`'));
@@ -118,7 +118,7 @@ check('account switcher UI lists stored accounts',app.includes('saved-account-li
 check('standalone splash watchdog runs before the extracted core and has a retry action',app.indexOf('window.__limoClearBootGuard') < app.indexOf('<script type="module" src="./src/limo-core.js"></script>') && app.includes('}, 6000);') && app.includes('window.location.reload()'));
 check('boot watchdog is cleared only after the main module initializes',app.includes('window.__limoClearBootGuard?.();'));
 
-check('offline shell assets cached by service worker',sw.includes("./offline.html")&&sw.includes("./src/offline.js")&&app.includes("location.href='./offline.html'"));
+check('offline shell and extracted core assets are cached by service worker',sw.includes("./offline.html")&&sw.includes("./src/offline.js")&&sw.includes("./src/limo-core.js")&&sw.includes("./src/limo-motion.css")&&!app.includes("location.href='./offline.html'"));
 check('authenticated sessions end after 30 minutes of inactivity',app.includes('LIMO_IDLE_LIMIT_MS = 30 * 60 * 1000')&&app.includes('scheduleLimoIdleCheck')&&app.includes("supabase.auth.signOut({ scope: 'local' })"));
 check('referrer policy limits cross-origin referrer disclosure',app.includes('name="referrer" content="strict-origin-when-cross-origin"'));
 check('service worker cache is versioned for security hardening',sw.includes('limo-chat-v2.17.10-performance')&&sw.includes('limo-static-v21710'));
@@ -177,7 +177,7 @@ check('All App Center and new roadmap routes are included in lazy loading',['app
 check('2.17.1 preserves v2.13 base HTML and CSS shell',app.includes('<title>LimoChat</title>')&&app.includes('.bottom-nav{position:absolute;bottom:0')&&app.includes('.settings-v205{background:var(--bg)')&&app.includes('id="screen-settings"'));
 check('2.16.6 preserves the five requested bottom tabs', ['چت‌ها','تماس‌ها','برنامه‌ها','تنظیمات','پروفایل'].every(x=>app.includes(x)));
 check('2.16.6 preserves bounded current session initialization',app.includes('async function applySession(session)')&&app.includes('sessionInitPromise'));
-check('2.16.6 loads the v2.14 feature add-on with the restored v2.13 shell',app.includes('limo-v2.js?build=2168-accent-fix')&&app.includes('limo-v2-14.js?build=2168-accent-fix'));
+check('2.16.6 loads the v2.14 feature add-on lazily with the restored v2.13 shell',app.includes('limo-v2.js?build=21710-core')&&app.includes('limo-v2-14.js?build=21710-workspace'));
 
 check('Limo 2.16.6 Apps tab contains only practical app destinations',app.includes("openSubMenu('games')")&&app.includes("openSubMenu('music')")&&app.includes("openSubMenu('market')")&&app.includes("openSubMenu('news')")&&!app.includes("data-category=\"comms\""));
 check('Limo Live is manual, privacy-disclosed translation handoff',addon.includes('function renderLimoLive()')&&addon.includes('translate.google.com')&&addon.includes('ترجمه خودکار پیام‌های چت نیست'));
@@ -304,7 +304,7 @@ check('2.17.6 settings version was incremented while browser title stayed LimoCh
 check('2.17.6 service worker uses fresh full-screen fix cache keys',sw.includes('limo-chat-v2.17.10-performance')&&sw.includes('limo-static-v21710'));
 
 
-check('2.17.7 app shell fills the viewport on mobile and desktop without a fixed-width frame',app.includes('LimoChat 2.17.8: app canvas always occupies the complete browser viewport')&&app.includes('@media(min-width:700px){html,body,#app{width:100%;height:100%;min-height:100%;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none}'));
+check('2.17.7 app shell fills the viewport on mobile and desktop without a fixed-width frame',app.includes('LimoChat 2.17.10: app canvas always occupies the complete browser viewport')&&app.includes('@media(min-width:700px){html,body,#app{width:100%;height:100%;min-height:100%;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none}'));
 check('2.17.7 body and document cannot expose white side gutters',app.includes('html,body{width:100%;min-width:0;max-width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}')&&app.includes('body{display:flex;align-items:stretch;justify-content:stretch}'));
 check('2.17.7 splash screen covers the complete app canvas',app.includes('#screen-splash{position:absolute;inset:0;width:100%;min-width:0;min-height:100%;}'));
 check('2.17.7 keeps clean browser title and increments visible app version by 0.0.1',app.includes('<title>LimoChat</title>')&&app.includes('LimoChat 2.17.10<br>')&&!app.includes('LimoChat 2.17.7<br>'));
