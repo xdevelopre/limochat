@@ -43,14 +43,14 @@ const settingsUi=read('src/limo-v2-15-ui.js');
 check('2.16.6 settings profile identity and avatar controls are rendered',app.includes('id="settings-avatar"')&&app.includes('id="settings-name"')&&app.includes('id="settings-username"')&&app.includes('id="settings-public-id"')&&app.includes('openProfileAvatarPicker()'));
 check('v2.15 UI layer is not injected over the original v2.13 interface',!app.includes("await import('./src/limo-v2-15-ui.js"));
 check('v2.13 five-tab navigation remains in original document markup',app.includes("switchTab('main',this)")&&app.includes("switchTab('calls',this)")&&app.includes("switchTab('apps',this)")&&app.includes("switchTab('settings',this)")&&app.includes("switchTab('profile',this)") );
-check('v2.14 feature modules load while v2.15 UI override stays disabled',core.includes('window.ensureLimoV2 = async (featureKey = \'base\')')&&core.includes('await window.ensureLimoV2(key)')&&app.includes("new URL('./src/limo-v2-14.js?build=2168-accent-fix', import.meta.url)")&&!app.includes("await import('./src/limo-v2-15-ui.js"));
+check('v2.14 feature modules load on demand and the v2.15 UI override stays disabled',core.includes('window.ensureLimoV2 = async (featureKey = \'base\')')&&core.includes('LIMO_V214_KEYS')&&core.includes("loadLimoModule('v214','limo-v2-14.js','LimoV214'")&&!core.includes("await import('./src/limo-v2-15-ui.js"));
 check('module loader resolves the v2.14 module in src/',core.includes("'limo-v2.js'")&&core.includes('LIMO_MODULE_BUILD'));
-check('module loader preflights HTTP status, MIME and HTML fallbacks',app.includes('await fetch(moduleUrl')&&app.includes('probe.ok')&&app.includes("probe.headers.get('content-type')")&&app.includes("sample.startsWith('<html')"));
+check('module loader imports feature modules once without duplicate probe fetches',core.includes('pending = import(moduleUrl.href)')&&!core.includes('await fetch(moduleUrl')&&!core.includes("cache: 'no-store'"));
 check('module loader gives a useful file protocol warning',app.includes("location.protocol === 'file:'")&&app.includes('HTTPS'));
 check('module file exists beside index.html',fs.existsSync(path.join(root,'src/limo-v2.js')));
 check('v2.14 extension file exists and is loaded',fs.existsSync(path.join(root,'src/limo-v2-14.js'))&&core.includes("loadLimoModule('v214','limo-v2-14.js','LimoV214'")&&core.includes('window.LimoV214'));
-check('module loader checks exposed API',app.includes('if (!window.LimoV2) throw new Error'));
-check('module bridge initialized before import',app.indexOf('window.LimoCore = {')<app.indexOf('window.ensureLimoV2().catch'));
+check('module loader verifies each module API after import',core.includes("if (!window[api]) throw new Error(label"));
+check('module bridge is available and feature imports are not executed during startup',core.includes('window.LimoCore = {')&&core.includes('window.ensureLimoV2 = async')&&!core.includes('window.ensureLimoV2().catch'));
 check('feature module requires bridge',mod.includes('const core = window.LimoCore'));
 check('sessions setting visible',app.includes("openSubMenu('sessions')"));
 check('sessions realtime filter is per-user',app.includes('filter:`user_id=eq.${currentUserData.uid}`'));
@@ -78,7 +78,7 @@ check('Push Edge restricts message table and validates author',pushEdge.includes
 check('Push Edge keeps secrets on server',pushEdge.includes('SUPABASE_SERVICE_ROLE_KEY')&&pushEdge.includes('VAPID_PRIVATE_KEY')&&!app.includes('VAPID_PRIVATE_KEY'));
 check('Push Edge honors per-user preview preference and stale endpoint cleanup',pushEdge.includes('notificationPreview')&&pushEdge.includes('statusCode === 410'));
 check('Push database table has owner RLS policies',sql205.includes('create table if not exists public.push_subscriptions')&&sql205.includes('limo_push_subscriptions_insert_self'));
-check('service worker handles Push and notification clicks with refreshed v2.16.6 Settings cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.17.10-modular-startup')&&!sw.includes("'./src/limo-v2-15-ui.js'")&&sw.includes("'./src/limo-v2-14.js'"));
+check('service worker handles Push and notification clicks with the modular cache',sw.includes("addEventListener('push'")&&sw.includes("addEventListener('notificationclick'")&&sw.includes('limo-chat-v2.17.10-modular-startup')&&!sw.includes("'./src/limo-v2-15-ui.js'")&&sw.includes('limo-v2-14\\.js'));
 check('English UI strings are reversible back to Persian',mod.includes('localeOriginalText')&&mod.includes('localeOriginalAttrs')&&mod.includes('Object.assign(basicTranslations'));
 check('deep links validate membership before opening private chats',mod.includes("params.get('chat')")&&mod.includes("eq('user_id',user().uid)"));
 check('logo uses vector asset',app.includes('src="./logo.svg"')&&fs.existsSync(path.join(root,'logo.svg')));
@@ -154,7 +154,7 @@ check('v2.14 SQL migration is additive and repeat-safe',sql214.includes('create 
 check('v2.14 ACL migration revokes anon and PUBLIC grants',acl214.includes('from anon, authenticated, public')&&acl214.includes('grant select, insert, update, delete on public.limo_contacts to authenticated'));
 check('Security Chat has no UPDATE privilege and no public truncate privileges',acl214.includes('grant select, insert, delete on public.limo_secure_messages to authenticated')&&acl214.includes('revoke all privileges')&&!/grant[^;]+on public\\.limo_secure_messages to authenticated/i.test(acl214));
 check('Limo 2.14 new sections are reachable from navigation',app.includes("const featureKeys=")&&['appcenter','shell','secure','contacts','worldplus'].every(key=>app.includes("'"+key+"'")));
-check('v2.14 feature module is precached without the v2.15 UI override',sw.includes('limo-v2\\.js')&&!sw.includes("'./src/limo-v2-15-ui.js'"));
+check('v2.14 feature module is runtime-cached and excluded from initial precache',!sw.includes("'./src/limo-v2-14.js'")&&sw.includes('limo-v2-14\\.js')&&!sw.includes("'./src/limo-v2-15-ui.js'"));
 const ui215=read('src/limo-v2-15-ui.js');
 check('v2.15 adds a device contact picker and VCF fallback',ui215.includes('navigator.contacts.select')&&ui215.includes('parseVCard')&&ui215.includes("from('limo_contacts').insert(rows)"));
 check('v2.15 adds secure chat and message search to conversation actions',ui215.includes('شروع چت ایمن')&&ui215.includes("openSubMenu?.('secure')")&&ui215.includes('جستجو در پیام‌ها'));
@@ -176,7 +176,7 @@ check('All App Center and new roadmap routes are included in lazy loading',['app
 check('2.17.1 preserves v2.13 base HTML and CSS shell',app.includes('<title>LimoChat</title>')&&app.includes('.bottom-nav{position:absolute;bottom:0')&&app.includes('.settings-v205{background:var(--bg)')&&app.includes('id="screen-settings"'));
 check('2.16.6 preserves the five requested bottom tabs', ['چت‌ها','تماس‌ها','برنامه‌ها','تنظیمات','پروفایل'].every(x=>app.includes(x)));
 check('2.16.6 preserves bounded current session initialization',app.includes('async function applySession(session)')&&app.includes('sessionInitPromise'));
-check('2.16.6 loads the v2.14 feature add-on with the restored v2.13 shell',app.includes('limo-v2.js?build=2168-accent-fix')&&app.includes('limo-v2-14.js?build=2168-accent-fix'));
+check('2.16.6 keeps the v2.13 UI shell and resolves feature modules from the separated src directory',core.includes("'limo-v2.js'")&&core.includes("'limo-v2-14.js'")&&core.includes('LIMO_MODULE_BUILD'));
 
 check('Limo 2.16.6 Apps tab contains only practical app destinations',app.includes("openSubMenu('games')")&&app.includes("openSubMenu('music')")&&app.includes("openSubMenu('market')")&&app.includes("openSubMenu('news')")&&!app.includes("data-category=\"comms\""));
 check('Limo Live is manual, privacy-disclosed translation handoff',addon.includes('function renderLimoLive()')&&addon.includes('translate.google.com')&&addon.includes('ترجمه خودکار پیام‌های چت نیست'));
@@ -311,7 +311,7 @@ check('2.17.7 service worker forces a fresh viewport-fix cache',sw.includes('lim
 check('2.17.7 no escaped newline token is emitted between head and body',!app.includes('</style>n\\</head>')&&!app.includes('</style>\\n</head>'));
 
 
-check('2.17.10 Arabic language is selectable and saved with RTL direction',app.includes("['fa','en','ar'].includes(locale)")&&app.includes("setAppLanguage('ar','rtl')")&&app.includes("window.LimoLocale?.set(locale)"));
+check('2.17.10 Arabic language is selectable and saved with RTL direction',app.includes("['fa','en','ar'].includes(locale)")&&app.includes("setAppLanguage('ar','rtl')")&&core.includes('window.ensureLimoLocale'));
 check('2.17.10 locale module is loaded and cached by the service worker',core.includes("loadLimoModule('locale','limo-locale.js','LimoLocale'")&&sw.includes('limo-locale\\.js')&&sw.includes('limo-chat-v2.17.10-modular-startup'));
 check('2.17.10 Limo Studio groups theme accent text size and font controls',app.includes('Limo Studio · پوسته و ظاهر')&&app.includes('نوع قلم برنامه')&&app.includes('setAppFont'));
 check('2.17.10 browser title remains LimoChat and visible app version increments',app.includes('<title>LimoChat</title>')&&app.includes('نسخه 2.17.10'));
@@ -348,5 +348,5 @@ check('2.17.10 session profile reads have a bounded abort signal',core.includes(
 check('2.17.10 splash fallback is bounded and removes the offline guest action',core.includes('}, 5000);')&&core.includes('}, 3600);')&&!read('index.html').includes('بازکردن ابزارهای آفلاین'));
 check('2.17.10 screen and submenu transitions use compositor transforms and respect reduced motion',css.includes('@media (prefers-reduced-motion:no-preference)')&&css.includes('translate3d(')&&css.includes('@media(prefers-reduced-motion:reduce)'));
 
-const report = `LimoChat 2.17.10 complete roadmap checks (syntax fix): ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
+const report = `LimoChat 2.17.10 modular startup and performance checks
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
