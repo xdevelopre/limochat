@@ -452,16 +452,17 @@
   };
   const fromB64 = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
   const conversationKey = (a,b) => [String(a).toLowerCase(),String(b).toLowerCase()].sort().join(':');
-  async function deriveSecureKey(phrase, conv) {
+  async function deriveSecureKey(phrase, conv, version = 1) {
     const material = await crypto.subtle.importKey('raw',new TextEncoder().encode(phrase),'PBKDF2',false,['deriveKey']);
-    const salt = new TextEncoder().encode('limo-chat-2.14-e2ee|' + conv);
+    const salt = new TextEncoder().encode(version >= 2 ? 'limo-encrypt-formula-v2|' + conv : 'limo-chat-2.14-e2ee|' + conv);
     return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:310000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
   }
+  const lefAad = (conv,sender,recipient) => new TextEncoder().encode('Limo Encrypt Formula|v2|' + conv + '|' + sender + '|' + recipient);
   function renderSecure() {
     if (!requireUser()) return;
     securePeer = null; securePhrase = null; secureConversation = null;
-    setPage('Security Chat · Beta',
-      '<div class="l14-card"><h3>' + t('گفتگوی رمزنگاری‌شده','Encrypted conversation') + '</h3><p class="l14-muted">' + t('شناسه UUID مخاطب و یک عبارت مشترک حداقل ۱۲ کاراکتری وارد کنید. عبارت را از راهی مستقل و امن با مخاطب به اشتراک بگذارید. این نسخه از رمزنگاری AES-GCM روی دستگاه استفاده می‌کند.','Enter the recipient UUID and a shared passphrase of at least 12 characters. Exchange the phrase with the recipient through a separate trusted channel. This beta encrypts messages locally with AES-GCM.') + '</p>' +
+    setPage('Limo Encrypt Formula (LEF) · Beta',
+      '<div class="l14-card"><h3>' + t('گفتگوی رمزنگاری‌شده','Encrypted conversation') + '</h3><p class="l14-muted">' + t('شناسه UUID مخاطب و یک عبارت مشترک حداقل ۱۲ کاراکتری وارد کنید. عبارت را از راهی مستقل و امن با مخاطب به اشتراک بگذارید. این نسخه از LEF v2 با AES-GCM، کلید مشتق‌شده PBKDF2 و احراز اصالت فراداده پیام استفاده می‌کند.','Enter the recipient UUID and a shared passphrase of at least 12 characters. Exchange the phrase with the recipient through a separate trusted channel. This beta uses LEF v2: AES-GCM, PBKDF2-derived keys and authenticated message metadata.') + '</p>' +
       '<input id="l14-sec-peer" class="l14-input" dir="ltr" placeholder="Recipient user UUID">' +
       '<input id="l14-sec-phrase" class="l14-input" type="password" minlength="12" autocomplete="off" placeholder="' + t('عبارت مشترک حداقل ۱۲ کاراکتری','Shared passphrase (12+ characters)') + '">' +
       '<button class="l14-btn" onclick="LimoV214.openSecureConversation()">' + t('بازکردن گفتگوی امن','Open encrypted chat') + '</button></div>' +
@@ -481,20 +482,23 @@
   async function loadSecureMessages() {
     const panel = $('l14-secure-panel');
     if (!panel || !securePeer || !securePhrase) return;
-    const result = await db.from('limo_secure_messages').select('id,sender_id,recipient_id,ciphertext,iv,created_at').eq('conversation_key',secureConversation).order('created_at',{ascending:true}).limit(100);
+    const result = await db.from('limo_secure_messages').select('id,sender_id,recipient_id,ciphertext,iv,format_version,created_at').eq('conversation_key',secureConversation).order('created_at',{ascending:true}).limit(100);
     if (result.error) {
       panel.innerHTML = '<div class="l14-status">' + t('جدول Security Chat هنوز ایجاد نشده است؛ Migration نسخه ۲.۱۴ را اجرا کنید. جزئیات: ','Run the Limo 2.14 migration first. Details: ') + esc(result.error.message) + '</div>';
       return;
     }
-    let key;
-    try { key = await deriveSecureKey(securePhrase,secureConversation); }
-    catch (error) { panel.textContent = t('ساخت کلید رمزنگاری ناموفق بود: ','Could not derive the encryption key: ') + error.message; return; }
+    const keyCache = new Map();
+    const getKey = async version => { const v=Number(version||1)>=2?2:1; if(!keyCache.has(v))keyCache.set(v,await deriveSecureKey(securePhrase,secureConversation,v)); return keyCache.get(v); };
     const rows = result.data || [];
     const decrypted = await Promise.all(rows.map(async row => {
       try {
-        const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(row.iv)},key,fromB64(row.ciphertext));
+        const version=Number(row.format_version||1)>=2?2:1;
+        const key=await getKey(version);
+        const algorithm={name:'AES-GCM',iv:fromB64(row.iv)};
+        if(version>=2)algorithm.additionalData=lefAad(secureConversation,row.sender_id,row.recipient_id);
+        const clear = await crypto.subtle.decrypt(algorithm,key,fromB64(row.ciphertext));
         return {row:row,text:new TextDecoder().decode(clear),ok:true};
-      } catch (_) { return {row:row,text:t('[رمزگشایی ناموفق: عبارت مشترک اشتباه است]','[Decryption failed: check the shared passphrase]'),ok:false}; }
+      } catch (_) { return {row:row,text:t('[رمزگشایی ناموفق: عبارت مشترک یا فراداده پیام نامعتبر است]','[Decryption failed: check the passphrase or authenticated metadata]'),ok:false}; }
     }));
     panel.innerHTML = '<div class="l14-item-head"><b>' + t('گفتگوی رمزنگاری‌شده','Encrypted conversation') + '</b><small>' + rows.length + ' / 100</small></div>' +
       '<div class="l14-status">' + t('پیام‌ها فقط در این دستگاه رمزگشایی می‌شوند.','Messages are decrypted only on this device.') + '</div>' +
@@ -510,10 +514,12 @@
     if (!body) return;
     if (body.length > 4000) return toast(t('پیام بیش از حد طولانی است.','Message is too long.'));
     try {
-      const key = await deriveSecureKey(securePhrase,secureConversation);
+      const version=2;
+      const key = await deriveSecureKey(securePhrase,secureConversation,version);
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const cipher = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,new TextEncoder().encode(body)));
-      const result = await db.from('limo_secure_messages').insert({conversation_key:secureConversation,sender_id:uid(),recipient_id:securePeer,ciphertext:toB64(cipher),iv:toB64(iv)});
+      const algorithm={name:'AES-GCM',iv,additionalData:lefAad(secureConversation,uid(),securePeer)};
+      const cipher = new Uint8Array(await crypto.subtle.encrypt(algorithm,key,new TextEncoder().encode(body)));
+      const result = await db.from('limo_secure_messages').insert({conversation_key:secureConversation,sender_id:uid(),recipient_id:securePeer,ciphertext:toB64(cipher),iv:toB64(iv),format_version:version});
       if (result.error) return toast(t('ارسال پیام رمزنگاری‌شده ناموفق بود: ','Could not send encrypted message: ') + result.error.message);
       field.value = '';
       await loadSecureMessages();
