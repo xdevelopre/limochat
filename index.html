@@ -21,7 +21,7 @@ body{margin:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--tex
 button,input,textarea{font:inherit}
 button{cursor:pointer}
 #app{position:relative;width:100%;max-width:520px;height:100dvh;overflow:hidden;background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);display:flex;flex-direction:column;box-shadow:var(--shadow)}
-/* LimoChat 2.17.8: app canvas always occupies the complete browser viewport */
+/* LimoChat 2.17.10: app canvas always occupies the complete browser viewport */
 html,body{width:100%;min-width:0;max-width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}
 body{display:flex;align-items:stretch;justify-content:stretch}
 #app{width:100%;max-width:none;min-width:0;height:100dvh;height:100svh;min-height:100%;border:0;border-radius:0;box-shadow:none}
@@ -643,7 +643,7 @@ html[data-theme="carbon"]{
         <span class="tg-settings-icon tg-green"><i class="fa-solid fa-shield-halved"></i></span><span class="tg-settings-row-copy"><b>حریم خصوصی</b><small>اطلاعات و کنترل‌های امنیتی حساب</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
     </section>
-    <div class="tg-settings-version">LimoChat 2.17.8<br><small>پیام‌رسان لیمو چت</small></div>
+    <div class="tg-settings-version">LimoChat 2.17.10<br><small>پیام‌رسان لیمو چت</small></div>
   </div>
 </section>
   <section id="screen-profile" class="screen"><header class="topbar"><button class="icon-btn" onclick="switchTab('settings')" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title" style="color:var(--text);font-size:19px">پروفایل من</div><button class="icon-btn" onclick="openSubMenu('account')" aria-label="ویرایش پروفایل"><i class="fa-solid fa-pen"></i></button></header><div class="profile-page-scroll"><div class="profile-hero-card"><button type="button" class="profile-avatar-button" onclick="openProfileAvatarPicker()" aria-label="تغییر تصویر پروفایل"><div class="avatar profile-page-avatar" id="profile-page-avatar">ل</div><span class="profile-camera-badge"><i class="fa-solid fa-camera"></i></span></button><h1 class="profile-hero-name" id="profile-page-name">کاربر لیمو</h1><p class="profile-hero-username" id="profile-page-username">@user</p><p class="profile-hero-bio" id="profile-page-bio">برای معرفی خود، بیوگرافی اضافه کنید.</p><span class="profile-status-pill" id="profile-page-status"><i class="fa-solid fa-user-check"></i> حساب رایگان</span><div class="profile-action-grid"><button class="btn" onclick="openSubMenu('account')"><i class="fa-solid fa-user-pen"></i> ویرایش پروفایل</button><button class="btn outline" onclick="shareMyProfile()"><i class="fa-solid fa-share-nodes"></i> اشتراک‌گذاری</button></div></div><div class="profile-info-card"><div class="profile-info-row"><span>نام نمایشی</span><b id="profile-info-name">—</b></div><div class="profile-info-row"><span>آیدی کاربری</span><b id="profile-info-username" dir="ltr">—</b></div><div class="profile-info-row"><span>شناسه Limo</span><b id="profile-info-id" dir="ltr">—</b></div><div class="profile-info-row"><span>وضعیت اشتراک</span><b id="profile-info-premium">رایگان</b></div></div><div id="profile-avatar-access" class="profile-avatar-premium-note"></div><button class="btn outline full" onclick="openSubMenu('premium')"><i class="fa-solid fa-crown"></i> امکانات اشتراک ویژه</button></div></section>
@@ -657,7 +657,7 @@ html[data-theme="carbon"]{
   <div class="toast" id="toast"></div>
 </div>
 <script>
-/* مستقل از Supabase و تمام ماژول‌های خارجی: اجازه نده اسپلش برای همیشه بماند. */
+/* مستقل از Supabase: در صورت خطای کامل ماژول، کاربر را روی اسپلش نگه ندار. */
 (function () {
   var guardTimer = window.setTimeout(function () {
     var splash = document.getElementById('screen-splash');
@@ -667,19 +667,18 @@ html[data-theme="carbon"]{
     auth.classList.add('active');
     var card = auth.querySelector('.auth-card');
     if (!card || document.getElementById('limo-boot-recovery')) return;
-    card.querySelectorAll('.field,#auth-submit,#google-auth-button,.auth-switch').forEach(function (el) { el.hidden = true; });
     var notice = document.createElement('div');
     notice.id = 'limo-boot-recovery';
     notice.setAttribute('role', 'alert');
-    notice.style.cssText = 'padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--panel);text-align:center;line-height:2;font-size:13px';
-    notice.textContent = 'راه‌اندازی آنلاین کامل نشد. می‌توانید ابزارهای آفلاین دستگاه را باز کنید؛ ورود و همگام‌سازی پیام‌ها به اینترنت نیاز دارند.';
+    notice.style.cssText = 'padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--panel);text-align:center;line-height:1.8;font-size:12px;margin-top:12px';
+    notice.textContent = 'راه‌اندازی کامل نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید.';
     var retry = document.createElement('button');
     retry.type = 'button';
     retry.className = 'btn full';
     retry.textContent = 'تلاش دوباره';
     retry.addEventListener('click', function () { window.location.reload(); });
-    var offline = document.createElement('button'); offline.type='button'; offline.className='btn outline full'; offline.textContent='بازکردن ابزارهای آفلاین'; offline.addEventListener('click',function(){ location.href='./offline.html'; }); card.append(notice, offline, retry);
-  }, 10000);
+    card.append(notice, retry);
+  }, 6500);
   window.__limoClearBootGuard = function () { window.clearTimeout(guardTimer); };
 })();
 </script>
@@ -1316,7 +1315,7 @@ function finishBootstrap(session) {
   bootstrapPending = false;
   clearTimeout(bootstrapTimer);
   // Keep the splash brief, but never let a stalled profile request trap the user here.
-  const remaining = Math.max(0, 350 - (Date.now() - splashStartedAt));
+  const remaining = Math.max(0, 120 - (Date.now() - splashStartedAt));
   setTimeout(() => {
     let settled = false;
     const failSafe = setTimeout(() => {
@@ -1325,7 +1324,7 @@ function finishBootstrap(session) {
       console.error('Initial session restore timed out; returning to authentication screen.');
       showToast('بارگذاری حساب بیش از حد طول کشید؛ اتصال اینترنت را بررسی و دوباره تلاش کنید.');
       openAuth();
-    }, 5500);
+    }, 3500);
     Promise.resolve().then(() => applySession(session)).then(ready => {
       if (settled) return;
       settled = true;
@@ -1348,7 +1347,7 @@ bootstrapTimer = setTimeout(() => {
     showToast('بازیابی نشست انجام نشد؛ دوباره وارد شوید.');
     openAuth();
   }
-}, 5500);
+}, 2500);
 
 let sessionInitUid = null;
 let sessionInitPromise = null;
@@ -1678,7 +1677,11 @@ function getLimoOAuthRedirect(){
 supabase.auth.onAuthStateChange((event, session) => {
   // Persist each signed-in identity in a separate local account slot. Passwords are never stored.
   if(session && ['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)) void rememberCurrentAccount(session);
-  if (event === 'INITIAL_SESSION' && bootstrapPending) finishBootstrap(session);
+  if (event === 'INITIAL_SESSION') {
+    if (bootstrapPending) finishBootstrap(session);
+    else if (session) setTimeout(() => { void applySession(session).catch(error => console.error('Late initial session restore:', error)); }, 0);
+    else if ($('screen-splash')?.classList.contains('active')) openAuth();
+  }
   else if (['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED', 'TOKEN_REFRESHED'].includes(event)) setTimeout(async () => {
     try { const ready=await applySession(session); if(ready&&session) await rememberCurrentAccount(session); }
     catch(error){console.error('Auth state update:',error);}
@@ -2858,7 +2861,7 @@ window.renderSubMenu = key => {
     const locale=userPrefs.locale||'fa'; const direction=userPrefs.direction||(locale==='en'?'ltr':'rtl');
     html=`<div class="setting-card"><h3>زبان بخش‌های چندزبانه</h3><div class="setting-line"><span>فارسی</span><input type="radio" name="limo-locale" ${locale==='fa'?'checked':''} onchange="setAppLanguage('fa','rtl')"></div><div class="setting-line"><span>English</span><input type="radio" name="limo-locale" ${locale==='en'?'checked':''} onchange="setAppLanguage('en','ltr')"></div><div class="setting-line"><span>العربية</span><input type="radio" name="limo-locale" ${locale==='ar'?'checked':''} onchange="setAppLanguage('ar','rtl')"></div><p class="help">این انتخاب بر بخش‌های چندزبانه و قالب تاریخ اثر می‌گذارد؛ برخی متن‌های اصلی رابط هنوز فارسی هستند.</p></div><div class="setting-card"><h3>جهت نمایش</h3><div class="setting-line"><span>راست‌چین (RTL)</span><input type="radio" name="limo-direction" ${direction==='rtl'?'checked':''} onchange="setAppDirection('rtl')"></div><div class="setting-line"><span>چپ‌چین (LTR)</span><input type="radio" name="limo-direction" ${direction==='ltr'?'checked':''} onchange="setAppDirection('ltr')"></div></div><div class="setting-card"><h3>مترجم خودکار پیام‌ها</h3><div class="setting-line"><span>ترجمه پیام‌های دریافتی به زبان انتخاب‌شده</span><input class="switch" type="checkbox" id="pref-auto-translate" ${userPrefs.autoTranslate?'checked':''} onchange="setAutoTranslate(this.checked)"></div><p class="help">برای ترجمه، متن پیام‌های دریافتی به Google Translate فرستاده می‌شود. این قابلیت فقط با فعال‌سازی خودت کار می‌کند و ترجمه‌ها روی سرور لیمو ذخیره نمی‌شوند.</p></div>`;
   } else if (key === 'about') {
-    title.textContent = 'درباره لیمو چت'; html = `<div class="setting-card" style="text-align:center;padding:26px"><div class="brand-mark"><img src="./logo.svg" alt="Limo Chat"></div><h2>لیمو چت</h2><p>نسخه 2.17.8</p><p><b>ساخته شده توسط امیرمحمد انصاری جابری</b></p><p>پیام‌رسان وب با رابط فارسی، Supabase و قابلیت نصب PWA. تماس‌ها و E2EE محدودیت‌های این نسخه را دارند؛ گزارش TEST-REPORT.md را ببینید.</p><button class="btn outline full" onclick="copyInvite()">کپی لینک رسمی لیموچت</button></div>`;
+    title.textContent = 'درباره لیمو چت'; html = `<div class="setting-card" style="text-align:center;padding:26px"><div class="brand-mark"><img src="./logo.svg" alt="Limo Chat"></div><h2>لیمو چت</h2><p>نسخه 2.17.10</p><p><b>ساخته شده توسط امیرمحمد انصاری جابری</b></p><p>پیام‌رسان وب با رابط فارسی، Supabase و قابلیت نصب PWA. تماس‌ها و E2EE محدودیت‌های این نسخه را دارند؛ گزارش TEST-REPORT.md را ببینید.</p><button class="btn outline full" onclick="copyInvite()">کپی لینک رسمی لیموچت</button></div>`;
   } else {
     title.textContent = 'تنظیمات';
     html = `<div class="setting-card"><h3>این بخش تعریف نشده است</h3><p>این گزینه در نسخه ۲.۰۱ هنوز صفحه عملیاتی ندارد. برای جلوگیری از نمایش یک صفحه خالی، این پیام راهنما نمایش داده می‌شود.</p><button class="btn outline full" onclick="closeSubMenu()">بازگشت به تنظیمات</button></div>`;
