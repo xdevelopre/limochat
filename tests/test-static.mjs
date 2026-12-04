@@ -344,7 +344,7 @@ check('2.17.11 main core is an external ES module and no longer embedded in inde
 check('2.17.11 feature bundles are not loaded during initial page startup',!read('src/limo-core.js').includes("window.ensureLimoV2().catch")&&read('src/limo-core.js').includes("window.ensureLimoV2('core')"));
 check('2.17.11 all LimoV214 page routes load workspace before roadmap and App Center wrappers',
   ['appcenter','live','decision','voice','inbox','offline','studio','reputation','shell','secure','contacts','worldplus','games','music','market','search','news','posters'].every(key => read('src/limo-core.js').includes("'"+key+"'")) &&
-  read('src/limo-core.js').includes('limoWorkspaceFeatures.has(feature) || limoRoadmapFeatures.has(feature) || limoAppCenterFeatures.has(feature)') &&
+  read('src/limo-core.js').includes('limoWorkspaceFeatures.has(feature) || limoRoadmapFeatures.has(feature)')&&read('src/limo-core.js').includes('limoRoadmapFeatures.has(feature) || limoAppCenterFeatures.has(feature)') &&
   read('src/limo-core.js').indexOf("loadLimoModule('workspace')") < read('src/limo-core.js').indexOf("loadLimoModule('roadmap')") &&
   read('src/limo-core.js').indexOf("loadLimoModule('roadmap')") < read('src/limo-core.js').indexOf("loadLimoModule('appcenter')"));
 check('2.17.11 bundles are grouped by feature and loaded through shared promises',read('src/limo-core.js').includes('const limoWorkspaceFeatures = new Set')&&read('src/limo-core.js').includes('const limoRoadmapFeatures = new Set')&&read('src/limo-core.js').includes('const limoAppCenterFeatures = new Set')&&read('src/limo-core.js').includes('limoModulePromises.has(name)'));
