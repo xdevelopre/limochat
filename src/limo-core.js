@@ -159,10 +159,15 @@ window.deleteLimoAccount=async()=>{
 };
 
 window.updateComposerActionButton = () => {
-  const input=$('message-input'),button=$('message-send-button');if(!input||!button)return;
+  const input=$('message-input'),button=$('voice-record-button');if(!input||!button)return;
   const hasText=!!input.value.trim();
-  button.innerHTML=hasText?'<i class="fa-solid fa-arrow-up"></i><span class="expiry-dot"></span>':'<i class="fa-solid fa-paper-plane"></i><span class="expiry-dot"></span>';button.hidden=!hasText;
-  button.setAttribute('aria-label',hasText?'ارسال پیام':'ارسال');
+  if(button.dataset.mode!==(hasText?'send':'voice')){
+    button.dataset.mode=hasText?'send':'voice';
+    const icon=button.querySelector('.composer-action-icon');
+    if(icon)icon.className='fa-solid '+(hasText?'fa-arrow-up':'fa-microphone')+' composer-action-icon';
+  }
+  button.setAttribute('aria-label',hasText?'ارسال پیام':'نگه‌داشتن برای ضبط صدا؛ لمس برای پیوست');
+  button.classList.toggle('has-expiry',Number($('limo-expiry-select')?.value||0)>0);
 };
 window.openComposerActions = () => {
   const overlay=$('action-overlay'),root=$('action-items'),title=$('action-title');if(!overlay||!root)return;
@@ -173,23 +178,39 @@ window.openComposerActions = () => {
 };
 window.handleComposerActionClick = event => {
   if(composerVoiceHoldTriggered){composerVoiceHoldTriggered=false;event?.preventDefault?.();return;}
-  if($('message-input')?.value.trim()){window.sendMessage();return;}window.openComposerActions();
+  if($('message-input')?.value.trim()){window.sendMessage();return;}
+  window.openComposerActions();
 };
-window.beginComposerVoiceHold = event => {
-  if($('message-input')?.value.trim())return;
+window.beginComposerPointer = event => {
+  if($('message-input')?.value.trim()){window.beginExpiryHold(event);return;}
   clearTimeout(composerVoiceHoldTimer);composerVoiceHoldTriggered=false;composerVoiceHoldReleased=false;composerVoiceHoldStarting=false;
   composerVoiceHoldTimer=setTimeout(async()=>{
     composerVoiceHoldTriggered=true;composerVoiceHoldStarting=true;
-    try{await window.ensureLimoV2();await window.startLimoVoiceNote?.();$('voice-record-button')?.classList.add('recording');if(composerVoiceHoldReleased){await window.startLimoVoiceNote?.();$('voice-record-button')?.classList.remove('recording');}}
-    catch(error){showToast('شروع ضبط صدا ناموفق بود: '+(error?.message||''));}
-    finally{composerVoiceHoldStarting=false;}
-  },420);
+    const button=$('voice-record-button');
+    try{
+      await window.ensureLimoV2();
+      await window.startLimoVoiceNote?.();
+      button?.classList.add('recording');
+      if(composerVoiceHoldReleased)await window.stopLimoVoiceNote?.();
+    }catch(error){showToast('شروع ضبط صدا ناموفق بود: '+(error?.message||''));}
+    finally{composerVoiceHoldStarting=false;if(composerVoiceHoldReleased)button?.classList.remove('recording');}
+  },320);
 };
-window.endComposerVoiceHold = () => {
-  clearTimeout(composerVoiceHoldTimer);composerVoiceHoldReleased=true;
-  if(composerVoiceHoldTriggered&&!composerVoiceHoldStarting){void window.startLimoVoiceNote?.();$('voice-record-button')?.classList.remove('recording');}
+window.endComposerPointer = event => {
+  if($('message-input')?.value.trim()){window.endExpiryHold(event);return;}
+  clearTimeout(composerVoiceHoldTimer);
+  if(!composerVoiceHoldTriggered)return;
+  composerVoiceHoldReleased=true;
+  if(!composerVoiceHoldStarting){void window.stopLimoVoiceNote?.();$('voice-record-button')?.classList.remove('recording');}
 };
-window.cancelComposerVoiceHold = () => {clearTimeout(composerVoiceHoldTimer);if(composerVoiceHoldTriggered)window.endComposerVoiceHold();};
+window.cancelComposerPointer = () => {
+  if($('message-input')?.value.trim()){window.cancelExpiryHold();return;}
+  clearTimeout(composerVoiceHoldTimer);
+  if(composerVoiceHoldTriggered){
+    composerVoiceHoldReleased=true;
+    if(!composerVoiceHoldStarting){void window.stopLimoVoiceNote?.();$('voice-record-button')?.classList.remove('recording');}
+  }
+};
 document.addEventListener('DOMContentLoaded',()=>window.updateComposerActionButton?.(),{once:true});
 window.toggleAuthMode = () => {
   isLoginMode = !isLoginMode;
