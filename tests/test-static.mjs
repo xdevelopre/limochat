@@ -315,7 +315,7 @@ check('2.17.7 no escaped newline token is emitted between head and body',!app.in
 
 
 check('2.17.11 Arabic language is selectable and saved with RTL direction',app.includes("['fa','en','ar'].includes(locale)")&&app.includes("setAppLanguage('ar','rtl')")&&app.includes("window.LimoLocale?.set(locale)"));
-check('2.17.11 locale module is loaded lazily and cached by the service worker',read('src/limo-core.js').includes("./limo-locale.js?build=21806-locale")&&sw.includes('limo-locale\\.js')&&sw.includes('limo-chat-v2.19.6-module-warmup'));
+check('2.17.11 locale module is loaded lazily and cached by the service worker',read('src/limo-core.js').includes("./limo-locale.js?build=21808-locale")&&sw.includes('limo-locale\\.js')&&sw.includes('limo-chat-v2.19.6-module-warmup'));
 check('2.17.11 Limo Studio groups theme accent text size and font controls',app.includes('Limo Studio · پوسته و ظاهر')&&app.includes('نوع قلم برنامه')&&app.includes('setAppFont'));
 check('2.17.11 browser title remains LimoChat and visible app version increments',app.includes('<title>LimoChat</title>')&&app.includes('نسخه 2.17.11'));
 check('2.17.11 Arabic locale source includes Arabic strings and skips message content',read('src/limo-locale.js').includes("ar:{")&&read('src/limo-locale.js').includes(".msg-text,.message-bubble")&&read('src/limo-locale.js').includes("[data-no-translate]"));
@@ -429,8 +429,8 @@ check('2.19.5 verification and exact-text moderation RPCs are admin-only',read('
 check('2.19.6 warms core, workspace, roadmap and app center concurrently after session-ready',read('src/limo-core.js').includes("preloadLimoModuleChain('appcenter')")&&read('src/limo-core.js').includes("preloadLimoModule('locale')")&&read('src/limo-core.js').includes("timeout: 900"));
 check('2.19.6 versioned JavaScript modules use cache-first service-worker delivery',read('sw.js').includes('versionedModule=code')&&read('sw.js').includes('if(cached)return cached')&&read('sw.js').includes("u.searchParams.has('build')"));
 check('2.19.6 module execution remains ordered to preserve feature registration',read('src/limo-core.js').includes("await loadLimoModule('core')")&&read('src/limo-core.js').includes("await loadLimoModule('workspace')")&&read('src/limo-core.js').includes("await loadLimoModule('roadmap')"));
-check('2.19.7 locale translation is idempotent and does not create an endless characterData mutation loop',read('src/limo-locale.js').includes('node.nodeValue!==translated')&&read('src/limo-locale.js').includes("node.getAttribute(attr)!==translated")&&read('src/limo-locale.js').includes("record.type==='characterData'"));
-check('2.19.7 locale module receives a fresh cache-busting build URL',read('src/limo-core.js').includes('limo-locale.js?build=21807-locale')&&read('index.html').includes('LimoChat 2.19.7'));
+check('2.19.8 locale module only translates active UI and observes inserted nodes without full-page scans',read('src/limo-locale.js').includes('node.nodeValue!==translated')&&read('src/limo-locale.js').includes("node.getAttribute(attr)!==translated")&&read('src/limo-locale.js').includes("observer.observe(document.body,{subtree:true,childList:true})")&&!read('src/limo-locale.js').includes('characterData:true')&&read('src/limo-locale.js').includes("document.querySelector('#submenu.active')"));
+check('2.19.8 locale module receives a fresh cache-busting build URL',read('src/limo-core.js').includes('limo-locale.js?build=21807-locale')&&read('index.html').includes('LimoChat 2.19.7'));
 
 const report = `LimoChat 2.19.7 requested-feature checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
