@@ -366,5 +366,12 @@ check('2.18.1 tab navigation records one history entry and restores selected tab
 check('2.18.1 nested app pages support browser back to the previous App Center page',read('index.html').includes("button.dataset.app")&&read('index.html').includes("button.dataset.game")&&read('index.html').includes('restoreAppPage(state)'));
 check('2.18.1 chat and submenu close controls use browser history when available',read('index.html').includes('window.closeChatRoom = function ()')&&read('index.html').includes('window.closeSubMenu = function ()'));
 
+
+const loaderCore=read('src/limo-core.js');
+check('2.18.2 lazy module requests time out and clear their timer',loaderCore.includes('Promise.race([importTask, timeoutTask])')&&loaderCore.includes('18000')&&loaderCore.includes('clearTimeout(timeoutId)'));
+check('2.18.2 failed module loads can be retried',loaderCore.includes("limoModulePromises.delete(name)")&&loaderCore.includes("retry.textContent='تلاش دوباره'")&&loaderCore.includes("window.openSubMenu(key)"));
+check('2.18.2 module loading yields a frame before feature evaluation',loaderCore.includes('const nextLimoFrame = () => new Promise')&&loaderCore.includes('await nextLimoFrame()'));
+check('2.18.2 stale module loads cannot render over a newer navigation state',loaderCore.includes('submenuLoadEpoch')&&loaderCore.includes('epoch !== submenuLoadEpoch'));
+
 const report = `LimoChat 2.17.11 performance checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
