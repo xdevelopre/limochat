@@ -407,6 +407,7 @@ check('2.19.0 wallpaper includes a custom Limo brand pattern',composerMarkup.inc
 check('2.19.0 offline outbox registers Background Sync and SW notifies authenticated clients',composerCore.includes("registration.sync.register('limo-outbox')")&&swFile.includes("event.tag==='limo-outbox'")&&swFile.includes("LIMO_OUTBOX_SYNC"));
 check('2.19.0 service worker static host allowlist is valid JavaScript',swFile.includes("new Set(['cdnjs.cloudflare.com'])"));
 check('2.19.0 send button is hidden until text is entered',composerCore.includes('button.hidden=!hasText')&&composerMarkup.includes('.send-btn[hidden]{display:none!important}'));
+check('2.19.0 short taps remain clickable while pointer hold is reserved for voice',composerCore.includes("if($('message-input')?.value.trim())return;\n  clearTimeout(composerVoiceHoldTimer)")&&!composerCore.includes("if($('message-input')?.value.trim())return;event?.preventDefault?.();"));
 check('2.19.0 message synchronization retains Supabase Realtime listeners',composerCore.includes("table: 'messages'")&&composerCore.includes("table: 'global_messages'")&&composerCore.includes(".subscribe(status =>"));
 
 const report = `LimoChat 2.19.0 requested-feature checks: ${pass} passed, ${fail} failed\\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\\n')+'\\n';

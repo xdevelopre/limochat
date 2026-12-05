@@ -152,7 +152,7 @@ window.handleComposerActionClick = event => {
   if($('message-input')?.value.trim()){window.sendMessage();return;}window.openComposerActions();
 };
 window.beginComposerVoiceHold = event => {
-  if($('message-input')?.value.trim())return;event?.preventDefault?.();
+  if($('message-input')?.value.trim())return;
   clearTimeout(composerVoiceHoldTimer);composerVoiceHoldTriggered=false;composerVoiceHoldReleased=false;composerVoiceHoldStarting=false;
   composerVoiceHoldTimer=setTimeout(async()=>{
     composerVoiceHoldTriggered=true;composerVoiceHoldStarting=true;
