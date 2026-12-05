@@ -39,6 +39,7 @@ let callRole = null;
 let callMuted = false;
 let callSpeaker = true;
 let pendingIncoming = null;
+let incomingCallAccepting = false;
 let seenIceCandidates = new Set();
 let pendingIceCandidates = [];
 let currentSessionUid = null;
@@ -2981,21 +2982,47 @@ window.toggleCamera = () => {
 function watchIncomingCalls() {
   if (incomingCallChannel) removeChannel(incomingCallChannel);
   const receiveCall = row => {
-    if (pendingIncoming?.id === row.id || row.status !== 'ringing') return;
-    pendingIncoming = row; createAvatar($('call-avatar'), row.caller_name || 'ل'); showCallScreen(row.caller_name || 'تماس ورودی', 'در حال تماس...', true, row.call_type === 'video');
+    if (!row) return;
+    if (row.status !== 'ringing') {
+      if (pendingIncoming?.id === row.id) { pendingIncoming = null; cleanupCall(false); }
+      return;
+    }
+    // The INSERT arrives before the caller finishes creating and storing its SDP offer.
+    // Keep the pending call record fresh when the follow-up UPDATE delivers that offer.
+    if (pendingIncoming?.id === row.id) { pendingIncoming = row; return; }
+    pendingIncoming = row;
+    createAvatar($('call-avatar'), row.caller_name || 'ل');
+    showCallScreen(row.caller_name || 'تماس ورودی', row.offer ? 'تماس ورودی' : 'در حال آماده‌سازی تماس…', true, row.call_type === 'video');
   };
-  supabase.from('calls').select('*').eq('callee_id', currentUserData.uid).eq('status','ringing').then(({ data, error }) => { if (!error) (data || []).forEach(receiveCall); });
   incomingCallChannel = supabase.channel(uniqueTopic('incoming-calls-' + currentUserData.uid))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'calls', filter: `callee_id=eq.${currentUserData.uid}` }, payload => receiveCall(payload.new))
-    .subscribe();
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'calls', filter: `callee_id=eq.${currentUserData.uid}` }, payload => receiveCall(payload.new))
+    .subscribe(status => {
+      if (status === 'SUBSCRIBED') {
+        supabase.from('calls').select('*').eq('callee_id', currentUserData.uid).eq('status','ringing')
+          .then(({ data, error }) => { if (error) console.warn('Incoming call recovery:', error.message); else (data || []).forEach(receiveCall); });
+      }
+    });
 }
 window.acceptIncomingCall = async () => {
-  if (!pendingIncoming) return;
+  if (!pendingIncoming || incomingCallAccepting) return;
+  incomingCallAccepting = true;
   try {
-    const { data: call, error } = await supabase.from('calls').select('*').eq('id', pendingIncoming.id).single();
-    if (error) throw error;
-    if (!call.offer) { showToast('تماس هنوز در حال آماده‌سازی است؛ چند لحظه بعد دوباره پاسخ دهید.'); return; }
-    callRow = call; callRole = 'callee'; callMode = call.call_type === 'video' ? 'video' : 'audio';
+    const callId = pendingIncoming.id;
+    let call = null;
+    const deadline = Date.now() + 10000;
+    do {
+      const result = await supabase.from('calls').select('*').eq('id', callId).maybeSingle();
+      if (result.error) throw result.error;
+      call = result.data;
+      if (!call || call.status !== 'ringing') throw new Error('این تماس دیگر فعال نیست.');
+      callRow = call;
+      if (call.offer) break;
+      await new Promise(resolve => setTimeout(resolve, 300));
+    } while (Date.now() < deadline);
+    if (!call?.offer) throw new Error('پیشنهاد تماس دریافت نشد؛ اتصال اینترنت یا Realtime را بررسی کنید.');
+    pendingIncoming = null;
+    callRole = 'callee'; callMode = call.call_type === 'video' ? 'video' : 'audio';
     localStream = await navigator.mediaDevices.getUserMedia({
       audio: true,
       video: callMode === 'video' ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 360 } } : false
@@ -3017,7 +3044,7 @@ window.acceptIncomingCall = async () => {
     $('toggle-camera-button').hidden = callMode !== 'video';
   } catch (error) {
     console.error(error); showToast('پاسخ به تماس ممکن نشد: ' + error.message); cleanupCall();
-  }
+  } finally { incomingCallAccepting = false; }
 };
 window.declineIncomingCall = async () => {
   if (pendingIncoming) await supabase.from('calls').update({ status: 'declined', ended_at: new Date().toISOString() }).eq('id', pendingIncoming.id);
