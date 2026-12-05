@@ -826,8 +826,8 @@ async function loadAdminUserChats(){
   renderAdminChatList(data||[]);
   status('adminChatListStatus','فهرست گفتگوهای این حساب دریافت شد؛ دسترسی در سوابق ممیزی ثبت شد.','success');
   void loadAdminChatAccessLogs();
- }catch(e){if(requestId===adminChatRoomRequestId)err('adminChatListStatus',e);}
- finally{if(requestId===adminChatRoomRequestId)$('adminChatLoadChatsBtn').disabled=false;}
+ }catch(e){if(requestId===adminChatListRequestId)err('adminChatListStatus',e);}
+ finally{if(requestId===adminChatListRequestId)$('adminChatLoadChatsBtn').disabled=false;}
 }
 function adminChatMessageCard(row){
  const card=document.createElement('article');card.className='admin-chat-message';
