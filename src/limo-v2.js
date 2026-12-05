@@ -697,24 +697,49 @@
   });
   const localeOriginalText = new WeakMap();
   const localeOriginalAttrs = new WeakMap();
-  function applyBasicLocale(locale){
-    const english = locale === 'en';
-    const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;
-    while((node=walker.nextNode())){
+  function applyBasicLocale(locale,root=document.body){
+    if(!root)return;
+    const english=locale==='en';
+    const translateText=node=>{
+      if(!node||node.nodeType!==Node.TEXT_NODE)return;
       if(english){
-        const raw=node.nodeValue, key=raw.trim(), translated=basicTranslations[key];
-        if(translated && translated!==key){if(!localeOriginalText.has(node))localeOriginalText.set(node,raw);node.nodeValue=raw.replace(key,translated);}
-      } else if(localeOriginalText.has(node)) node.nodeValue=localeOriginalText.get(node);
-    }
-    document.querySelectorAll('input[placeholder],textarea[placeholder],button[aria-label],[title]').forEach(el=>{
+        const raw=node.nodeValue,key=raw.trim(),translated=basicTranslations[key];
+        if(translated&&translated!==key){
+          if(!localeOriginalText.has(node))localeOriginalText.set(node,raw);
+          const next=raw.replace(key,translated);
+          if(node.nodeValue!==next)node.nodeValue=next;
+        }
+      }else if(localeOriginalText.has(node)){
+        const original=localeOriginalText.get(node);
+        if(node.nodeValue!==original)node.nodeValue=original;
+      }
+    };
+    const translateAttributes=el=>{
+      if(!el||el.nodeType!==Node.ELEMENT_NODE)return;
       for(const attr of ['placeholder','aria-label','title']){
         if(!el.hasAttribute(attr))continue;
-        const value=el.getAttribute(attr), translated=basicTranslations[value];
-        let saved=localeOriginalAttrs.get(el);if(!saved){saved={};localeOriginalAttrs.set(el,saved);}
-        if(english && translated && translated!==value){if(!(attr in saved))saved[attr]=value;el.setAttribute(attr,translated);}
-        else if(!english && attr in saved){el.setAttribute(attr,saved[attr]);delete saved[attr];}
+        let saved=localeOriginalAttrs.get(el);
+        if(!saved){saved={};localeOriginalAttrs.set(el,saved);}
+        const current=el.getAttribute(attr);
+        if(english){
+          const original=attr in saved?saved[attr]:current;
+          const translated=basicTranslations[original];
+          if(translated&&translated!==original){
+            if(!(attr in saved))saved[attr]=original;
+            if(current!==translated)el.setAttribute(attr,translated);
+          }
+        }else if(attr in saved){
+          if(current!==saved[attr])el.setAttribute(attr,saved[attr]);
+          delete saved[attr];
+        }
       }
-    });
+    };
+    if(root.nodeType===Node.TEXT_NODE){translateText(root);return;}
+    if(root.nodeType!==Node.ELEMENT_NODE&&root.nodeType!==Node.DOCUMENT_FRAGMENT_NODE)return;
+    if(root.nodeType===Node.ELEMENT_NODE)translateAttributes(root);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
+    while((node=walker.nextNode()))translateText(node);
+    if(root.querySelectorAll)root.querySelectorAll('input[placeholder],textarea[placeholder],button[aria-label],[title]').forEach(translateAttributes);
   }
 
   function renderProfileId(){
@@ -816,7 +841,16 @@
   window.startLimoVoiceNote=startMainVoiceNote;
   window.stopLimoVoiceNote=async()=>{if(mainRecorder?.state==='recording'){const wait=Math.max(0,500-(Date.now()-mainRecordingStartedAt));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));if(mainRecorder?.state==='recording')mainRecorder.stop();}$('voice-record-button')?.classList.remove('recording');window.setComposerRecordingUI?.(false);};
 
-  document.documentElement.lang=prefs().locale==='en'?'en':'fa';document.documentElement.dir=prefs().direction==='ltr'?'ltr':'rtl';if(prefs().locale==='en')applyBasicLocale('en');const localeObserver=new MutationObserver(()=>{if(prefs().locale==='en')applyBasicLocale('en');});localeObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
+  const activeLocale=()=>prefs().locale==='en'?'en':'fa';
+  document.documentElement.lang=activeLocale();document.documentElement.dir=prefs().direction==='ltr'?'ltr':'rtl';
+  applyBasicLocale(activeLocale());
+  // Translate only newly inserted nodes. Watching characterData caused every
+  // translation to re-trigger a full-page scan and made chat/media interactions sluggish.
+  const localeObserver=new MutationObserver(records=>{
+    const locale=activeLocale();
+    for(const record of records)for(const node of record.addedNodes)applyBasicLocale(locale,node);
+  });
+  localeObserver.observe(document.body,{childList:true,subtree:true});
 
   // On sign-in, attempt due scheduled messages and queued text. This is not a push daemon:
   // the client must be open unless pg_cron is enabled in the Supabase project.
