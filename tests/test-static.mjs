@@ -434,7 +434,7 @@ check('2.19.8 locale module receives a fresh cache-busting build URL',read('src/
 check('2.19.8 feature module cache-buster loads the fixed bundle',read('src/limo-core.js').includes('./limo-v2.js?build=21809-core'));
 check('2.19.8 main feature module translates only added nodes and never observes characterData',read('src/limo-v2.js').includes('applyBasicLocale(locale,node)')&&read('src/limo-v2.js').includes("localeObserver.observe(document.body,{childList:true,subtree:true})")&&!read('src/limo-v2.js').includes('characterData:true'));
 check('2.19.8 main feature locale translation is scoped and idempotent',read('src/limo-v2.js').includes('function applyBasicLocale(locale,root=document.body)')&&read('src/limo-v2.js').includes('if(node.nodeValue!==next)node.nodeValue=next')&&read('src/limo-v2.js').includes('if(current!==translated)el.setAttribute(attr,translated)'));
-check('2.19.8 message reaction picker matches the database allowlist',read('src/limo-core.js').includes("['❤️','😂','👍','😮','😢','🔥','👏','🙏','🎉']")&&read('supabase/migrations/limochat-v2.02-migration.sql').includes("'❤️','😂','👍','😮','😢','🔥','👏','🙏','🎉'"));
+check('2.19.8 message reaction picker matches the database allowlist',read('src/limo-core.js').includes("['❤️','😂','👍','👎','😮','😢','🔥','🥰','😁','👏','🙏','🎉']")&&read('supabase/migrations/limochat-v2.05-migration.sql').includes("'❤️','😂','👍','👎','😮','😢','🔥','🥰','😁','👏','🙏','🎉'"));
 
 const report = `LimoChat 2.19.8 requested-feature checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
