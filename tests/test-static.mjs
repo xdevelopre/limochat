@@ -525,5 +525,8 @@ check('2.19.11 public rooms are listed only for rooms the selected user joined',
 check('2.19.11 public room messages are membership-scoped, paginated and audited',adminHtml.includes("rpc('limo_admin_get_room_messages'")&&adminRoomsSql.includes('TARGET_USER_IS_NOT_ROOM_MEMBER')&&adminRoomsSql.includes('read_room_messages')&&adminRoomsSql.includes('p_before_created_at'));
 check('2.19.11 access log action constraint includes public room inspection',adminRoomsSql.includes('list_user_rooms')&&adminRoomsSql.includes('read_room_messages'));
 
+const roomAuditFix=read('supabase/migrations/20261205172000_limo_v2_19_11_room_audit_fk_fix.sql');
+check('2.19.11 room audit stores a room_id in JSON details instead of the chats foreign key',adminHtml.includes("log.chat_id||log.details?.room_id")&&roomAuditFix.includes("'room_id',p_room_id")&&!roomAuditFix.includes("target_user_id,chat_id,action"));
+
 const report = `LimoChat 2.19.10 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
