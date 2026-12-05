@@ -45,7 +45,7 @@ check('2.16.6 settings profile identity and avatar controls are rendered',app.in
 check('v2.15 UI layer is not injected over the original v2.13 interface',!app.includes("await import('./src/limo-v2-15-ui.js"));
 check('v2.13 five-tab navigation remains in original document markup',app.includes("switchTab('main',this)")&&app.includes("switchTab('calls',this)")&&app.includes("switchTab('apps',this)")&&app.includes("switchTab('settings',this)")&&app.includes("switchTab('profile',this)") );
 check('v2.14 feature modules load on demand while the v2.15 UI override stays disabled',app.includes('await window.ensureLimoV2(key)')&&app.includes("workspace: { file: './limo-v2-14.js?build=21806-workspace'")&&!app.includes("await import('./src/limo-v2-15-ui.js"));
-check('module loader resolves sibling feature modules relative to the extracted core',app.includes("core: { file: './limo-v2.js?build=21806-core'")&&app.includes('new URL(spec.file, import.meta.url)'));
+check('module loader resolves sibling feature modules relative to the extracted core',app.includes("core: { file: './limo-v2.js?build=21809-core'")&&app.includes('new URL(spec.file, import.meta.url)'));
 check('module loader uses one shared dynamic import per module, without duplicate preflight downloads',app.includes('const importTask = import(moduleUrl.href)')&&app.includes('limoModulePromises.has(name)')&&app.includes('limoModulePromises.delete(name)')&&!app.includes('const probe = await fetch(moduleUrl'));
 check('module loader gives a useful file protocol warning',app.includes("location.protocol === 'file:'")&&app.includes('HTTPS'));
 check('module file exists beside index.html',fs.existsSync(path.join(root,'src/limo-v2.js')));
@@ -71,7 +71,7 @@ check('unread counters and read cursors exist',app.includes('unread-count')&&app
 check('pinned chats sorted before other private chats',app.includes('Number(pinned.has(b.id)) - Number(pinned.has(a.id))'));
 check('global messages include sender identity and avatar in bubbles',app.includes('msg-author')&&app.includes('senderAvatar'));
 check('message actions include reply/copy/thread/link/forward/report',app.includes("'مشاهده رشته'")&&app.includes("'کپی لینک'")&&app.includes("'فوروارد'")&&app.includes("'گزارش'"));
-check('reaction palette matches server allowlist',app.includes("['❤️','👍','👎','🔥','🥰','👏','😁','😂','😮','😢','🙏','🎉']")&&sql205.includes("'👎','😮','😢','🔥','🥰','😁','👏'"));
+check('reaction palette matches server allowlist',app.includes("['❤️','😂','👍','👎','😮','😢','🔥','🥰','😁','👏','🙏','🎉']")&&sql205.includes("'👎','😮','😢','🔥','🥰','😁','👏'"));
 check('notifications resolve sender profile and attachment labels',app.includes("from('profiles').select('display_name,username,avatar_url')")&&app.includes("'پیام صوتی'")&&app.includes("'فایل پیوست'"));
 check('browser and Push notifications are separate controls',app.includes('toggleNotifications')&&app.includes('togglePushNotifications'));
 check('message sends request Push delivery',app.includes('sendPushForMessage')&&mod.includes('window.requestPushDelivery?.(voiceRow?.id,table)'));
@@ -115,7 +115,7 @@ check('Google OAuth never sends local file localhost as redirect',app.includes('
 check('Google login uses account selection and useful provider errors',app.includes("prompt:'select_account'")&&app.includes('Google Provider و Client ID/Secret'));
 check('account switcher UI lists stored accounts',app.includes('saved-account-list')&&app.includes('حساب‌های این دستگاه')&&app.includes('با یک لمس'));
 
-check('standalone splash watchdog runs before the extracted core and has a retry action',app.indexOf('window.__limoClearBootGuard') < app.indexOf('<script type="module" src="./src/limo-core.js?build=21806-entry"></script>') && app.includes('}, 6000);') && app.includes('window.location.reload()'));
+check('standalone splash watchdog runs before the extracted core and has a retry action',app.indexOf('window.__limoClearBootGuard') < app.indexOf('<script type="module" src="./src/limo-core.js?build=21810-entry"></script>') && app.includes('}, 6000);') && app.includes('window.location.reload()'));
 check('boot watchdog is cleared only after the main module initializes',app.includes('window.__limoClearBootGuard?.();'));
 
 check('offline shell assets are pre-cached while core and optional modules cache on demand',sw.includes("./offline.html")&&sw.includes("./src/offline.js")&&sw.includes("./src/limo-motion.css")&&!sw.includes("'./src/limo-core.js'")&&sw.includes('limo-core\\.js'));
@@ -177,7 +177,7 @@ check('All App Center and new roadmap routes are included in lazy loading',['app
 check('2.17.1 preserves v2.13 base HTML and CSS shell',app.includes('<title>LimoChat</title>')&&app.includes('.bottom-nav{position:absolute;bottom:0')&&app.includes('.settings-v205{background:var(--bg)')&&app.includes('id="screen-settings"'));
 check('2.16.6 preserves the five requested bottom tabs', ['چت‌ها','تماس‌ها','برنامه‌ها','تنظیمات','پروفایل'].every(x=>app.includes(x)));
 check('2.16.6 preserves bounded current session initialization',app.includes('async function applySession(session)')&&app.includes('sessionInitPromise'));
-check('2.16.6 loads the v2.14 feature add-on lazily with the restored v2.13 shell',app.includes('limo-v2.js?build=21806-core')&&app.includes('limo-v2-14.js?build=21806-workspace'));
+check('2.16.6 loads the v2.14 feature add-on lazily with the restored v2.13 shell',app.includes('limo-v2.js?build=21809-core')&&app.includes('limo-v2-14.js?build=21806-workspace'));
 
 check('Limo 2.16.6 Apps tab contains only practical app destinations',app.includes("openSubMenu('games')")&&app.includes("openSubMenu('music')")&&app.includes("openSubMenu('market')")&&app.includes("openSubMenu('news')")&&!app.includes("data-category=\"comms\""));
 check('Limo Live is manual, privacy-disclosed translation handoff',addon.includes('function renderLimoLive()')&&addon.includes('translate.google.com')&&addon.includes('ترجمه خودکار پیام‌های چت نیست'));
@@ -342,7 +342,7 @@ check('2.17.9 optional Supabase preference and chat-state reads do not block aut
 
 
 
-check('2.17.11 main core is an external ES module and no longer embedded in index',read('index.html').includes('<script type="module" src="./src/limo-core.js?build=21806-entry"></script>')&&!read('index.html').includes('<script type="module">')&&read('src/limo-core.js').length>180000);
+check('2.17.11 main core is an external ES module and no longer embedded in index',read('index.html').includes('<script type="module" src="./src/limo-core.js?build=21810-entry"></script>')&&!read('index.html').includes('<script type="module">')&&read('src/limo-core.js').length>180000);
 check('2.17.11 feature bundles are not loaded during initial page startup',!read('src/limo-core.js').includes("window.ensureLimoV2().catch")&&read('src/limo-core.js').includes("window.ensureLimoV2('core')"));
 check('2.17.11 all LimoV214 page routes load workspace before roadmap and App Center wrappers',
   ['appcenter','live','decision','voice','inbox','offline','studio','reputation','shell','secure','contacts','worldplus','games','music','market','search','news','posters'].every(key => read('src/limo-core.js').includes("'"+key+"'")) &&
