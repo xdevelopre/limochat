@@ -64,7 +64,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.19.9', buildId: '21812-entry' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.19.10', buildId: '21910-entry' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -104,7 +104,7 @@ window.createPrivateCommunity = async (kind,name,raw='') => {
   try {
     let memberIds=[];
     if(usernames.length){const {data,error}=await supabase.from('profiles').select('id,username').in('username',usernames);if(error)throw error;memberIds=(data||[]).map(x=>x.id);if(memberIds.length!==usernames.length)throw new Error('یک یا چند آیدی پیدا نشد یا پروفایل قابل مشاهده نیست.');}
-    const {data:chatId,error}=await supabase.rpc('limo_create_private_community',{p_name:name.trim(),p_kind:kind,p_member_ids:memberIds});if(error)throw error;
+    const {data:chatId,error}=await supabase.rpc('create_limo_group',{group_name:name.trim(),member_ids:memberIds,make_channel:kind==='channel'});if(error)throw error;
     await loadChatList();
     const participants=[currentUserData.uid,...memberIds];
     await window.openChatRoom(chatId,name.trim(),name.trim()[0]||'L',participants,'private');
@@ -1092,9 +1092,7 @@ async function initializeSession(session) {
     safeStep('incoming-calls', () => watchIncomingCalls());
     safeStep('session-ready-event', () => window.dispatchEvent(new Event('limo:session-ready')));
     void Promise.resolve().then(registerLimoDeviceSession).catch(error => console.warn('Device session registration:', error));
-    void Promise.resolve().then(() => supabase.rpc('limo_touch_presence')).then(({error}) => {
-      if (error) console.warn('Presence update:', error.message);
-    }).catch(error => console.warn('Presence update failed:', error));
+    // Presence uses limo_device_sessions.last_seen_at; the verified session heartbeat updates it.
     return true;
   } catch (error) {
     currentUserData = null;
@@ -1621,13 +1619,13 @@ window.closeChatRoom = () => {
 async function fetchCurrentMessages(chatId, before = null) {
   const table = currentChatType === 'global' ? 'global_messages' : 'messages';
   const owner = currentUserData?.uid;
-  const cacheKey = String(currentChatType || 'private') + ':' + String(chatId) + (before ? ':older:' + before.id : '');
+  const cacheKey = 'v2.19.10:' + String(currentChatType || 'private') + ':' + String(chatId) + (before ? ':older:' + before.id : '');
   if (!navigator.onLine && owner && window.LimoOffline && !before) {
     const cached = await window.LimoOffline.getCachedMessages(owner, cacheKey);
     if (cached?.messages) return cached;
     throw new Error('این گفتگو هنوز برای استفاده آفلاین ذخیره نشده است.');
   }
-  let query = supabase.from(table).select('*').order('created_at', { ascending: false }).order('id', { ascending: false }).limit(50);
+  let query = supabase.from(table).select('*').order('created_at', { ascending: false }).order('id', { ascending: false }).limit(51);
   if (table === 'messages') query = query.eq('chat_id', chatId);
   if (before?.created_at && before?.id) {
     query = query.or(`created_at.lt.${before.created_at},and(created_at.eq.${before.created_at},id.lt.${before.id})`);
@@ -1641,28 +1639,36 @@ async function fetchCurrentMessages(chatId, before = null) {
     throw error;
   }
   const newestFirst = data || [];
-  const senderIds = [...new Set(newestFirst.filter(row => row.sender_name !== 'کاربر ناشناس').map(row => row.sender_id).filter(Boolean))];
+  // Fetch one sentinel row so the "older messages" control is accurate without an empty final page.
+  const visibleRows = newestFirst.slice(0, 50);
+  const senderIds = [...new Set(visibleRows.filter(row => row.sender_name !== 'کاربر ناشناس').map(row => row.sender_id).filter(Boolean))];
   const profilesById = new Map();
   const officialBadgesById = new Map();
-  if (senderIds.length) {
-    const [profileResult, officialResult] = await Promise.all([
-      supabase.from('profiles').select('id,username,display_name,avatar_url').in('id', senderIds),
-      supabase.from('limo_official_accounts').select('user_id,badge_label').in('user_id', senderIds)
-    ]);
-    if (profileResult.error) console.warn('Public sender profiles unavailable:', profileResult.error.message);
-    (profileResult.data || []).forEach(profile => profilesById.set(profile.id, profile));
-    if (!officialResult.error) (officialResult.data || []).forEach(row => {
-      if (row.badge_label) officialBadgesById.set(row.user_id, row.badge_label);
-    });
-  }
-  const messages = newestFirst.slice().reverse().map(row => ({
+  const profileRequest = senderIds.length ? Promise.all([
+    supabase.from('profiles').select('id,username,display_name,avatar_url').in('id', senderIds),
+    supabase.from('limo_official_accounts').select('user_id,badge_label').in('user_id', senderIds)
+  ]) : Promise.resolve([{ data: [], error: null }, { data: [], error: null }]);
+  const pinsRequest = table === 'messages' && owner
+    ? supabase.from('limo_message_pins').select('message_id').eq('user_id', owner).eq('chat_id', chatId)
+    : Promise.resolve({ data: [], error: null });
+  const [[profileResult, officialResult], pinsResult] = await Promise.all([profileRequest, pinsRequest]);
+  if (profileResult.error) console.warn('Public sender profiles unavailable:', profileResult.error.message);
+  (profileResult.data || []).forEach(profile => profilesById.set(profile.id, profile));
+  if (!officialResult.error) (officialResult.data || []).forEach(row => {
+    if (row.badge_label) officialBadgesById.set(row.user_id, row.badge_label);
+  });
+  const pinnedMessageIds = new Set();
+  if (pinsResult.error) console.warn('Pinned message metadata unavailable:', pinsResult.error.message);
+  else (pinsResult.data || []).forEach(row => pinnedMessageIds.add(row.message_id));
+  const messages = visibleRows.slice().reverse().map(row => ({
     ...mapMessage(row, profilesById.get(row.sender_id)),
-    officialBadge: officialBadgesById.get(row.sender_id) || ''
+    officialBadge: officialBadgesById.get(row.sender_id) || '',
+    isPinned: pinnedMessageIds.has(row.id)
   })).filter(message => message.senderId === currentUserData.uid || !isBlocked(message.senderId));
   const result = {
     messages,
-    hasMore: newestFirst.length === 100,
-    oldest: newestFirst.length ? { created_at: newestFirst[newestFirst.length - 1].created_at, id: newestFirst[newestFirst.length - 1].id } : null
+    hasMore: newestFirst.length > visibleRows.length,
+    oldest: visibleRows.length ? { created_at: visibleRows[visibleRows.length - 1].created_at, id: visibleRows[visibleRows.length - 1].id } : null
   };
   if (owner && window.LimoOffline && !before) void window.LimoOffline.cacheMessages(owner, cacheKey, result);
   return result;
@@ -2073,7 +2079,7 @@ window.openMessageActions = message => {
   const items=[['fa-reply','پاسخ',window.replyToMessage],['fa-copy','کپی',window.copyActiveMessage],['fa-comments','مشاهده رشته',()=>window.showMessageThread(message)],['fa-link','کپی لینک',()=>window.copyMessageLink(message)]];
   if(message.text)items.push(['fa-share','فوروارد',window.openForwardPicker]);
   if(message.text)items.push(['fa-language','ترجمه پیام',()=>window.translateLimoMessage(message)]);
-  if(currentChatType==='private')items.push(['fa-thumbtack','سنجاق / برداشتن سنجاق پیام',window.toggleActiveMessagePin]);
+  if(currentChatType==='private')items.push(['fa-thumbtack',message.isPinned?'برداشتن سنجاق پیام':'سنجاق پیام',window.toggleActiveMessagePin]);
   if(message.senderId===currentUserData.uid)items.push(['fa-pen','ویرایش پیام',window.editActiveMessage],['fa-trash','حذف پیام',window.deleteActiveMessage]);
   else items.push(['fa-flag','گزارش',()=>window.reportMessage(message)]);
   showActionSheet('گزینه‌های پیام',items,message);
@@ -3098,10 +3104,10 @@ document.addEventListener('pointerdown', event => {
   target.appendChild(dot);
   setTimeout(() => dot.remove(), 800);
 }, { passive: true });
-setInterval(() => { if(currentUserData && !document.hidden) { supabase.rpc('limo_touch_presence').then(({error})=>{if(error)console.warn('Presence heartbeat:',error.message);}); void touchLimoDeviceSession(); } }, 60000);
+setInterval(() => { if(currentUserData && !document.hidden) void touchLimoDeviceSession(); }, 60000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !currentUserData) return;
-  supabase.rpc('limo_touch_presence').then(({error})=>{if(error)console.warn('Presence update:',error.message);}); void touchLimoDeviceSession();
+  void touchLimoDeviceSession();
   if (currentChatId && currentChatType !== 'bot') scheduleMessageRefresh(currentChatId);
   scheduleChatListRefresh();
 });
