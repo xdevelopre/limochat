@@ -526,7 +526,7 @@ check('2.19.11 public room messages are membership-scoped, paginated and audited
 check('2.19.11 access log action constraint includes public room inspection',adminRoomsSql.includes('list_user_rooms')&&adminRoomsSql.includes('read_room_messages'));
 
 const roomAuditFix=read('supabase/migrations/20261205172000_limo_v2_19_11_room_audit_fk_fix.sql');
-check('2.19.11 room audit stores a room_id in JSON details instead of the chats foreign key',adminHtml.includes("log.chat_id||log.details?.room_id")&&roomAuditFix.includes("'room_id',p_room_id")&&!roomAuditFix.includes("target_user_id,chat_id,action"));
+check('2.19.11 room audit stores a room_id in JSON details instead of the chats foreign key',adminChatsHtml.includes("log.chat_id||log.details?.room_id")&&roomAuditFix.includes("'room_id',p_room_id")&&!roomAuditFix.includes("target_user_id,chat_id,action"));
 
 
 check('2.19.11 switching selected users clears old room/chat data and cancels in-flight reads',adminChatsHtml.includes('adminChatListRequestId++;adminChatRoomRequestId++;adminChatMessageRequestId++;adminChatGlobalRequestId++;adminChatSecureRequestId++')&&adminChatsHtml.includes("$('adminChatReason').value=''")&&adminChatsHtml.includes("$('adminChatRoomList').replaceChildren()"));
