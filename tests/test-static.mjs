@@ -381,7 +381,7 @@ const secureLoader = secureModule.slice(secureModule.indexOf('async function loa
 const unreadLoader = perfCore.slice(perfCore.indexOf('async function loadUnreadCounts(chatIds = [])'), perfCore.indexOf('async function markChatRead'));
 const chatListLoader = perfCore.slice(perfCore.indexOf('async function fetchAndRenderChatList()'), perfCore.indexOf('function renderChatList('));
 check('2.18.3 secure messages share one in-flight PBKDF2 key derivation',secureLoader.includes('keyCache.set(v,deriveSecureKey(phrase,conversation,v))')&&!secureLoader.includes('keyCache.set(v,await deriveSecureKey('));
-check('2.18.3 secure-message decryption runs in bounded batches and yields between batches',secureLoader.includes('SECURE_DECRYPT_BATCH_SIZE = 8')&&secureLoader.includes('offset+=SECURE_DECRYPT_BATCH_SIZE')&&secureLoader.includes('setTimeout(resolve,0)'));
+check('2.18.3 secure-message decryption runs in bounded batches and yields between batches',secureModule.includes('const SECURE_DECRYPT_BATCH_SIZE = 8')&&secureLoader.includes('offset+=SECURE_DECRYPT_BATCH_SIZE')&&secureLoader.includes('setTimeout(resolve,0)'));
 check('2.18.3 secure-message loads cancel stale requests and have a 15-second timeout',secureLoader.includes('secureLoadEpoch')&&secureLoader.includes('secureLoadController.abort()')&&secureLoader.includes('15000')&&secureLoader.includes('query.abortSignal'));
 check('2.18.3 leaving Security Chat cancels reads and clears the shared phrase',secureModule.includes("if (key !== 'secure')")&&secureModule.includes('securePhrase = null; secureConversation = null;'));
 check('2.18.3 unread-count database reads run concurrently',unreadLoader.includes('Promise.all([')&&unreadLoader.includes('messagesRequest')&&unreadLoader.includes('global_messages'));
