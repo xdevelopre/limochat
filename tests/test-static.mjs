@@ -429,6 +429,8 @@ check('2.19.5 verification and exact-text moderation RPCs are admin-only',read('
 check('2.19.6 warms core, workspace, roadmap and app center concurrently after session-ready',read('src/limo-core.js').includes("preloadLimoModuleChain('appcenter')")&&read('src/limo-core.js').includes("preloadLimoModule('locale')")&&read('src/limo-core.js').includes("timeout: 900"));
 check('2.19.6 versioned JavaScript modules use cache-first service-worker delivery',read('sw.js').includes('versionedModule=code')&&read('sw.js').includes('if(cached)return cached')&&read('sw.js').includes("u.searchParams.has('build')"));
 check('2.19.6 module execution remains ordered to preserve feature registration',read('src/limo-core.js').includes("await loadLimoModule('core')")&&read('src/limo-core.js').includes("await loadLimoModule('workspace')")&&read('src/limo-core.js').includes("await loadLimoModule('roadmap')"));
+check('2.19.7 locale translation is idempotent and does not create an endless characterData mutation loop',read('src/limo-locale.js').includes('node.nodeValue!==translated')&&read('src/limo-locale.js').includes("node.getAttribute(attr)!==translated")&&read('src/limo-locale.js').includes("record.type==='characterData'"));
+check('2.19.7 locale module receives a fresh cache-busting build URL',read('src/limo-core.js').includes('limo-locale.js?build=21807-locale')&&read('index.html').includes('LimoChat 2.19.7'));
 
-const report = `LimoChat 2.19.6 requested-feature checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
+const report = `LimoChat 2.19.7 requested-feature checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
