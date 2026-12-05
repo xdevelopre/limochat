@@ -519,5 +519,11 @@ check('2.19.11 audit log table is RLS protected and has admin-only read access',
 check('2.19.11 admin RPC privileges exclude anonymous and require authenticated role',adminChatsSql.includes('revoke all on function public.limo_admin_get_chat_messages')&&adminChatsSql.includes('grant execute on function public.limo_admin_get_chat_messages'));
 check('2.19.11 service worker cache is bumped for the new admin Chats page',read('sw.js').includes('limo-chat-v2.19.11-admin-chats')&&read('sw.js').includes('limo-static-v21911'));
 
+
+const adminRoomsSql=read('supabase/migrations/20261205171000_limo_v2_19_11_admin_public_rooms.sql');
+check('2.19.11 public rooms are listed only for rooms the selected user joined',adminChatsHtml.includes("rpc('limo_admin_get_user_rooms'")&&adminRoomsSql.includes('rm.user_id=p_user_id'));
+check('2.19.11 public room messages are membership-scoped, paginated and audited',adminHtml.includes("rpc('limo_admin_get_room_messages'")&&adminRoomsSql.includes('TARGET_USER_IS_NOT_ROOM_MEMBER')&&adminRoomsSql.includes('read_room_messages')&&adminRoomsSql.includes('p_before_created_at'));
+check('2.19.11 access log action constraint includes public room inspection',adminRoomsSql.includes('list_user_rooms')&&adminRoomsSql.includes('read_room_messages'));
+
 const report = `LimoChat 2.19.10 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
