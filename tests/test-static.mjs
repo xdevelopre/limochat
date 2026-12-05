@@ -23,6 +23,8 @@ check('2.17.3 bulk revocation requires a registered active current session',sess
 check('2.17.3 bulk revocation is restricted to the authenticated owner and preserves current device',sessionsSql.includes('auth.uid()')&&sessionsSql.includes('id <> p_current_session_id')&&sessionsSql.includes('to authenticated'));
 
 nodeCheck(read('src/limo-core.js'),'LimoChat 2.17.11 extracted core module syntax');
+nodeCheck(read('src/limo-logger.js'),'Limo client logger module syntax');
+nodeCheck(read('src/limo-admin-logs.js'),'Limo admin logs module syntax');
 nodeCheck(read('sw.js'),'service worker syntax');
 nodeCheck(read('src/limo-v2.js'),'limo-v2.js syntax');
 nodeCheck(read('src/limo-v2-14.js'),'Limo v2.14 extension syntax');
@@ -35,8 +37,15 @@ const offlineHtml=read('offline.html');const offlineInline=offlineHtml.split('<s
 fileCheck('supabase/functions/limo-session-manager/index.ts','limo-session-manager.ts syntax');
 fileCheck('supabase/functions/limo-push/index.ts','limo-push.ts syntax');
 try{JSON.parse(read('manifest.json'));check('manifest parses',true);}catch(e){check('manifest parses',false,e.message);}
+const diagnosticsSql=read('supabase/migrations/20261205135800_limo_client_diagnostics_logs.sql');
+check('diagnostics migration creates a private owner-write admin-read table',diagnosticsSql.includes('enable row level security')&&diagnosticsSql.includes('limo_client_logs_insert_own')&&diagnosticsSql.includes('limo_client_logs_admin_read')&&diagnosticsSql.includes('limo_is_admin()'));
+check('diagnostics migration never grants public or anonymous log access',!diagnosticsSql.includes('to anon')&&!diagnosticsSql.includes('grant select on public.limo_client_logs to anon'));
 const app=read('index.html')+'\n'+read('src/limo-core.js'),motion=read('src/limo-motion.css'),offline=read('src/offline.js'),mod=read('src/limo-v2.js'),sql204=read('supabase/migrations/limochat-v2.04-migration.sql'),sql205=read('supabase/migrations/limochat-v2.05-migration.sql'),sql207=read('supabase/migrations/limochat-v2.07-migration.sql'),sql209=read('supabase/migrations/limochat-v2.09-migration.sql'),sql210=read('supabase/migrations/limochat-v2.10-migration.sql'),sessionEdge=read('supabase/functions/limo-session-manager/index.ts'),pushEdge=read('supabase/functions/limo-push/index.ts'),sw=read('sw.js');
 check('document title is LimoChat without a version suffix',app.includes('<title>LimoChat</title>'));
+check('admin diagnostics provides copy and download actions',read('admin.html').includes('logsCopyAllBtn')&&read('admin.html').includes('logsDownloadJsonBtn')&&read('admin.html').includes('logsDownloadCsvBtn')&&read('src/limo-admin-logs.js').includes('copyText'));
+check('core initializes logger and reports module failures',read('src/limo-core.js').includes('installLimoLogger')&&read('src/limo-core.js').includes("limo:module-load")&&read('index.html').includes('limo-version'));
+check('service worker cache is versioned for client diagnostics',read('sw.js').includes('limo-chat-v2.19.7-diagnostics')&&read('sw.js').includes('limo-logger\\.js'));
+
 check('login recovers profile reads through secure authenticated RPC',app.includes('Direct profile read failed; trying authenticated profile RPC')&&app.includes('PROFILE_READ_AND_RPC_FAILED')&&app.includes("supabase.rpc('ensure_limo_profile')"));
 check('post-authentication UI failures cannot clear a valid profile session',app.includes('The authenticated profile is now valid')&&app.includes("safeStep('profile-render'")&&app.includes("safeStep('main-navigation'")&&!app.includes("currentUserData.uid.replaceAll"));
 check('profile avatar rendering tolerates absent DOM targets',app.includes('function createAvatar(target, value) {\n  if (!target) return;'));

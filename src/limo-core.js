@@ -1,3 +1,4 @@
+import { installLimoLogger } from './limo-logger.js?build=21812-logger';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 // کلید publishable در مرورگر قابل استفاده است؛ هرگز service_role key را اینجا قرار ندهید.
@@ -62,6 +63,9 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
+
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.19.9', buildId: '21812-entry' }) });
+window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
 const isPrivateChat = () => currentChatType === 'private';
@@ -244,6 +248,7 @@ function recordLimoModuleLoad(name, startedAt, status, error = '') {
   const durationMs = Math.max(0, finishedAt - startedAt);
   limoModuleLoadHistory.push({name,status,durationMs:Math.round(durationMs),error:String(error||'').slice(0,180),at:new Date().toISOString()});
   if (limoModuleLoadHistory.length > 20) limoModuleLoadHistory.shift();
+  try { window.dispatchEvent(new CustomEvent('limo:module-load', { detail: { name, status, durationMs: Math.round(durationMs), error: String(error || '').slice(0, 180) } })); } catch (_) {}
 }
 try {
   if (typeof PerformanceObserver === 'function') {
@@ -376,6 +381,7 @@ window.openSubMenu = async key => {
     } catch(error) {
       if (epoch !== submenuLoadEpoch || !panel.classList.contains('active')) return;
       console.error('LimoV2 load failed:', error);
+      window.LimoLogger?.capture(error, { category: 'feature_module_load', module: key, feature: key });
       title.textContent='اتصال به ماژول انجام نشد';
       body.innerHTML='';
       const message=document.createElement('p');
@@ -1095,6 +1101,7 @@ async function initializeSession(session) {
     const detail = String(error?.message || error || 'Unknown error');
     const code = String(error?.code || '');
     console.error('Supabase profile initialization:', { message: detail, code, details: error?.details, hint: error?.hint });
+    window.LimoLogger?.capture(error, { category: 'profile_initialization', module: 'auth', code: code });
     const lower = detail.toLowerCase();
     let userMessage;
     if (/relation .* does not exist|could not find the table|profiles.*not found/i.test(detail)) {
@@ -2044,6 +2051,7 @@ window.sendMessage = async () => {
     void renderMessagesFromServer(currentChatId);
   } catch (error) {
     console.error('Message insert failed:', { code: error?.code, message: error?.message, details: error?.details, hint: error?.hint });
+    window.LimoLogger?.capture(error, { category: 'message_send_failed', module: 'messaging', code: error?.code || '' });
     if (window.LimoOffline && (!navigator.onLine || /network|fetch|failed to fetch|load failed|connection/i.test(String(error?.message || '')))) {
       try {
         await window.LimoOffline.enqueue({ ownerId: currentUserData.uid, table: messageTable(), payload });

@@ -124,6 +124,7 @@ th{background:#f4f8ef}
 <button class="nav-item active" data-page="overview"><span>▦</span> نمای کلی</button>
 <button class="nav-item" data-page="usersSection"><span>♙</span> کاربران</button>
 <button class="nav-item" data-page="reportsSection"><span>⚑</span> گزارش‌ها</button>
+<button class="nav-item" data-page="logsSection"><span>⌁</span> لاگ‌های فنی</button>
 
 <div class="side-caption">امنیت و محتوا</div>
 <button class="nav-item" data-page="deleteSection"><span>⌫</span> حذف پیام با متن</button>
@@ -261,6 +262,34 @@ th{background:#f4f8ef}
 </section>
 </section>
 
+<section class="page-section hidden" id="logsSection">
+<div class="page-heading"><span>عیب‌یابی و نگهداری</span><h2>لاگ‌های فنی برنامه</h2><p>خطاهای JavaScript، ماژول‌ها، بارگذاری منابع و هشدارهای عملکردی؛ بدون ذخیره متن گفتگوها یا رمزهای کاربران</p></div>
+<section class="card">
+<div class="toolbar">
+<select id="logsLevel" aria-label="سطح لاگ"><option value="all">همه سطوح</option><option value="error">خطا</option><option value="warn">هشدار</option><option value="info">اطلاعات</option></select>
+<input id="logsModule" placeholder="فیلتر نام ماژول" dir="ltr">
+<input id="logsSearch" placeholder="جستجو در متن خطا">
+<button id="logsRefreshBtn">بارگذاری / تازه‌سازی</button>
+</div>
+<div class="status" id="logsStatus">پس از ورود مدیر، لاگ‌ها را بارگذاری کنید.</div>
+<div class="row"><div><div class="muted">موارد بارگذاری‌شده</div><div class="metric" id="logsCount">۰</div></div></div>
+<div class="toolbar">
+<button id="logsCopyAllBtn" class="secondary">کپی همه موارد</button>
+<button id="logsDownloadJsonBtn" class="secondary">دانلود JSON</button>
+<button id="logsDownloadCsvBtn" class="secondary">دانلود CSV</button>
+<button id="logsDownloadAllBtn">دانلود کامل JSON (حداکثر ۱۰٬۰۰۰)</button>
+</div>
+<div class="table-wrap">
+<table style="min-width:880px"><thead><tr><th>زمان ثبت</th><th>سطح</th><th>دسته</th><th>ماژول</th><th>شرح خطا / رویداد</th></tr></thead><tbody id="logsTable"></tbody></table>
+</div>
+<div class="toolbar"><button id="logsLoadMoreBtn" class="secondary" disabled>بارگذاری ۲۵۰ مورد قدیمی‌تر</button></div>
+</section>
+<section class="card">
+<div class="toolbar"><b>جزئیات لاگ انتخاب‌شده</b><button id="logsCopySelectedBtn" class="secondary" disabled>کپی جزئیات</button></div>
+<pre id="logsDetail" dir="ltr" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;background:#f5f8f1;border-radius:12px;padding:12px;font-size:12px">برای مشاهده جزئیات، یک ردیف را انتخاب کنید.</pre>
+</section>
+</section>
+
 </div>
 </div>
 </div>
@@ -268,6 +297,7 @@ th{background:#f4f8ef}
 
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+import { mountLimoAdminLogs } from './src/limo-admin-logs.js?build=21812-admin-logs';
 
 const SUPABASE_URL='https://zvgpqakgaudtrxjgsrfk.supabase.co';
 const SUPABASE_KEY='sb_publishable_lSw6y-X7uR-H8QBxelToNQ_0RzQ9P2P';
@@ -310,6 +340,7 @@ $('loginCard').classList.add('hidden');
 $('adminPanel').classList.remove('hidden');
 $('identity').textContent='مدیر: '+(user.user_metadata?.username||user.email||user.id);
 $('adminId').textContent=user.id;
+mountLimoAdminLogs({ db, getAdmin: () => admin });
 return true;
 }
 
@@ -681,6 +712,7 @@ x.classList.toggle('active',x===btn);
 document.querySelectorAll('.page-section').forEach(x=>{
 x.classList.toggle('hidden',x.id!==btn.dataset.page);
 });
+if(btn.dataset.page==='logsSection') void window.limoLoadClientLogs?.();
 });
 });
 
