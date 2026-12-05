@@ -495,5 +495,12 @@ const callPolicyFix=read('supabase/migrations/20261205161000_limo_v2_19_10_calls
 check('2.19.10 call policy follow-up migration explicitly correlates all membership checks to calls.chat_id',callPolicyFix.includes('cm.chat_id = calls.chat_id')&&(callPolicyFix.match(/cm\.chat_id = calls\.chat_id/g)||[]).length===3&&!callPolicyFix.includes('cm.chat_id = chat_id'));
 check('2.19.10 locale module cache key is versioned with the current release',releaseCore.includes('limo-locale.js?build=21910-locale'));
 
+
+const hotIndexes=read('supabase/migrations/20261205162000_limo_v2_19_10_hot_path_indexes.sql');
+check('2.19.10 targeted indexes cover call, chat, pin and moderation-note foreign keys',[
+  'calls_chat_id_idx','call_ice_candidates_sender_id_idx','chats_created_by_idx',
+  'limo_admin_report_notes_updated_by_idx','limo_message_pins_chat_id_idx','limo_message_pins_message_id_idx'
+].every(name=>hotIndexes.includes(name+' on public.'))&&hotIndexes.includes('2.19.10.1'));
+
 const report = `LimoChat 2.19.10 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
