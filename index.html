@@ -108,6 +108,7 @@ body{display:flex;align-items:stretch;justify-content:stretch}
 .input-area{padding:9px 10px;padding-bottom:max(9px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:7px;background:var(--panel);backdrop-filter:var(--blur);border-top:1px solid var(--border)}
 .message-input{flex:1;min-width:0;border:1px solid var(--border);background:var(--bg);border-radius:22px;padding:12px 15px;color:var(--text);font-size:14px}
 .send-btn{width:44px;height:44px;border:0;border-radius:50%;background:var(--primary);color:#233717;font-size:17px}
+.send-btn[hidden]{display:none!important}
 .composer-brand-btn{width:44px;height:44px;flex:0 0 44px;border:0;border-radius:15px;background:var(--primary-soft);display:grid;place-items:center;position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .18s ease,background .18s ease}
 .composer-brand-btn:active{transform:scale(.94);background:var(--primary)}
 .composer-brand-logo{width:28px;height:28px;object-fit:contain;pointer-events:none}

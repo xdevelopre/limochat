@@ -621,7 +621,7 @@
         window.requestPushDelivery?.(voiceRow?.id,table);core.refreshMessages?.(c.id);
       };
       mainRecorder.start();button?.classList.add('recording');button.innerHTML='<img src="./logo.svg" alt="" class="composer-brand-logo"><span class="composer-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';toast('در حال ضبط صدا؛ با رهاکردن دکمه، پیام ارسال می‌شود.');
-      setTimeout(()=>{if(mainRecorder?.state==='recording'){mainRecorder.stop();button?.classList.remove('recording');button.innerHTML='<i class="fa-solid fa-microphone"></i>';toast('ضبط به سقف ۳ دقیقه رسید.');}},180000);
+      setTimeout(()=>{if(mainRecorder?.state==='recording'){mainRecorder.stop();button?.classList.remove('recording');button.innerHTML='<img src="./logo.svg" alt="" class="composer-brand-logo"><span class="composer-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';toast('ضبط به سقف ۳ دقیقه رسید.');}},180000);
     }catch(e){console.error(e);toast('دسترسی میکروفون داده نشد.');}
   }
 

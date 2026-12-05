@@ -129,7 +129,7 @@ let composerVoiceHoldTriggered = false;
 let composerVoiceHoldReleased = false;
 let composerVoiceHoldStarting = false;
 window.toggleSavedAccounts = () => {
-  const list=$('saved-account-list'), add=document.querySelector('.tg-accounts-card .tg-add-account');
+  const list=document.querySelector('#submenu-body #saved-account-list-submenu')||$('saved-account-list'), add=document.querySelector('#submenu-body .tg-add-account')||document.querySelector('.tg-accounts-card .tg-add-account');
   if(!list)return;
   const opening=list.hidden;list.hidden=!opening;if(add)add.hidden=!opening;
   if(opening)void window.renderSavedAccounts?.();
@@ -137,7 +137,7 @@ window.toggleSavedAccounts = () => {
 window.updateComposerActionButton = () => {
   const input=$('message-input'),button=$('message-send-button');if(!input||!button)return;
   const hasText=!!input.value.trim();
-  button.innerHTML=hasText?'<i class="fa-solid fa-arrow-up"></i><span class="expiry-dot"></span>':'<i class="fa-solid fa-paper-plane"></i><span class="expiry-dot"></span>';
+  button.innerHTML=hasText?'<i class="fa-solid fa-arrow-up"></i><span class="expiry-dot"></span>':'<i class="fa-solid fa-paper-plane"></i><span class="expiry-dot"></span>';button.hidden=!hasText;
   button.setAttribute('aria-label',hasText?'ارسال پیام':'ارسال');
 };
 window.openComposerActions = () => {
@@ -1080,7 +1080,7 @@ async function rememberCurrentAccount(session){
   writeSavedAccountSlots(rows);
 }
 window.renderSavedAccounts = async () => {
-  const root=$('saved-account-list'); if(!root)return;
+  const root=document.querySelector('#submenu-body #saved-account-list-submenu')||$('saved-account-list'); if(!root)return;
   root.replaceChildren();
   const {data:{session}}=await supabase.auth.getSession();
   if(session) await rememberCurrentAccount(session);
