@@ -260,11 +260,11 @@ window.LimoPerformanceDiagnostics = {
   snapshot: () => ({modules:limoModuleLoadHistory.map(item=>({...item})),longTasks:limoLongTaskHistory.map(item=>({...item})),longTaskSupported:limoLongTaskSupported})
 };
 const limoModuleDefinitions = {
-  core: { file: './limo-v2.js?build=21805-core', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
-  workspace: { file: './limo-v2-14.js?build=21805-workspace', global: 'LimoV214', label: 'فضای کاری' },
-  roadmap: { file: './limo-v2-17-5.js?build=21805-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
-  appcenter: { file: './limo-app-center.js?build=21805-appcenter', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
-  locale: { file: './limo-locale.js?build=21805-locale', global: 'LimoLocale', label: 'زبان برنامه' }
+  core: { file: './limo-v2.js?build=21806-core', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
+  workspace: { file: './limo-v2-14.js?build=21806-workspace', global: 'LimoV214', label: 'فضای کاری' },
+  roadmap: { file: './limo-v2-17-5.js?build=21806-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
+  appcenter: { file: './limo-app-center.js?build=21806-appcenter', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
+  locale: { file: './limo-locale.js?build=21806-locale', global: 'LimoLocale', label: 'زبان برنامه' }
 };
 function loadLimoModule(name) {
   const spec = limoModuleDefinitions[name];
@@ -3396,10 +3396,23 @@ window.LimoCore = {
   formatTime: displayTime,
   isBlocked: uid => blockedUsers.includes(uid)
 };
-// Warm only the small core after the authenticated workspace is visible.
+// Warm the complete feature dependency chain as soon as the authenticated
+// workspace is ready. modulepreload fetches bundles concurrently; execution
+// remains ordered by ensureLimoV2 so renderSubMenu wrappers stay deterministic.
 window.addEventListener('limo:session-ready', () => {
-  const warmCore = () => window.ensureLimoV2('core').catch(error => console.warn('Limo feature core warm-up:', error));
-  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(warmCore, { timeout: 2200 });
-  else window.setTimeout(warmCore, 900);
+  let warmed = false;
+  const warmModules = () => {
+    if (warmed || document.visibilityState === 'hidden') return;
+    warmed = true;
+    try {
+      preloadLimoModuleChain('appcenter');
+      preloadLimoModule('locale');
+    } catch (error) {
+      console.debug('Limo module warm-up skipped:', error);
+    }
+    void window.ensureLimoV2('core').catch(error => console.warn('Limo feature core warm-up:', error));
+  };
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(warmModules, { timeout: 900 });
+  else window.setTimeout(warmModules, 250);
 });
 window.__limoClearBootGuard?.();
