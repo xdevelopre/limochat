@@ -263,7 +263,7 @@ check('2.17 App Center bundle is cached after lazy fetch rather than in the app 
 
 
 
-check('2.17.1 generated wallpaper is CSS-only and uses no remote image asset',app.includes('Limo generated wallpaper — CSS only')&&!/background-image:[^;]*url\(/i.test(app.slice(app.indexOf('Limo generated wallpaper — CSS only'),app.indexOf('</style>',app.indexOf('Limo generated wallpaper — CSS only')))));
+check('2.17.1 generated wallpaper uses the local Limo pattern asset and accent-aware CSS, with no remote image dependency',app.includes('Limo generated wallpaper — CSS only')&&app.includes("background-image:url('./wallpaper.svg')")&&!/background-image:[^;]*url\(['"]https?:/i.test(app.slice(app.indexOf('Limo generated wallpaper — CSS only'),app.indexOf('</style>',app.indexOf('Limo generated wallpaper — CSS only')))));
 check('2.17.1 generated wallpaper follows the selected accent token',app.includes('--limo-wallpaper-line:color-mix(in srgb,var(--primary)')&&app.includes('--limo-wallpaper-dot:color-mix(in srgb,var(--primary)'));
 check('2.17.1 wallpaper has separate Aero White and Carbon Black contrast tuning',app.includes('html[data-theme="carbon"]')&&app.includes('--limo-wallpaper-line:color-mix(in srgb,var(--primary) 15%,transparent)'));
 check('2.17.1 custom per-chat uploaded wallpaper remains supported',app.includes('window.pickChatWallpaper=')&&app.includes('root.style.backgroundImage=')&&app.includes("root.style.removeProperty('background-image')"));
@@ -315,7 +315,7 @@ check('2.17.7 no escaped newline token is emitted between head and body',!app.in
 
 
 check('2.17.11 Arabic language is selectable and saved with RTL direction',app.includes("['fa','en','ar'].includes(locale)")&&app.includes("setAppLanguage('ar','rtl')")&&app.includes("window.LimoLocale?.set(locale)"));
-check('2.17.11 locale module is loaded lazily and cached by the service worker',app.includes("./limo-locale.js?build=21900-locale")&&sw.includes('limo-locale\\.js')&&sw.includes('limo-chat-v2.19.0-composer-font'));
+check('2.17.11 locale module is loaded lazily and cached by the service worker',read('src/limo-core.js').includes("./limo-locale.js?build=21900-locale")&&sw.includes('limo-locale\\.js')&&sw.includes('limo-chat-v2.19.0-composer-font'));
 check('2.17.11 Limo Studio groups theme accent text size and font controls',app.includes('Limo Studio · پوسته و ظاهر')&&app.includes('نوع قلم برنامه')&&app.includes('setAppFont'));
 check('2.17.11 browser title remains LimoChat and visible app version increments',app.includes('<title>LimoChat</title>')&&app.includes('نسخه 2.17.11'));
 check('2.17.11 Arabic locale source includes Arabic strings and skips message content',read('src/limo-locale.js').includes("ar:{")&&read('src/limo-locale.js').includes(".msg-text,.message-bubble")&&read('src/limo-locale.js').includes("[data-no-translate]"));
