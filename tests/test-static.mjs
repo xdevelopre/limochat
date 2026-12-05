@@ -522,7 +522,7 @@ check('2.19.11 service worker cache is bumped for the new admin Chats page',read
 
 const adminRoomsSql=read('supabase/migrations/20261205171000_limo_v2_19_11_admin_public_rooms.sql');
 check('2.19.11 public rooms are listed only for rooms the selected user joined',adminChatsHtml.includes("rpc('limo_admin_get_user_rooms'")&&adminRoomsSql.includes('rm.user_id=p_user_id'));
-check('2.19.11 public room messages are membership-scoped, paginated and audited',adminHtml.includes("rpc('limo_admin_get_room_messages'")&&adminRoomsSql.includes('TARGET_USER_IS_NOT_ROOM_MEMBER')&&adminRoomsSql.includes('read_room_messages')&&adminRoomsSql.includes('p_before_created_at'));
+check('2.19.11 public room messages are membership-scoped, paginated and audited',adminChatsHtml.includes("rpc('limo_admin_get_room_messages'")&&adminRoomsSql.includes('TARGET_USER_IS_NOT_ROOM_MEMBER')&&adminRoomsSql.includes('read_room_messages')&&adminRoomsSql.includes('p_before_created_at'));
 check('2.19.11 access log action constraint includes public room inspection',adminRoomsSql.includes('list_user_rooms')&&adminRoomsSql.includes('read_room_messages'));
 
 const roomAuditFix=read('supabase/migrations/20261205172000_limo_v2_19_11_room_audit_fk_fix.sql');
