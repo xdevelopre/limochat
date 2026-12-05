@@ -258,6 +258,7 @@ th{background:#f4f8ef}
 <div id="adminChatAccessStatus" class="status">ابتدا حساب کاربری را انتخاب کنید و دلیل بررسی را بنویسید.</div>
 <div class="toolbar" style="margin-top:10px">
 <button id="adminChatLoadChatsBtn" disabled>بارگذاری گفتگوها</button>
+<button id="adminChatLoadRoomsBtn" class="secondary" disabled>اتاق‌های عمومی کاربر</button>
 <button id="adminChatLoadGlobalBtn" class="secondary" disabled>پیام‌های عمومی کاربر</button>
 <button id="adminChatLoadSecureBtn" class="secondary" disabled>فرادادهٔ گفتگوی امن</button>
 </div>
@@ -270,6 +271,16 @@ th{background:#f4f8ef}
 </div>
 <div id="adminChatListStatus" class="status">گفتگوها هنوز بارگذاری نشده‌اند.</div>
 <div id="adminChatList" class="admin-chat-items"></div>
+</section>
+
+
+<section class="card">
+<div class="toolbar" style="justify-content:space-between">
+<h3 class="section" style="margin:0">اتاق‌های عمومی که کاربر عضو آن‌هاست</h3>
+<span id="adminChatRoomCount" class="pill">۰ اتاق</span>
+</div>
+<div id="adminChatRoomStatus" class="status">برای دریافت اتاق‌ها، دلیل دسترسی را ثبت و دکمهٔ «اتاق‌های عمومی کاربر» را انتخاب کنید.</div>
+<div id="adminChatRoomList" class="admin-chat-items"></div>
 </section>
 
 <section class="card">
@@ -685,7 +696,7 @@ err('usersStatus',e);
 
 
 let adminChatUserSearchRequestId=0,adminChatListRequestId=0,adminChatMessageRequestId=0,adminChatGlobalRequestId=0,adminChatSecureRequestId=0,adminChatLogRequestId=0;
-let selectedAdminChatUser=null,selectedAdminChatId=null,selectedAdminChatType=null;
+let selectedAdminChatUser=null,selectedAdminChatId=null,selectedAdminChatType=null,selectedAdminChatSource='chat';
 let adminChatMessageRows=[],adminChatMessageCursor=null,adminChatHasMore=false;
 let adminChatGlobalRows=[],adminChatGlobalCursor=null,adminChatGlobalHasMore=false;
 
@@ -764,6 +775,7 @@ function selectAdminChatUser(user){
   adminChatField('شناسه عمومی',user.public_id||'—')
  );
  $('adminChatLoadChatsBtn').disabled=false;
+ $('adminChatLoadRoomsBtn').disabled=false;
  $('adminChatLoadGlobalBtn').disabled=false;
  $('adminChatLoadSecureBtn').disabled=false;
  adminChatClearRenderedData();
@@ -773,7 +785,7 @@ function clearAdminChatUser(){
  selectedAdminChatUser=null;
  $('adminChatSelectedUser').classList.add('hidden');
  $('adminChatSelectedDetails').replaceChildren();
- $('adminChatLoadChatsBtn').disabled=true;$('adminChatLoadGlobalBtn').disabled=true;$('adminChatLoadSecureBtn').disabled=true;
+ $('adminChatLoadChatsBtn').disabled=true;$('adminChatLoadRoomsBtn').disabled=true;$('adminChatLoadGlobalBtn').disabled=true;$('adminChatLoadSecureBtn').disabled=true;
  adminChatClearRenderedData();
  status('adminChatAccessStatus','حساب انتخاب‌شده پاک شد.');
 }
@@ -868,6 +880,67 @@ async function loadAdminChatMessages(chatId,chatType,older=false){
  }catch(e){if(requestId===adminChatMessageRequestId)err('adminChatMessageStatus',e);}
  finally{if(requestId===adminChatMessageRequestId)$('adminChatMessagesOlderBtn').disabled=!adminChatHasMore;}
 }
+
+function renderAdminChatRooms(rows){
+ const root=$('adminChatRoomList');root.replaceChildren();
+ $('adminChatRoomCount').textContent=(rows||[]).length.toLocaleString('fa-IR')+' اتاق';
+ if(!rows?.length){root.textContent='این حساب عضو اتاق عمومی‌ای نیست.';return;}
+ rows.forEach(room=>{
+  const item=document.createElement('div');item.className='admin-chat-item';
+  const head=document.createElement('div');head.className='admin-chat-item-head';
+  const title=document.createElement('b');title.textContent=room.room_name+' · '+(room.room_kind==='channel'?'کانال':room.room_kind==='voice'?'اتاق صوتی':'اتاق گفتگو');
+  const role=document.createElement('span');role.className='pill';role.textContent='نقش: '+room.member_role;
+  head.append(title,role);
+  const meta=document.createElement('small');meta.textContent='اعضا: '+Number(room.member_count||0).toLocaleString('fa-IR')+' · پیام‌ها: '+Number(room.message_count||0).toLocaleString('fa-IR')+' · ایجاد: '+date(room.room_created_at);
+  const topic=document.createElement('div');topic.className='admin-chat-members';topic.textContent=room.topic||'بدون موضوع';
+  const button=document.createElement('button');button.textContent='مشاهده پیام‌های اتاق';button.onclick=()=>loadAdminRoomMessages(room.room_id,room.room_kind,false);
+  item.append(head,meta,topic,button);root.append(item);
+ });
+}
+async function loadAdminUserRooms(){
+ const reason=adminChatReason();if(!reason)return;
+ const requestId=++adminChatListRequestId;
+ status('adminChatRoomStatus','در حال دریافت اتاق‌های عمومی...');
+ $('adminChatLoadRoomsBtn').disabled=true;
+ try{
+  const {data,error}=await db.rpc('limo_admin_get_user_rooms',{p_user_id:selectedAdminChatUser.user_id,p_reason:reason});
+  if(requestId!==adminChatListRequestId)return;
+  if(error)throw error;
+  renderAdminChatRooms(data||[]);
+  status('adminChatRoomStatus','فهرست اتاق‌ها دریافت شد و دسترسی ثبت شد.','success');
+  void loadAdminChatAccessLogs();
+ }catch(e){if(requestId===adminChatListRequestId)err('adminChatRoomStatus',e);}
+ finally{if(requestId===adminChatListRequestId)$('adminChatLoadRoomsBtn').disabled=false;}
+}
+async function loadAdminRoomMessages(roomId,roomKind,older=false){
+ const reason=adminChatReason();if(!reason)return;
+ if(!older){
+  selectedAdminChatId=roomId;selectedAdminChatType=roomKind;selectedAdminChatSource='room';
+  adminChatMessageRows=[];adminChatMessageCursor=null;adminChatHasMore=false;
+  $('adminChatMessages').replaceChildren();
+ }
+ const requestId=++adminChatMessageRequestId;
+ status('adminChatMessageStatus','در حال دریافت پیام‌های اتاق عمومی...');
+ $('adminChatMessagesOlderBtn').disabled=true;
+ try{
+  const {data,error}=await db.rpc('limo_admin_get_room_messages',{
+   p_user_id:selectedAdminChatUser.user_id,p_room_id:selectedAdminChatId,p_reason:reason,
+   p_before_created_at:older?adminChatMessageCursor?.created_at:null,
+   p_before_id:older?adminChatMessageCursor?.id:null,p_limit:50
+  });
+  if(requestId!==adminChatMessageRequestId)return;
+  if(error)throw error;
+  const page=data||[],visible=page.slice(0,50);
+  adminChatHasMore=page.length>50;
+  if(visible.length)adminChatMessageCursor={created_at:visible[visible.length-1].created_at,id:visible[visible.length-1].id};
+  adminChatMessageRows=older?adminChatMessageRows.concat(visible):visible;
+  renderAdminChatMessages();
+  status('adminChatMessageStatus','پیام‌های اتاق عمومی دریافت شد؛ دسترسی در سوابق ممیزی ثبت شد.','success');
+  void loadAdminChatAccessLogs();
+ }catch(e){if(requestId===adminChatMessageRequestId)err('adminChatMessageStatus',e);}
+ finally{if(requestId===adminChatMessageRequestId)$('adminChatMessagesOlderBtn').disabled=!adminChatHasMore;}
+}
+
 function renderAdminGlobalMessages(){
  const root=$('adminChatGlobalMessages');root.replaceChildren();
  const rows=[...adminChatGlobalRows].sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at))||String(a.id).localeCompare(String(b.id)));
@@ -930,7 +1003,7 @@ async function loadAdminChatAccessLogs(){
   (data||[]).forEach(log=>{
    const tr=document.createElement('tr');
    td(tr,date(log.created_at));td(tr,log.admin_user_id||'—');td(tr,log.target_user_id||'—');td(tr,log.chat_id||'—');
-   const action={list_user_chats:'فهرست گفتگوها',read_private_messages:'خواندن پیام خصوصی',read_global_messages:'پیام عمومی',read_secure_chat_metadata:'فراداده LEF'};
+   const action={list_user_chats:'فهرست گفتگوها',read_private_messages:'خواندن پیام خصوصی',read_global_messages:'پیام عمومی',read_secure_chat_metadata:'فراداده LEF',list_user_rooms:'فهرست اتاق‌های عمومی',read_room_messages:'پیام‌های اتاق عمومی'};
    td(tr,action[log.action]||log.action);td(tr,log.reason);td(tr,Number(log.rows_returned||0).toLocaleString('fa-IR'));
    root.append(tr);
   });
@@ -1124,6 +1197,7 @@ $('adminChatUserSearchBtn').onclick=loadAdminChatUsers;
 $('adminChatUserQuery').addEventListener('keydown',e=>{if(e.key==='Enter')loadAdminChatUsers();});
 $('adminChatClearUserBtn').onclick=clearAdminChatUser;
 $('adminChatLoadChatsBtn').onclick=loadAdminUserChats;
+$('adminChatLoadRoomsBtn').onclick=loadAdminUserRooms;
 $('adminChatLoadGlobalBtn').onclick=()=>loadAdminUserGlobalMessages(false);
 $('adminChatLoadSecureBtn').onclick=loadAdminSecureChatSummary;
 $('adminChatMessagesOlderBtn').onclick=()=>loadAdminChatMessages(selectedAdminChatId,selectedAdminChatType,true);
