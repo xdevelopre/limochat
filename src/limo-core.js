@@ -2852,6 +2852,11 @@ function showCallScreen(name, status, incoming = false, video = false) {
   $('call-overlay').classList.add('show');
 }
 function cleanupCall(updateServer = true) {
+  const endingCall=callRow;
+  if(updateServer&&endingCall?.id){
+    void supabase.from('calls').update({status:'ended',ended_at:new Date().toISOString()}).eq('id',endingCall.id).in('status',['ringing','active'])
+      .then(({error})=>{if(error)console.warn('Call cleanup status update:',error.message);});
+  }
   if (callChannel) removeChannel(callChannel); callChannel = null;
   if (iceChannel) removeChannel(iceChannel); iceChannel = null;
   if (callPc) { callPc.close(); callPc = null; }
@@ -2907,16 +2912,30 @@ async function flushPendingIceCandidates() {
   const queued = pendingIceCandidates.splice(0);
   for (const candidate of queued) { try { await callPc.addIceCandidate(new RTCIceCandidate(candidate)); } catch (error) { console.warn('Queued ICE candidate:', error); } }
 }
+async function applyCallDocumentUpdate(data) {
+  if(!data||!callRow||data.id!==callRow.id)return;
+  if(callRole==='caller'&&data.answer&&callPc&&!callPc.remoteDescription){
+    try{await callPc.setRemoteDescription(new RTCSessionDescription(data.answer));await flushPendingIceCandidates();$('call-status').textContent='در حال اتصال...';}
+    catch(error){console.error('Applying call answer:',error);$('call-status').textContent='دریافت پاسخ تماس ناموفق بود.';}
+  }
+  if(['ended','declined'].includes(data.status)){
+    showToast(data.status==='declined'?'تماس رد شد':'تماس پایان یافت');
+    cleanupCall(false);
+  }
+}
 function watchCallDocument() {
-  if (callChannel) removeChannel(callChannel);
-  callChannel = supabase.channel(uniqueTopic('call-' + callRow.id))
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'calls', filter: `id=eq.${callRow.id}` }, async payload => {
-      const data = payload.new;
-      if (callRole === 'caller' && data.answer && callPc && !callPc.currentRemoteDescription) {
-        try { await callPc.setRemoteDescription(new RTCSessionDescription(data.answer)); await flushPendingIceCandidates(); $('call-status').textContent = 'در حال اتصال...'; } catch (error) { console.error(error); }
+  if(callChannel)removeChannel(callChannel);
+  const watchedCallId=callRow.id;
+  callChannel=supabase.channel(uniqueTopic('call-'+watchedCallId))
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'calls',filter:`id=eq.${watchedCallId}`},payload=>{void applyCallDocumentUpdate(payload.new);})
+    .subscribe(status=>{
+      // Re-read after subscribing so an answer written between offer creation
+      // and Realtime subscription cannot be lost.
+      if(status==='SUBSCRIBED'){
+        void supabase.from('calls').select('*').eq('id',watchedCallId).maybeSingle()
+          .then(({data,error})=>{if(error)console.warn('Call state catch-up:',error.message);else if(data)void applyCallDocumentUpdate(data);});
       }
-      if (['ended','declined'].includes(data.status)) { showToast(data.status === 'declined' ? 'تماس رد شد' : 'تماس پایان یافت'); cleanupCall(false); }
-    }).subscribe();
+    });
 }
 async function startLimoCall(mode = 'audio') {
   const callee = otherParticipant();
@@ -3013,7 +3032,7 @@ window.toggleMute = () => {
   $('mute-button').innerHTML = callMuted ? '<i class="fa-solid fa-microphone-slash"></i>' : '<i class="fa-solid fa-microphone"></i>'; $('mute-button').title=callMuted?'فعال‌کردن میکروفون':'بی‌صداکردن میکروفون'; $('mute-button').setAttribute('aria-label',$('mute-button').title);
 };
 window.toggleSpeaker = () => { callSpeaker = !callSpeaker; $('remote-audio').muted = !callSpeaker; $('speaker-button').style.opacity = callSpeaker ? '1' : '.5'; $('speaker-button').title=callSpeaker?'قطع صدای مخاطب':'وصل صدای مخاطب'; $('speaker-button').setAttribute('aria-label',$('speaker-button').title); };
-window.openCurrentChatProfile = () => { const uid=otherParticipant(); if(currentChatType==='private'&&currentChatParticipants.length===2&&uid) window.LimoV2?.openUser(uid); else showToast('این گفتگو پروفایل شخصی واحدی ندارد.'); };
+window.openCurrentChatProfile = async () => { const uid=otherParticipant(); if(currentChatType!=='private'||currentChatParticipants.length!==2||!uid)return showToast('این گفتگو پروفایل شخصی واحدی ندارد.'); try{const api=await window.ensureLimoV2('core');await api.openUser(uid);}catch(error){console.error('Open chat profile:',error);showToast('بازکردن پروفایل ناموفق بود: '+(error?.message||''));} };
 window.refreshCalls = async () => {
   const root = $('calls-list'); root.innerHTML = '<div class="empty-state">در حال بارگذاری تماس‌ها...</div>';
   const { data, error } = await supabase.from('calls').select('*').or(`caller_id.eq.${currentUserData.uid},callee_id.eq.${currentUserData.uid}`).order('created_at', { ascending: false }).limit(100);
