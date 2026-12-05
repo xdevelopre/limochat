@@ -1579,6 +1579,16 @@ function makeChatRow(info) {
 
 window.openChatRoom = async (id, name, avatar, participants = [], type = null) => {
   if (!currentUserData) return openAuth();
+  const chatKey=String(id);
+  const hiddenChats=getSet(hiddenKey());
+  if(hiddenChats.has(chatKey)){
+    hiddenChats.delete(chatKey);
+    saveSet(hiddenKey(),hiddenChats);
+    const pins=getSet(pinKey());
+    const restored=await saveChatState(chatKey,pins.has(chatKey),false,archivedChatKeys.has(chatKey));
+    if(!restored)showToast('بازگردانی گفتگو در فهرست ذخیره نشد.');
+    lastChatListSig='';
+  }
   currentChatId = id; currentChatType = type || (id === 'global' ? 'global' : id === 'bot' ? 'bot' : 'private'); window.__limoNotificationChatKey = id; void markChatRead(id);
   currentChatName = name || 'گفتگو'; currentChatAvatar = avatar || 'ل'; currentChatParticipants = participants;
   window.applyChatWallpaper?.();
@@ -2229,6 +2239,7 @@ window.openChatActions = () => {
   items.push(['fa-thumbtack','پین / برداشتن پین گفتگو',() => window.togglePin({ id: currentChatId, name: currentChatName, type: currentChatType })]);
   items.push(['fa-image','انتخاب تصویر پس‌زمینه گفتگو',() => window.pickChatWallpaper()]);
   items.push(['fa-palette','انتخاب تم اختصاصی گفتگو',() => window.pickChatTheme()]);
+  if(currentChatType!=='global'&&currentChatType!=='bot')items.push(['fa-trash-can','حذف گفتگو',()=>deleteChatForMe({id:currentChatId,name:currentChatName})]);
   if(window.hasChatWallpaper()) items.push(['fa-eraser','حذف تصویر پس‌زمینه',() => window.clearChatWallpaper()]);
   showActionSheet('گزینه‌های گفتگو', items);
 };
@@ -2237,13 +2248,32 @@ window.openChatContext = info => {
   const items=[['fa-thumbtack',pinned.has(info.id)?'برداشتن سنجاق':'سنجاق‌کردن در بالا',()=>window.togglePin(info)]];
   if(info.id!=='global'&&info.id!=='bot')items.push(['fa-box-archive',archived?'خارج‌کردن از بایگانی':'انتقال به بایگانی',()=>window.archiveChat(info)]);
   if(info.type==='private'&&info.otherUid)items.push(['fa-flag','گزارش کاربر',()=>window.reportUser(info.otherUid,info.name)],['fa-ban','مسدود کردن کاربر',()=>window.blockUser(info.otherUid,info.name)]);
-  if(info.id!=='global'&&info.id!=='bot')items.push(['fa-eye-slash','پنهان‌کردن گفتگو',()=>hideChat(info)]);
+  if(info.id!=='global'&&info.id!=='bot')items.push(['fa-trash-can','حذف گفتگو',()=>deleteChatForMe(info)]);
   showActionSheet('مدیریت گفتگو: '+info.name,items);
 };
-async function hideChat(info) {
-  const hidden = getSet(hiddenKey()); hidden.add(info.id); saveSet(hiddenKey(), hidden);
-  await saveChatState(info.id, getSet(pinKey()).has(info.id), true, archivedChatKeys.has(info.id));
-  await loadChatList(); showToast('گفتگو از فهرست شما پنهان شد');
+async function deleteChatForMe(info) {
+  if(!currentUserData||!info?.id)return;
+  const chatId=String(info.id);
+  if(!confirm('گفتگوی «'+String(info.name||'گفتگو')+'» فقط از فهرست شما حذف شود؟ پیام‌ها و گفتگو برای طرف مقابل باقی می‌ماند.'))return;
+  const hidden=getSet(hiddenKey()),pins=getSet(pinKey()),archived=new Set(archivedChatKeys);
+  const wasHidden=hidden.has(chatId),wasPinned=pins.has(chatId),wasArchived=archived.has(chatId);
+  hidden.add(chatId);pins.delete(chatId);archived.delete(chatId);
+  archivedChatKeys=archived;
+  saveSet(hiddenKey(),hidden);saveSet(pinKey(),pins);saveSet(archivedKey(),archived);
+  unreadCounts.set(chatId,0);
+  const saved=await saveChatState(chatId,false,true,false);
+  if(!saved){
+    if(!wasHidden)hidden.delete(chatId);
+    if(wasPinned)pins.add(chatId);
+    if(wasArchived)archived.add(chatId);
+    archivedChatKeys=archived;
+    saveSet(hiddenKey(),hidden);saveSet(pinKey(),pins);saveSet(archivedKey(),archived);
+    return;
+  }
+  if(String(currentChatId)===chatId)window.closeChatRoom();
+  lastChatListSig='';
+  await loadChatList();
+  showToast('گفتگو از فهرست شما حذف شد؛ پیام‌ها برای طرف مقابل باقی می‌مانند.');
 }
 window.archiveChat = async info => {
   const next = new Set(archivedChatKeys);
