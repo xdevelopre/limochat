@@ -2110,7 +2110,7 @@ function showActionSheet(title, items, reactionMessage = null) {
   $('action-title').textContent=title;const root=$('action-items');root.replaceChildren();const sheet=$('action-overlay').querySelector('.sheet');sheet?.classList.toggle('message-action-menu',!!reactionMessage);
   if(reactionMessage){
     const picker=document.createElement('div');picker.className='message-reaction-picker';picker.setAttribute('aria-label','انتخاب واکنش');
-    ['❤️','😂','👍','😮','😢','🔥','👏','🙏','🎉'].forEach(emoji=>{const b=document.createElement('button');b.type='button';b.textContent=emoji;b.title=emoji;b.addEventListener('click',()=>{window.closeActionMenu();void applyReactionToMessage(reactionMessage,emoji);});picker.append(b);});root.append(picker);
+    ['❤️','😂','👍','👎','😮','😢','🔥','🥰','😁','👏','🙏','🎉'].forEach(emoji=>{const b=document.createElement('button');b.type='button';b.textContent=emoji;b.title=emoji;b.addEventListener('click',()=>{window.closeActionMenu();void applyReactionToMessage(reactionMessage,emoji);});picker.append(b);});root.append(picker);
   }
   items.forEach(([icon,label,fn])=>{const row=document.createElement('button');row.type='button';row.className='action-row'+(label.includes('حذف')||label.includes('گزارش')?' danger':'');const i=document.createElement('i');i.className='fa-solid '+icon;const span=document.createElement('span');span.textContent=label;row.append(i,span);row.addEventListener('click',()=>{window.closeActionMenu();fn();});root.appendChild(row);});
   $('action-overlay').classList.add('show');
@@ -2198,7 +2198,7 @@ window.deleteActiveMessage = async () => {
   if (error) showToast('حذف پیام ناموفق بود: ' + error.message); else showToast('پیام حذف شد');
 };
 async function applyReactionToMessage(message,choice){
-  const allowed=['❤️','😂','👍','😮','😢','🔥','👏','🙏','🎉'];if(!message||!allowed.includes(choice))return;
+  const allowed=['❤️','😂','👍','👎','😮','😢','🔥','🥰','😁','👏','🙏','🎉'];if(!message||!allowed.includes(choice))return;
   const {error}=await supabase.rpc('react_to_message',{target_message:message.id,target_global:currentChatType==='global',reaction:choice});
   if(error)showToast('ثبت واکنش ناموفق بود: '+error.message);else{showToast('واکنش ثبت شد');void renderMessagesFromServer(currentChatId);}
 }
