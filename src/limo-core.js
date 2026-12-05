@@ -134,6 +134,30 @@ window.toggleSavedAccounts = () => {
   const opening=list.hidden;list.hidden=!opening;if(add)add.hidden=!opening;
   if(opening)void window.renderSavedAccounts?.();
 };
+window.deleteLimoAccount=async()=>{
+ if(!currentUserData?.uid)return showToast('ابتدا وارد حساب شوید.');
+ const username=String(currentUserData.username||'');
+ if(!confirm('حذف حساب دائمی است و پیام‌ها و اطلاعات وابسته به آن پاک می‌شوند. ادامه می‌دهید؟'))return;
+ const typed=prompt('برای تأیید حذف، آیدی فعلی خود را دقیقاً وارد کنید:');
+ if(typed===null)return;
+ if(normalizeUsername(typed)!==username)return showToast('آیدی واردشده با حساب فعلی مطابقت ندارد.');
+ const button=document.querySelector('[data-delete-account]');
+ if(button){button.disabled=true;button.textContent='در حال حذف امن حساب…';}
+ try{
+  const {data,error}=await supabase.functions.invoke('limo-delete-account',{body:{confirm_username:username}});
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.error||'حذف حساب تأیید نشد.');
+  try{writeSavedAccountSlots(getSavedAccountSlots().filter(row=>row.uid!==currentUserData.uid));}catch{}
+  await supabase.auth.signOut({scope:'local'});
+  currentUserData=null;currentAuthUser=null;currentSessionUid=null;
+  showToast('حساب حذف شد.');window.navigateTo('auth');
+ }catch(error){
+  console.error('Account deletion failed:',error);
+  showToast('حذف حساب انجام نشد: '+(error?.message||'خطای سرور'));
+  if(button){button.disabled=false;button.textContent='حذف دائمی حساب';}
+ }
+};
+
 window.updateComposerActionButton = () => {
   const input=$('message-input'),button=$('message-send-button');if(!input||!button)return;
   const hasText=!!input.value.trim();
@@ -2376,7 +2400,7 @@ window.renderSubMenu = key => {
   const title = $('submenu-title'); const body = $('submenu-body'); body.replaceChildren(); let html = '';
   if (key === 'account') {
     title.textContent = 'حساب کاربری';
-    html = `<div class="setting-card"><h3>حساب‌های این دستگاه</h3><p>فهرست حساب‌های ذخیره‌شده به‌صورت پیش‌فرض پنهان است.</p><button class="btn outline full" onclick="toggleSavedAccounts()">نمایش حساب‌ها و تعویض با یک لمس</button><div id="saved-account-list-submenu" class="account-switch-list" hidden>در حال بارگذاری حساب‌ها…</div><button class="btn full tg-add-account" style="margin-top:12px" onclick="addOrSwitchAccount()" hidden>افزودن حساب دیگر</button></div>${avatarPickerHtml()}<div class="setting-card"><h3>اطلاعات نمایه</h3><label>نام نمایشی</label><input class="plain-input" id="profile-name" value="${safe(currentUserData.displayName || '')}" maxlength="40"><label>بیوگرافی</label><input class="plain-input" id="profile-bio" value="${safe(currentUserData.bio || '')}" maxlength="120"><button class="btn full" onclick="saveProfile()">ذخیره نمایه</button></div><div class="setting-card"><h3>تغییر آیدی</h3><p>برای ورود با آیدی جدید، آدرس ورود داخلی حساب نیز به‌روزرسانی می‌شود. تأیید ایمیل باید در تنظیمات Auth خاموش باشد.</p><label>آیدی جدید</label><input class="plain-input" id="new-username" dir="ltr" value="${safe(currentUserData.username || '')}" maxlength="24"><button class="btn full" onclick="changeUsername()">تغییر آیدی</button></div><div class="setting-card"><h3>تغییر رمز عبور</h3><label>رمز فعلی (در صورت داشتن رمز)</label><input class="plain-input" id="old-password" type="password"><label>رمز جدید</label><input class="plain-input" id="new-password" type="password"><label>تکرار رمز جدید</label><input class="plain-input" id="confirm-password" type="password"><button class="btn full" onclick="changePassword()">ذخیره رمز عبور</button></div>`;
+    html = `<div class="setting-card"><h3>حساب‌های این دستگاه</h3><p>فهرست حساب‌های ذخیره‌شده به‌صورت پیش‌فرض پنهان است.</p><button class="btn outline full" onclick="toggleSavedAccounts()">نمایش حساب‌ها و تعویض با یک لمس</button><div id="saved-account-list-submenu" class="account-switch-list" hidden>در حال بارگذاری حساب‌ها…</div><button class="btn full tg-add-account" style="margin-top:12px" onclick="addOrSwitchAccount()" hidden>افزودن حساب دیگر</button></div>${avatarPickerHtml()}<div class="setting-card"><h3>اطلاعات نمایه</h3><label>نام نمایشی</label><input class="plain-input" id="profile-name" value="${safe(currentUserData.displayName || '')}" maxlength="40"><label>بیوگرافی</label><input class="plain-input" id="profile-bio" value="${safe(currentUserData.bio || '')}" maxlength="120"><button class="btn full" onclick="saveProfile()">ذخیره نمایه</button></div><div class="setting-card"><h3>تغییر آیدی</h3><p>برای ورود با آیدی جدید، آدرس ورود داخلی حساب نیز به‌روزرسانی می‌شود. تأیید ایمیل باید در تنظیمات Auth خاموش باشد.</p><label>آیدی جدید</label><input class="plain-input" id="new-username" dir="ltr" value="${safe(currentUserData.username || '')}" maxlength="24"><button class="btn full" onclick="changeUsername()">تغییر آیدی</button></div><div class="setting-card"><h3>تغییر رمز عبور</h3><label>رمز فعلی (در صورت داشتن رمز)</label><input class="plain-input" id="old-password" type="password"><label>رمز جدید</label><input class="plain-input" id="new-password" type="password"><label>تکرار رمز جدید</label><input class="plain-input" id="confirm-password" type="password"><button class="btn full" onclick="changePassword()">ذخیره رمز عبور</button></div><div class="setting-card danger-zone"><h3>حذف حساب کاربری</h3><p>با حذف حساب، پروفایل، پیام‌ها، عضویت‌ها و نشست‌های وابسته به آن پاک می‌شوند. این عملیات برگشت‌پذیر نیست.</p><button class="btn full" data-delete-account style="background:var(--danger);color:#fff" onclick="deleteLimoAccount()">حذف دائمی حساب</button></div>`;
   } else if (key === 'sessions') {
     title.textContent = 'نشست‌ها و دستگاه‌های متصل';
     html = `<div class="setting-card"><h3>دستگاه‌های متصل به حساب</h3><p>این فهرست دستگاه‌هایی را نشان می‌دهد که از داخل برنامه ثبت شده‌اند. IP فقط با نصب Edge Function سمت سرور ثبت می‌شود. پایان نشست در همه تب‌های باز برنامه همگام می‌شود؛ نشست‌های احراز هویت خارج از برنامه یا درخواست‌های مستقیم API با این قابلیت باطل نمی‌شوند.</p><button class="btn outline full" onclick="loadDeviceSessions()"><i class="fa-solid fa-rotate"></i> تازه‌سازی نشست‌ها</button><div id="device-sessions-list"></div></div>`;
