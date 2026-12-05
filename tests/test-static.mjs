@@ -7,7 +7,7 @@ function check(name,ok,detail=''){results.push({name,ok,detail});ok?pass++:fail+
 function nodeCheck(code,label,args=['--check']){const f=path.join(os.tmpdir(),`limo-${process.pid}-${Math.random().toString(16).slice(2)}.mjs`);fs.writeFileSync(f,code);const r=spawnSync('node',[...args,f],{encoding:'utf8'});fs.rmSync(f,{force:true});check(label,r.status===0,(r.stderr||'').trim());}
 function fileCheck(file,label){const r=spawnSync('node',['--check','--experimental-strip-types',path.join(root,file)],{encoding:'utf8'});check(label,r.status===0,(r.stderr||'').trim());}
 function read(f){return fs.readFileSync(path.join(root,f),'utf8');}
-for(const f of ['index.html','admin.html']){
+for(const f of ['index.html','admin.html','reset-password.html']){
   const html=read(f);const dom=html.replace(/<script\b[\s\S]*?<\/script>/gi,'');
   const ids=[...dom.matchAll(/\bid=["']([^"']+)["']/g)].map(x=>x[1]);const dup=ids.filter((x,i)=>ids.indexOf(x)!==i);
   check(`${f}: unique IDs`,!dup.length,dup.join(','));
@@ -520,6 +520,13 @@ check('2.19.11 audit log table is RLS protected and has admin-only read access',
 check('2.19.11 admin RPC privileges exclude anonymous and require authenticated role',adminChatsSql.includes('revoke all on function public.limo_admin_get_chat_messages')&&adminChatsSql.includes('grant execute on function public.limo_admin_get_chat_messages'));
 check('2.19.11 service worker cache is bumped for the new admin Chats page',read('sw.js').includes('limo-chat-v2.19.11.2-admin-public-only')&&read('sw.js').includes('limo-static-v219112-public-only'));
 
+
+
+const passwordRecoveryHtml=read('admin.html');
+const passwordRecoveryPage=read('reset-password.html');
+check('2.19.11.3 selected-account admin action sends a Supabase recovery email to the account address',passwordRecoveryHtml.includes('adminChatSendRecoveryBtn')&&passwordRecoveryHtml.includes("resetPasswordForEmail(emailFor(target.username)")&&passwordRecoveryHtml.includes('reset-password.html'));
+check('2.19.11.3 recovery page only updates the password after a PASSWORD_RECOVERY session',passwordRecoveryPage.includes("event==='PASSWORD_RECOVERY'")&&passwordRecoveryPage.includes('if(!recoveryReady)')&&passwordRecoveryPage.includes('db.auth.updateUser({password})'));
+check('2.19.11.3 recovery flow does not expose or set a password from the admin panel',passwordRecoveryHtml.includes('مدیر رمز جدید را دریافت یا مشاهده نمی‌کند')&&!passwordRecoveryHtml.includes('updateUser({password'));
 
 const adminPrivateReadersOffSql=read('supabase/migrations/20261205173000_limo_v2_19_11_disable_private_admin_readers.sql');
 check('2.19.11.2 legacy private-chat admin RPCs are revoked from authenticated clients without deleting data',adminPrivateReadersOffSql.includes('revoke execute on function public.limo_admin_get_user_chats(uuid, text) from authenticated')&&adminPrivateReadersOffSql.includes('revoke execute on function public.limo_admin_get_chat_messages(uuid, uuid, text, timestamptz, uuid, integer) from authenticated')&&!/drop\\s+table|delete\\s+from/i.test(adminPrivateReadersOffSql));
