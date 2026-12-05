@@ -183,6 +183,7 @@ window.handleComposerActionClick = event => {
 };
 window.beginComposerPointer = event => {
   if($('message-input')?.value.trim()){window.beginExpiryHold(event);return;}
+  try{event?.currentTarget?.setPointerCapture?.(event.pointerId);}catch{}
   clearTimeout(composerVoiceHoldTimer);composerVoiceHoldTriggered=false;composerVoiceHoldReleased=false;composerVoiceHoldStarting=false;
   composerVoiceHoldTimer=setTimeout(async()=>{
     composerVoiceHoldTriggered=true;composerVoiceHoldStarting=true;
