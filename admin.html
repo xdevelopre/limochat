@@ -1002,7 +1002,7 @@ async function loadAdminChatAccessLogs(){
   const root=$('adminChatAccessLogs');root.replaceChildren();
   (data||[]).forEach(log=>{
    const tr=document.createElement('tr');
-   td(tr,date(log.created_at));td(tr,log.admin_user_id||'—');td(tr,log.target_user_id||'—');td(tr,log.chat_id||'—');
+   td(tr,date(log.created_at));td(tr,log.admin_user_id||'—');td(tr,log.target_user_id||'—');td(tr,log.chat_id||log.details?.room_id||'—');
    const action={list_user_chats:'فهرست گفتگوها',read_private_messages:'خواندن پیام خصوصی',read_global_messages:'پیام عمومی',read_secure_chat_metadata:'فراداده LEF',list_user_rooms:'فهرست اتاق‌های عمومی',read_room_messages:'پیام‌های اتاق عمومی'};
    td(tr,action[log.action]||log.action);td(tr,log.reason);td(tr,Number(log.rows_returned||0).toLocaleString('fa-IR'));
    root.append(tr);
