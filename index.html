@@ -21,7 +21,7 @@ body{margin:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--tex
 button,input,textarea{font:inherit}
 button{cursor:pointer}
 #app{position:relative;width:100%;max-width:520px;height:100dvh;overflow:hidden;background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);display:flex;flex-direction:column;box-shadow:var(--shadow)}
-/* LimoChat 2.19.2: app canvas always occupies the complete browser viewport */
+/* LimoChat 2.19.3: app canvas always occupies the complete browser viewport */
 html,body{width:100%;min-width:0;max-width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}
 body{display:flex;align-items:stretch;justify-content:stretch}
 #app{width:100%;max-width:none;min-width:0;height:100dvh;height:100svh;min-height:100%;border:0;border-radius:0;box-shadow:none}
@@ -427,42 +427,42 @@ button:focus-visible,.setting-row:focus-visible{outline:2px solid var(--primary)
 .global-search-field{margin-bottom:13px}.global-search-field button{border:0;background:var(--primary);color:#fff;border-radius:12px;width:38px;height:38px}.global-search-hints{display:flex;gap:7px;overflow:auto;padding:0 0 15px;scrollbar-width:none}.global-search-hints span{white-space:nowrap;padding:7px 10px;border-radius:999px;background:var(--panel-solid);border:1px solid var(--border);font-size:10px;color:var(--muted)}.global-search-results .l14-item{background:var(--panel-solid);border:1px solid var(--border);border-radius:16px;margin-bottom:8px;padding:13px}
 @media(max-width:380px){.new-message-action{gap:8px;padding:9px}.new-action-icon{width:42px;height:42px}}
 
-/* Telegram-inspired Settings screen — Limo identity, existing actions retained */
-#screen-settings.tg-settings-screen{background:#050505;color:#f5f5f5}
-#screen-settings .tg-settings-toolbar{min-height:58px;padding:8px 18px;display:flex;align-items:center;gap:14px;background:#050505;border:0;box-shadow:none}
-#screen-settings .tg-toolbar-action{width:38px;height:38px;border:0;border-radius:12px;background:transparent;color:#f5f5f5;font-size:21px;display:grid;place-items:center}
-#screen-settings .tg-toolbar-action:active{background:#ffffff18;transform:scale(.94)}
+/* Telegram-inspired Settings screen — adaptive light/dark theme tokens */
+#screen-settings.tg-settings-screen{background:var(--bg);color:var(--text)}
+#screen-settings .tg-settings-toolbar{min-height:58px;padding:8px 18px;display:flex;align-items:center;gap:14px;background:var(--bg);border:0;box-shadow:none}
+#screen-settings .tg-toolbar-action{width:38px;height:38px;border:0;border-radius:12px;background:transparent;color:var(--text);font-size:21px;display:grid;place-items:center}
+#screen-settings .tg-toolbar-action:active{background:color-mix(in srgb,var(--text) 10%,transparent);transform:scale(.94)}
 #screen-settings .tg-toolbar-spacer{flex:1}
-#screen-settings .tg-settings-search{margin:0 16px 14px;height:46px;padding:0 14px;border:1px solid #2a292b;border-radius:16px;background:#191819;color:#a8a8aa;display:flex;align-items:center;gap:11px}
+#screen-settings .tg-settings-search{margin:0 16px 14px;height:46px;padding:0 14px;border:1px solid var(--border);border-radius:16px;background:var(--panel-solid);color:var(--muted);display:flex;align-items:center;gap:11px}
 #screen-settings .tg-settings-search>i{font-size:15px}
-#screen-settings .tg-settings-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#fff;font:13px Tahoma,Arial,sans-serif}
-#screen-settings .tg-settings-search input::placeholder{color:#8f8e91}
+#screen-settings .tg-settings-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:13px Tahoma,Arial,sans-serif}
+#screen-settings .tg-settings-search input::placeholder{color:var(--muted)}
 #screen-settings .tg-settings-search button{width:32px;height:32px;border:0;border-radius:10px;background:var(--primary);color:var(--on-primary)}
 #screen-settings .tg-settings-scroll{flex:1;overflow:auto;overscroll-behavior:contain;padding:4px 15px calc(110px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
 #screen-settings .tg-settings-profile{display:flex;align-items:center;flex-direction:column;text-align:center;padding:8px 0 18px;gap:5px}
 #screen-settings .tg-settings-avatar-button{position:relative;width:104px;height:104px;padding:0;border:0;border-radius:50%;background:transparent;margin-bottom:8px}
-#screen-settings #settings-avatar{width:104px;height:104px;border-radius:50%;overflow:hidden;background:#272729;color:#fff;font-size:34px;display:grid;place-items:center;border:2px solid #333}
+#screen-settings #settings-avatar{width:104px;height:104px;border-radius:50%;overflow:hidden;background:var(--panel-solid);color:var(--text);font-size:34px;display:grid;place-items:center;border:2px solid var(--border)}
 #screen-settings #settings-avatar img{width:100%;height:100%;object-fit:cover}
-#screen-settings .tg-camera-badge{position:absolute;right:-2px;bottom:0;width:35px;height:35px;border:3px solid #050505;border-radius:50%;display:grid;place-items:center;background:var(--primary);color:var(--on-primary);font-size:15px}
+#screen-settings .tg-camera-badge{position:absolute;right:-2px;bottom:0;width:35px;height:35px;border:3px solid var(--bg);border-radius:50%;display:grid;place-items:center;background:var(--primary);color:var(--on-primary);font-size:15px}
 #screen-settings .tg-settings-profile>strong{font-size:23px;font-weight:800;max-width:100%;overflow-wrap:anywhere;line-height:1.35}
-#screen-settings .tg-settings-username{font-size:13px;color:#a5a4a7;direction:ltr}
-#screen-settings .tg-settings-public-id{font-size:10px;color:#767579;direction:ltr;letter-spacing:.25px}
-#screen-settings .tg-settings-card{border:1px solid #222123;border-radius:21px;background:#1a1819;padding:9px 13px;margin:0 0 14px;box-shadow:0 5px 20px #00000014}
-#screen-settings .tg-settings-card-heading{font-size:13px;font-weight:800;color:#9ebc7e;padding:9px 8px 8px;display:flex;align-items:center;gap:8px}
-#screen-settings .tg-settings-card-heading small{font-size:10px;color:#777579;font-weight:600}
+#screen-settings .tg-settings-username{font-size:13px;color:var(--muted);direction:ltr}
+#screen-settings .tg-settings-public-id{font-size:10px;color:var(--muted);direction:ltr;letter-spacing:.25px}
+#screen-settings .tg-settings-card{border:1px solid var(--border);border-radius:21px;background:var(--panel-solid);padding:9px 13px;margin:0 0 14px;box-shadow:0 5px 20px var(--shadow)}
+#screen-settings .tg-settings-card-heading{font-size:13px;font-weight:800;color:var(--primary-dark);padding:9px 8px 8px;display:flex;align-items:center;gap:8px}
+#screen-settings .tg-settings-card-heading small{font-size:10px;color:var(--muted);font-weight:600}
 #screen-settings .tg-account-switch-list{display:grid;gap:7px;margin:0;padding:0}
-#screen-settings .account-switch-item{border:0;border-radius:14px;background:#211f20;padding:8px 7px;min-height:58px}
-#screen-settings .account-switch-avatar{width:39px;height:39px;flex:0 0 39px;background:#080808;color:#fff}
-#screen-settings .account-switch-meta b{font-size:12px;color:#f5f5f5}
-#screen-settings .account-switch-meta small{font-size:10px;color:#aaa;text-align:left}
-#screen-settings .account-switch-current{color:#9bc96b;font-size:10px}
-#screen-settings .account-switch-item .btn{min-width:56px;padding:7px 9px;border-radius:10px;background:#282729;color:#a7d47b;border:1px solid #383639;font-size:10px}
-#screen-settings .tg-settings-loading{padding:9px;color:#929094;font-size:11px}
-#screen-settings .tg-add-account{width:100%;display:flex;align-items:center;gap:9px;padding:10px 8px 6px;border:0;background:transparent;color:#a9d879;font:12px Tahoma,Arial,sans-serif;text-align:right}
-#screen-settings .tg-settings-row{width:100%;min-height:75px;display:flex;align-items:center;gap:12px;padding:9px 6px;border:0;border-bottom:1px solid #292729;background:transparent;color:#f3f3f4;text-align:right}
+#screen-settings .account-switch-item{border:0;border-radius:14px;background:color-mix(in srgb,var(--panel-solid) 88%,var(--text));padding:8px 7px;min-height:58px}
+#screen-settings .account-switch-avatar{width:39px;height:39px;flex:0 0 39px;background:var(--bg);color:var(--text)}
+#screen-settings .account-switch-meta b{font-size:12px;color:var(--text)}
+#screen-settings .account-switch-meta small{font-size:10px;color:var(--muted);text-align:left}
+#screen-settings .account-switch-current{color:var(--primary-dark);font-size:10px}
+#screen-settings .account-switch-item .btn{min-width:56px;padding:7px 9px;border-radius:10px;background:var(--panel);color:var(--primary-dark);border:1px solid var(--border);font-size:10px}
+#screen-settings .tg-settings-loading{padding:9px;color:var(--muted);font-size:11px}
+#screen-settings .tg-add-account{width:100%;display:flex;align-items:center;gap:9px;padding:10px 8px 6px;border:0;background:transparent;color:var(--primary-dark);font:12px Tahoma,Arial,sans-serif;text-align:right}
+#screen-settings .tg-settings-row{width:100%;min-height:75px;display:flex;align-items:center;gap:12px;padding:9px 6px;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);text-align:right}
 #screen-settings .tg-settings-row:last-child{border-bottom:0}
-#screen-settings .tg-settings-row:active{background:#ffffff0b}
-#screen-settings .tg-settings-icon{width:36px;height:36px;flex:0 0 36px;border-radius:12px;display:grid;place-items:center;color:#fff;font-size:17px;box-shadow:inset 0 1px 0 #ffffff35}
+#screen-settings .tg-settings-row:active{background:var(--text)fff0b}
+#screen-settings .tg-settings-icon{width:36px;height:36px;flex:0 0 36px;border-radius:12px;display:grid;place-items:center;color:var(--text);font-size:17px;box-shadow:inset 0 1px 0 var(--text)fff35}
 #screen-settings .tg-blue{background:linear-gradient(145deg,#36b6ef,#137cc2)}
 #screen-settings .tg-orange{background:linear-gradient(145deg,#ffbf40,#db8a13)}
 #screen-settings .tg-green{background:linear-gradient(145deg,#4fd66b,#1a9f42)}
@@ -474,12 +474,12 @@ button:focus-visible,.setting-row:focus-visible{outline:2px solid var(--primary)
 #screen-settings .tg-purple{background:linear-gradient(145deg,#c475ee,#8650ca)}
 #screen-settings .tg-settings-row-copy{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
 #screen-settings .tg-settings-row-copy b{font-size:14px;font-weight:500;line-height:1.3}
-#screen-settings .tg-settings-row-copy small{font-size:10px;color:#8f8e92;line-height:1.45}
-#screen-settings .tg-settings-chevron{font-size:12px;color:#777579}
+#screen-settings .tg-settings-row-copy small{font-size:10px;color:var(--muted);line-height:1.45}
+#screen-settings .tg-settings-chevron{font-size:12px;color:var(--muted)}
 #screen-settings .tg-help-card{margin-top:0}
-#screen-settings .tg-settings-version{text-align:center;color:#777579;font-size:12px;line-height:1.7;padding:2px 0 22px}
+#screen-settings .tg-settings-version{text-align:center;color:var(--muted);font-size:12px;line-height:1.7;padding:2px 0 22px}
 #screen-settings .tg-settings-version small{font-size:10px}
-body.settings-mode .bottom-nav{background:#111011;border:1px solid #2a292b;box-shadow:0 -4px 24px #0008}
+body.settings-mode .bottom-nav{background:#111011;border:1px solid var(--border);box-shadow:0 -4px 24px #0008}
 body.settings-mode .bottom-nav .nav-item{color:#bdbcc0}
 body.settings-mode .bottom-nav .nav-item.active{color:#a7dd69;background:#222b19;border-radius:18px}
 #screen-settings .settings-group{background:transparent}
@@ -488,13 +488,13 @@ body.settings-mode .bottom-nav .nav-item.active{color:#a7dd69;background:#222b19
 @media(max-width:360px){#screen-settings .tg-settings-row{min-height:68px;gap:9px}#screen-settings .tg-settings-row-copy b{font-size:13px}}
 
 /* Settings catalog search: filters actual settings categories locally. */
-#screen-settings .tg-settings-search-empty{margin:8px 0 16px;padding:24px 18px;border:1px dashed #454347;border-radius:18px;background:#191819;color:#a8a8aa;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+#screen-settings .tg-settings-search-empty{margin:8px 0 16px;padding:24px 18px;border:1px dashed var(--border);border-radius:18px;background:var(--panel-solid);color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 #screen-settings .tg-settings-search-empty[hidden]{display:none}
 #screen-settings .tg-settings-search-empty i{font-size:23px;color:var(--primary-dark);margin-bottom:3px}
-#screen-settings .tg-settings-search-empty b{font-size:14px;color:#f5f5f5}
+#screen-settings .tg-settings-search-empty b{font-size:14px;color:var(--text)}
 #screen-settings .tg-settings-search-empty span{font-size:11px;line-height:1.8}
 #screen-settings .tg-settings-row[hidden],#screen-settings .tg-settings-card[hidden],#screen-settings .tg-settings-profile[hidden],#screen-settings .tg-settings-version[hidden]{display:none!important}
-#screen-settings .tg-settings-row.search-match{background:#ffffff08}
+#screen-settings .tg-settings-row.search-match{background:var(--text)fff08}
 
 /* Limo 2.16.8: one accent token drives every interactive and decorative component. */
 :root{--limo-accent-gradient:linear-gradient(135deg,var(--accent-light),var(--primary));}
@@ -659,7 +659,7 @@ html[data-theme="carbon"]{
         <span class="tg-settings-icon tg-green"><i class="fa-solid fa-shield-halved"></i></span><span class="tg-settings-row-copy"><b>حریم خصوصی</b><small>اطلاعات و کنترل‌های امنیتی حساب</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
     </section>
-    <div class="tg-settings-version">LimoChat 2.19.2<br><small>پیام‌رسان لیمو چت</small></div>
+    <div class="tg-settings-version">LimoChat 2.19.3<br><small>پیام‌رسان لیمو چت</small></div>
   </div>
 </section>
   <section id="screen-profile" class="screen"><header class="topbar"><button class="icon-btn" onclick="switchTab('settings')" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title" style="color:var(--text);font-size:19px">پروفایل من</div><button class="icon-btn" onclick="openSubMenu('account')" aria-label="ویرایش پروفایل"><i class="fa-solid fa-pen"></i></button></header><div class="profile-page-scroll"><div class="profile-hero-card"><button type="button" class="profile-avatar-button" onclick="openProfileAvatarPicker()" aria-label="تغییر تصویر پروفایل"><div class="avatar profile-page-avatar" id="profile-page-avatar">ل</div><span class="profile-camera-badge"><i class="fa-solid fa-camera"></i></span></button><h1 class="profile-hero-name" id="profile-page-name">کاربر لیمو</h1><p class="profile-hero-username" id="profile-page-username">@user</p><p class="profile-hero-bio" id="profile-page-bio">برای معرفی خود، بیوگرافی اضافه کنید.</p><span class="profile-status-pill" id="profile-page-status"><i class="fa-solid fa-user-check"></i> حساب رایگان</span><div class="profile-action-grid"><button class="btn" onclick="openSubMenu('account')"><i class="fa-solid fa-user-pen"></i> ویرایش پروفایل</button><button class="btn outline" onclick="shareMyProfile()"><i class="fa-solid fa-share-nodes"></i> اشتراک‌گذاری</button></div></div><div class="profile-info-card"><div class="profile-info-row"><span>نام نمایشی</span><b id="profile-info-name">—</b></div><div class="profile-info-row"><span>آیدی کاربری</span><b id="profile-info-username" dir="ltr">—</b></div><div class="profile-info-row"><span>شناسه Limo</span><b id="profile-info-id" dir="ltr">—</b></div><div class="profile-info-row"><span>وضعیت اشتراک</span><b id="profile-info-premium">رایگان</b></div></div><div id="profile-avatar-access" class="profile-avatar-premium-note"></div><button class="btn outline full" onclick="openSubMenu('premium')"><i class="fa-solid fa-crown"></i> امکانات اشتراک ویژه</button></div></section>
@@ -706,7 +706,7 @@ html[data-theme="carbon"]{
 
 
 <script>
-/* Limo Chat 2.19.2: browser history mirrors in-app navigation. */
+/* Limo Chat 2.19.3: browser history mirrors in-app navigation. */
 (function () {
   'use strict';
   var KEY = '__limoNav';
