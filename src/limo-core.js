@@ -212,7 +212,7 @@ window.cancelComposerPointer = () => {
     if(!composerVoiceHoldStarting){void window.stopLimoVoiceNote?.();$('voice-record-button')?.classList.remove('recording');}
   }
 };
-document.addEventListener('DOMContentLoaded',()=>window.updateComposerActionButton?.(),{once:true});
+window.updateComposerActionButton?.();
 window.toggleAuthMode = () => {
   isLoginMode = !isLoginMode;
   $('auth-title').textContent = isLoginMode ? 'ورود به لیمو چت' : 'ساخت حساب جدید';
@@ -1970,6 +1970,7 @@ window.sendMessage = async () => {
   }
   if (currentChatType === 'bot') {
     input.value = '';
+    window.updateComposerActionButton?.();
     await addBotMessage(text, true);
     return;
   }
@@ -1995,6 +1996,7 @@ window.sendMessage = async () => {
       await window.LimoOffline.enqueue({ ownerId: currentUserData.uid, table: messageTable(), payload });
       void registerLimoBackgroundSync();
       input.value = '';
+    window.updateComposerActionButton?.();
       window.clearReply();
       showToast('پیام روی همین دستگاه در صف ارسال ذخیره شد؛ هنوز به مخاطب نرسیده است.');
       return;
@@ -2007,6 +2009,7 @@ window.sendMessage = async () => {
     } else if (error) throw error;
     noteMessageSentLocally();
     input.value = '';
+    window.updateComposerActionButton?.();
     window.clearReply();
     void sendPushForMessage(insertedMessageId,messageTable());
     // Preview update is secondary: its failure must not misreport a successfully stored message.
@@ -2023,6 +2026,7 @@ window.sendMessage = async () => {
       try {
         await window.LimoOffline.enqueue({ ownerId: currentUserData.uid, table: messageTable(), payload });
         input.value = '';
+    window.updateComposerActionButton?.();
         window.clearReply();
         showToast('اتصال قطع شد؛ پیام در صف محلی ماند و هنوز ارسال نشده است.');
         return;
