@@ -601,7 +601,7 @@
   async function startMainVoiceNote(){
     const c=chat();if(!user()||!c.id||!['private','global'].includes(c.type))return toast('برای ضبط پیام صوتی، گفتگوی خصوصی یا عمومی را باز کن.');
     const button=$('voice-record-button');
-    if(mainRecorder?.state==='recording'){mainRecorder.stop();button?.classList.remove('recording');button.innerHTML='<img src="./logo.svg" alt="" class="composer-brand-logo"><span class="composer-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';return;}
+    if(mainRecorder?.state==='recording')return;
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return toast('ضبط صدا در این مرورگر پشتیبانی نمی‌شود.');
     try{
       mainRecordingStream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -620,8 +620,8 @@
         const {data:voiceRow,error}=await db.from(table).insert(payload).select('id').single();if(error){await db.storage.from('chat-media').remove([path]);return toast(`ثبت ویس ناموفق بود: ${error.message}`);}
         window.requestPushDelivery?.(voiceRow?.id,table);core.refreshMessages?.(c.id);
       };
-      mainRecorder.start();button?.classList.add('recording');button.innerHTML='<img src="./logo.svg" alt="" class="composer-brand-logo"><span class="composer-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';toast('در حال ضبط صدا؛ با رهاکردن دکمه، پیام ارسال می‌شود.');
-      setTimeout(()=>{if(mainRecorder?.state==='recording'){mainRecorder.stop();button?.classList.remove('recording');button.innerHTML='<img src="./logo.svg" alt="" class="composer-brand-logo"><span class="composer-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';toast('ضبط به سقف ۳ دقیقه رسید.');}},180000);
+      mainRecorder.start();button?.classList.add('recording');toast('در حال ضبط صدا؛ با رهاکردن دکمه، پیام ارسال می‌شود.');
+      setTimeout(()=>{if(mainRecorder?.state==='recording'){mainRecorder.stop();button?.classList.remove('recording');toast('ضبط به سقف ۳ دقیقه رسید.');}},180000);
     }catch(e){console.error(e);toast('دسترسی میکروفون داده نشد.');}
   }
 
@@ -803,6 +803,7 @@
   };
   window.renderSubMenu=(key)=>{try{if(featureRender(key))return;baseRender(key);}catch(error){console.error('Settings page failed:',key,error);featureHeader('خطا در بارگذاری تنظیمات');setBody(`<div class="limo-v2-card"><h3>این بخش بارگذاری نشد</h3><p class="limo-v2-muted">${esc(error?.message||'خطای نامشخص')}</p><button class="limo-v2-btn secondary" onclick="LimoV2.renderWorld()">بازگشت به جهان لیمو</button></div>`);}};
   window.startLimoVoiceNote=startMainVoiceNote;
+  window.stopLimoVoiceNote=()=>{if(mainRecorder?.state==='recording')mainRecorder.stop();$('voice-record-button')?.classList.remove('recording');};
 
   document.documentElement.lang=prefs().locale==='en'?'en':'fa';document.documentElement.dir=prefs().direction==='ltr'?'ltr':'rtl';if(prefs().locale==='en')applyBasicLocale('en');const localeObserver=new MutationObserver(()=>{if(prefs().locale==='en')applyBasicLocale('en');});localeObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
 
