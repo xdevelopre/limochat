@@ -128,6 +128,7 @@ let composerVoiceHoldTimer = null;
 let composerVoiceHoldTriggered = false;
 let composerVoiceHoldReleased = false;
 let composerVoiceHoldStarting = false;
+let composerRecordingClock=null,composerRecordingStartedAt=0;
 window.toggleSavedAccounts = () => {
   const list=document.querySelector('#submenu.active #submenu-body #saved-account-list-submenu')||$('saved-account-list'), add=document.querySelector('#submenu.active #submenu-body .tg-add-account')||document.querySelector('.tg-accounts-card .tg-add-account');
   if(!list)return;
@@ -158,6 +159,16 @@ window.deleteLimoAccount=async()=>{
  }
 };
 
+window.setComposerRecordingUI = active => {
+  const area=document.querySelector('.input-area'),timer=$('voice-recording-timer'),clock=$('voice-recording-time');
+  if(!area||!timer||!clock)return;
+  clearInterval(composerRecordingClock);composerRecordingClock=null;
+  area.classList.toggle('is-recording',!!active);timer.hidden=!active;
+  if(!active)return;
+  composerRecordingStartedAt=Date.now();
+  const paint=()=>{const seconds=Math.floor((Date.now()-composerRecordingStartedAt)/1000);clock.textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');};
+  paint();composerRecordingClock=setInterval(paint,250);
+};
 window.updateComposerActionButton = () => {
   const input=$('message-input'),button=$('voice-record-button');if(!input||!button)return;
   const hasText=!!input.value.trim();
