@@ -758,10 +758,26 @@
         ['فهرست اتاق‌های World',()=>db.from('limo_public_rooms').select('id',{count:'exact',head:true}).eq('is_public',true).eq('is_archived',false),d=>`دسترسی خواندن موفق · ${d.count??'تعداد نامشخص'} اتاق`],
         ['فضاهای همکاری',()=>db.from('limo_spaces').select('id',{count:'exact',head:true}),d=>`دسترسی خواندن موفق · ${d.count??'تعداد نامشخص'} فضا`]
       ];
-      for(const [name,call,format] of tests){try{const {data,error,count}=await call();if(error)throw error;add(name,true,format({data,count}));}catch(error){add(name,false,error.message||'درخواست ناموفق بود.');}}
+      const checks=await Promise.all(tests.map(async([name,call,format])=>{
+        try{const {data,error,count}=await call();if(error)throw error;return {name,ok:true,detail:format({data,count})};}
+        catch(error){return {name,ok:false,detail:error.message||'درخواست ناموفق بود.'};}
+      }));
+      checks.forEach(item=>add(item.name,item.ok,item.detail));
     }else add('دیتابیس کاربر',false,'برای آزمایش جدول‌ها ابتدا وارد حساب شوید.');
     add('Service Worker',!!navigator.serviceWorker?.controller,navigator.serviceWorker?.controller?'پوسته برنامه تحت کنترل Service Worker است.':'هنوز کنترل فعال ندارد؛ صفحه را پس از انتشار با HTTPS دوباره باز کن.');
     add('اعلان مرورگر','Notification' in window,('Notification' in window)?`مجوز مرورگر: ${Notification.permission}`:'این مرورگر API اعلان را پشتیبانی نمی‌کند.');
+    const perf=window.LimoPerformanceDiagnostics?.snapshot?.();
+    if(perf){
+      const recent=perf.modules.slice(-5);
+      if(recent.length){
+        const failed=recent.filter(item=>item.status!=='success');
+        add('زمان بارگذاری ماژول‌ها',failed.length===0,recent.map(item=>item.name+': '+item.durationMs+'ms'+(item.status==='failed'?' · ناموفق':'')).join(' | '));
+      }
+      if(perf.longTaskSupported){
+        const longest=perf.longTasks.reduce((max,item)=>Math.max(max,item.durationMs),0);
+        add('مکث سنگین رابط کاربری',longest<150,longest?`بیشترین مکث ثبت‌شده: ${longest}ms (آستانه ۱۵۰ms)`:'مکث طولانی ثبت نشده است.');
+      }
+    }
     root.replaceChildren();const summary=document.createElement('div');summary.className='limo-v2-stat';const passed=results.filter(x=>x.ok).length;summary.textContent=`${passed} از ${results.length} آزمایش موفق`;root.append(summary);
     results.forEach(result=>{const row=document.createElement('div');row.className='setting-line';const left=document.createElement('span');left.textContent=result.name;const badge=document.createElement('b');badge.textContent=result.ok?'موفق':'ناموفق';badge.style.color=result.ok?'#278a39':'#c43a3a';row.append(left,badge);const detail=document.createElement('small');detail.className='limo-v2-muted';detail.style.display='block';detail.style.width='100%';detail.textContent=result.detail;root.append(row,detail);});
   }

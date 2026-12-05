@@ -135,12 +135,36 @@ window.toggleAuthMode = () => {
 window.LimoV2Ready = null;
 
 const limoModulePromises = new Map();
+const limoModuleLoadHistory = [];
+const limoLongTaskHistory = [];
+let limoLongTaskSupported = false;
+function recordLimoModuleLoad(name, startedAt, status, error = '') {
+  const finishedAt = window.performance?.now?.() ?? Date.now();
+  const durationMs = Math.max(0, finishedAt - startedAt);
+  limoModuleLoadHistory.push({name,status,durationMs:Math.round(durationMs),error:String(error||'').slice(0,180),at:new Date().toISOString()});
+  if (limoModuleLoadHistory.length > 20) limoModuleLoadHistory.shift();
+}
+try {
+  if (typeof PerformanceObserver === 'function') {
+    const observer = new PerformanceObserver(list => {
+      for (const entry of list.getEntries()) {
+        limoLongTaskHistory.push({durationMs:Math.round(entry.duration),startTimeMs:Math.round(entry.startTime)});
+        if (limoLongTaskHistory.length > 20) limoLongTaskHistory.shift();
+      }
+    });
+    observer.observe({entryTypes:['longtask']});
+    limoLongTaskSupported = true;
+  }
+} catch (_) {}
+window.LimoPerformanceDiagnostics = {
+  snapshot: () => ({modules:limoModuleLoadHistory.map(item=>({...item})),longTasks:limoLongTaskHistory.map(item=>({...item})),longTaskSupported:limoLongTaskSupported})
+};
 const limoModuleDefinitions = {
-  core: { file: './limo-v2.js?build=21711-core', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
-  workspace: { file: './limo-v2-14.js?build=21711-workspace', global: 'LimoV214', label: 'فضای کاری' },
-  roadmap: { file: './limo-v2-17-5.js?build=21711-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
-  appcenter: { file: './limo-app-center.js?build=21800-appcenter', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
-  locale: { file: './limo-locale.js?build=21711-locale', global: 'LimoLocale', label: 'زبان برنامه' }
+  core: { file: './limo-v2.js?build=21803-core', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
+  workspace: { file: './limo-v2-14.js?build=21803-workspace', global: 'LimoV214', label: 'فضای کاری' },
+  roadmap: { file: './limo-v2-17-5.js?build=21803-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
+  appcenter: { file: './limo-app-center.js?build=21803-appcenter', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
+  locale: { file: './limo-locale.js?build=21803-locale', global: 'LimoLocale', label: 'زبان برنامه' }
 };
 function loadLimoModule(name) {
   const spec = limoModuleDefinitions[name];
@@ -150,6 +174,7 @@ function loadLimoModule(name) {
   // Import itself performs the network request. Avoid the old extra no-store
   // preflight GET, which downloaded each module twice and bypassed the SW cache.
   const moduleUrl = new URL(spec.file, import.meta.url);
+  const startedAt = window.performance?.now?.() ?? Date.now();
   let timeoutId;
   const importTask = import(moduleUrl.href).then(() => {
     if (!window[spec.global]) throw new Error('API ماژول ثبت نشد.');
@@ -158,11 +183,15 @@ function loadLimoModule(name) {
   const timeoutTask = new Promise((resolve, reject) => {
     timeoutId = window.setTimeout(() => reject(new Error('مهلت اتصال به ماژول تمام شد؛ اتصال اینترنت یا فایل ماژول را بررسی کنید.')), 18000);
   });
-  const pending = Promise.race([importTask, timeoutTask]).finally(() => {
-    if (timeoutId) window.clearTimeout(timeoutId);
+  const pending = Promise.race([importTask, timeoutTask]).then(api => {
+    recordLimoModuleLoad(name, startedAt, 'success');
+    return api;
   }).catch(error => {
+    recordLimoModuleLoad(name, startedAt, 'failed', error?.message || error);
     limoModulePromises.delete(name);
     throw new Error(spec.label + ' بارگذاری نشد: ' + (error?.message || error));
+  }).finally(() => {
+    if (timeoutId) window.clearTimeout(timeoutId);
   });
   limoModulePromises.set(name, pending);
   return pending;
@@ -175,6 +204,26 @@ const limoWorkspaceFeatures = new Set([
 ]);
 const limoRoadmapFeatures = new Set(['calendar','saved','video','support','worldplus','stickers']);
 const limoAppCenterFeatures = new Set(['appcenter','apps','games','market','music','news','video']);
+function preloadLimoModule(name) {
+  const spec = limoModuleDefinitions[name];
+  if (!spec || window[spec.global] || limoModulePromises.has(name)) return;
+  const href = new URL(spec.file, import.meta.url).href;
+  if (Array.from(document.querySelectorAll('link[rel="modulepreload"]')).some(link => link.href === href)) return;
+  const link = document.createElement('link');
+  link.rel = 'modulepreload'; link.href = href; link.crossOrigin = 'anonymous';
+  link.dataset.limoModulePreload = name;
+  document.head.append(link);
+}
+function preloadLimoModuleChain(feature) {
+  const names = feature === 'locale' ? ['locale'] : ['core'];
+  if (feature !== 'locale') {
+    if (limoWorkspaceFeatures.has(feature) || limoRoadmapFeatures.has(feature) || limoAppCenterFeatures.has(feature)) names.push('workspace');
+    if (limoRoadmapFeatures.has(feature) || limoAppCenterFeatures.has(feature)) names.push('roadmap');
+    if (limoAppCenterFeatures.has(feature)) names.push('appcenter');
+    if (feature === 'language' || (userPrefs.locale && userPrefs.locale !== 'fa')) names.push('locale');
+  }
+  [...new Set(names)].forEach(preloadLimoModule);
+}
 window.ensureLimoV2 = async (feature = 'stickers') => {
   if (location.protocol === 'file:') {
     throw new Error('اجرای مستقیم index.html با file:// پشتیبانی نمی‌شود؛ پروژه را روی HTTPS مانند GitHub Pages یا Cloudflare Pages منتشر کنید.');
@@ -216,7 +265,9 @@ window.openSubMenu = async key => {
   if (featureKeys.includes(key)) {
     title.textContent='در حال آماده‌سازی…';
     body.textContent='در حال اتصال به ماژول؛ ممکن است چند لحظه طول بکشد…';
-    // Let the browser paint the loading state before evaluating a feature bundle.
+    // Warm the dependency chain in parallel, then let the loading state paint.
+    try { preloadLimoModuleChain(key); }
+    catch (preloadError) { console.debug('Limo module preload skipped:', preloadError); }
     await nextLimoFrame();
     if (epoch !== submenuLoadEpoch || !panel.classList.contains('active')) return;
     try {
@@ -631,22 +682,32 @@ async function saveChatState(chatKey, pinned, hidden, archived = archivedChatKey
   return true;
 }
 async function loadUnreadCounts(chatIds = []) {
+  const ownerId = currentUserData?.uid;
+  if (!ownerId) return;
   unreadCounts = new Map();
   try {
-    const {data: states, error: stateError} = await supabase.from('chat_read_states').select('chat_key,last_read_at').eq('user_id', currentUserData.uid);
-    if (stateError) throw stateError;
-    const readAt = new Map((states || []).map(row => [row.chat_key, Date.parse(row.last_read_at) || 0]));
-    if (chatIds.length) {
-      const {data, error} = await supabase.from('messages').select('chat_id,created_at').in('chat_id', chatIds).neq('sender_id', currentUserData.uid).order('created_at', {ascending:false}).limit(5000);
-      if (error) throw error;
-      (data || []).forEach(row => { if ((Date.parse(row.created_at)||0) > (readAt.get(row.chat_id) || Date.now())) unreadCounts.set(row.chat_id, (unreadCounts.get(row.chat_id)||0)+1); });
-    }
-    const globalRead = readAt.get('global') || Date.now();
-    const {data: globalRows, error: globalError} = await supabase.from('global_messages').select('created_at').neq('sender_id', currentUserData.uid).order('created_at', {ascending:false}).limit(1000);
-    if (globalError) throw globalError;
-    const globalCount = (globalRows || []).filter(row => (Date.parse(row.created_at)||0) > globalRead).length;
-    if (globalCount) unreadCounts.set('global', globalCount);
-  } catch (error) { console.warn('Unread count update unavailable; apply the matching database migration:', error.message); }
+    const messagesRequest = chatIds.length
+      ? supabase.from('messages').select('chat_id,created_at').in('chat_id', chatIds).neq('sender_id', ownerId).order('created_at', {ascending:false}).limit(5000)
+      : Promise.resolve({data:[],error:null});
+    const [statesResult,messagesResult,globalResult] = await Promise.all([
+      supabase.from('chat_read_states').select('chat_key,last_read_at').eq('user_id',ownerId),
+      messagesRequest,
+      supabase.from('global_messages').select('created_at').neq('sender_id',ownerId).order('created_at',{ascending:false}).limit(1000)
+    ]);
+    if (currentUserData?.uid !== ownerId) return;
+    if (statesResult.error) throw statesResult.error;
+    if (messagesResult.error) throw messagesResult.error;
+    if (globalResult.error) throw globalResult.error;
+    const readAt = new Map((statesResult.data||[]).map(row=>[row.chat_key,Date.parse(row.last_read_at)||0]));
+    (messagesResult.data||[]).forEach(row=>{
+      if ((Date.parse(row.created_at)||0) > (readAt.get(row.chat_id)||Date.now())) unreadCounts.set(row.chat_id,(unreadCounts.get(row.chat_id)||0)+1);
+    });
+    const globalRead=readAt.get('global')||Date.now();
+    const globalCount=(globalResult.data||[]).filter(row=>(Date.parse(row.created_at)||0)>globalRead).length;
+    if(globalCount)unreadCounts.set('global',globalCount);
+  } catch(error) {
+    console.warn('Unread count update unavailable; apply the matching database migration:',error.message);
+  }
 }
 async function markChatRead(chatKey) {
   if (!currentUserData || !chatKey) return;
@@ -1242,20 +1303,22 @@ async function fetchAndRenderChatList() {
     if (memberError) throw memberError;
     const ids = (memberships || []).map(row => row.chat_id);
     let chats = [];
+    let members = [];
     if (ids.length) {
-      const { data, error } = await supabase.from('chats').select('*').in('id', ids).order('updated_at', { ascending: false });
-      if (error) throw error;
-      chats = data || [];
+      const [chatsResult,membersResult] = await Promise.all([
+        supabase.from('chats').select('*').in('id',ids).order('updated_at',{ascending:false}),
+        supabase.from('chat_members').select('chat_id,user_id').in('chat_id',ids)
+      ]);
+      if(chatsResult.error)throw chatsResult.error;
+      if(membersResult.error)throw membersResult.error;
+      chats=chatsResult.data||[];
+      members=membersResult.data||[];
     }
     const participantsByChat = new Map();
-    if (ids.length) {
-      const { data: members, error } = await supabase.from('chat_members').select('chat_id,user_id').in('chat_id', ids);
-      if (error) throw error;
-      (members || []).forEach(row => {
-        if (!participantsByChat.has(row.chat_id)) participantsByChat.set(row.chat_id, []);
-        participantsByChat.get(row.chat_id).push(row.user_id);
-      });
-    }
+    members.forEach(row=>{
+      if(!participantsByChat.has(row.chat_id))participantsByChat.set(row.chat_id,[]);
+      participantsByChat.get(row.chat_id).push(row.user_id);
+    });
     const otherIds = [...new Set([...participantsByChat.values()].flat().filter(id => id !== ownerId))];
     const profilesById = new Map();
     const officialBadgesById = new Map();

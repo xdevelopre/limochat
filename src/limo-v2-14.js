@@ -445,6 +445,9 @@
   let securePeer = null;
   let securePhrase = null;
   let secureConversation = null;
+  let secureLoadEpoch = 0;
+  let secureLoadController = null;
+  const SECURE_DECRYPT_BATCH_SIZE = 8;
   const toB64 = bytes => {
     let binary = '';
     for (let i=0;i<bytes.length;i++) binary += String.fromCharCode(bytes[i]);
@@ -460,6 +463,9 @@
   const lefAad = (conv,sender,recipient) => new TextEncoder().encode('Limo Encrypt Formula|v2|' + conv + '|' + sender + '|' + recipient);
   function renderSecure() {
     if (!requireUser()) return;
+    secureLoadEpoch++;
+    if (secureLoadController) secureLoadController.abort();
+    secureLoadController = null;
     securePeer = null; securePhrase = null; secureConversation = null;
     setPage('Limo Encrypt Formula (LEF) · Beta',
       '<div class="l14-card"><h3>' + t('گفتگوی رمزنگاری‌شده','Encrypted conversation') + '</h3><p class="l14-muted">' + t('شناسه UUID مخاطب و یک عبارت مشترک حداقل ۱۲ کاراکتری وارد کنید. عبارت را از راهی مستقل و امن با مخاطب به اشتراک بگذارید. این نسخه از LEF v2 با AES-GCM، کلید مشتق‌شده PBKDF2 و احراز اصالت فراداده پیام استفاده می‌کند.','Enter the recipient UUID and a shared passphrase of at least 12 characters. Exchange the phrase with the recipient through a separate trusted channel. This beta uses LEF v2: AES-GCM, PBKDF2-derived keys and authenticated message metadata.') + '</p>' +
@@ -482,31 +488,73 @@
   async function loadSecureMessages() {
     const panel = $('l14-secure-panel');
     if (!panel || !securePeer || !securePhrase) return;
-    const result = await db.from('limo_secure_messages').select('id,sender_id,recipient_id,ciphertext,iv,format_version,created_at').eq('conversation_key',secureConversation).order('created_at',{ascending:true}).limit(100);
-    if (result.error) {
-      panel.innerHTML = '<div class="l14-status">' + t('جدول Security Chat هنوز ایجاد نشده است؛ Migration نسخه ۲.۱۴ را اجرا کنید. جزئیات: ','Run the Limo 2.14 migration first. Details: ') + esc(result.error.message) + '</div>';
+    const loadEpoch = ++secureLoadEpoch;
+    const phrase = securePhrase, peer = securePeer, conversation = secureConversation;
+    if (secureLoadController) secureLoadController.abort();
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    secureLoadController = controller;
+    let timeoutId = null, timedOut = false, result;
+    try {
+      const query = db.from('limo_secure_messages')
+        .select('id,sender_id,recipient_id,ciphertext,iv,format_version,created_at')
+        .eq('conversation_key',conversation).order('created_at',{ascending:true}).limit(100);
+      const request = controller && typeof query.abortSignal === 'function' ? query.abortSignal(controller.signal) : query;
+      const timeoutTask = new Promise((resolve,reject)=>{
+        timeoutId=setTimeout(()=>{
+          timedOut=true;
+          if(controller)controller.abort();
+          reject(new Error('مهلت دریافت پیام‌های رمزنگاری‌شده تمام شد.'));
+        },15000);
+      });
+      result=await Promise.race([request,timeoutTask]);
+    } catch(error) {
+      if(loadEpoch!==secureLoadEpoch||!panel.isConnected)return;
+      panel.textContent=timedOut
+        ? 'دریافت پیام‌ها بیش از ۱۵ ثانیه طول کشید. اتصال را بررسی و دوباره تلاش کن.'
+        : 'دریافت پیام‌های رمزنگاری‌شده ناموفق بود: '+(error?.message||'خطای ارتباط');
+      return;
+    } finally {
+      if(timeoutId)clearTimeout(timeoutId);
+      if(secureLoadController===controller)secureLoadController=null;
+    }
+    if(loadEpoch!==secureLoadEpoch||!panel.isConnected)return;
+    if(result.error) {
+      panel.innerHTML='<div class="l14-status">'+t('جدول Security Chat هنوز ایجاد نشده است؛ Migration نسخه ۲.۱۴ را اجرا کنید. جزئیات: ','Run the Limo 2.14 migration first. Details: ')+esc(result.error.message)+'</div>';
       return;
     }
-    const keyCache = new Map();
-    const getKey = async version => { const v=Number(version||1)>=2?2:1; if(!keyCache.has(v))keyCache.set(v,await deriveSecureKey(securePhrase,secureConversation,v)); return keyCache.get(v); };
-    const rows = result.data || [];
-    const decrypted = await Promise.all(rows.map(async row => {
-      try {
-        const version=Number(row.format_version||1)>=2?2:1;
-        const key=await getKey(version);
-        const algorithm={name:'AES-GCM',iv:fromB64(row.iv)};
-        if(version>=2)algorithm.additionalData=lefAad(secureConversation,row.sender_id,row.recipient_id);
-        const clear = await crypto.subtle.decrypt(algorithm,key,fromB64(row.ciphertext));
-        return {row:row,text:new TextDecoder().decode(clear),ok:true};
-      } catch (_) { return {row:row,text:t('[رمزگشایی ناموفق: عبارت مشترک یا فراداده پیام نامعتبر است]','[Decryption failed: check the passphrase or authenticated metadata]'),ok:false}; }
-    }));
-    panel.innerHTML = '<div class="l14-item-head"><b>' + t('گفتگوی رمزنگاری‌شده','Encrypted conversation') + '</b><small>' + rows.length + ' / 100</small></div>' +
-      '<div class="l14-status">' + t('پیام‌ها فقط در این دستگاه رمزگشایی می‌شوند.','Messages are decrypted only on this device.') + '</div>' +
-      '<div id="l14-secure-messages">' + decrypted.map(item => '<div class="l14-secure-msg ' + (item.row.sender_id === uid() ? 'mine' : '') + '"><small>' + (item.row.sender_id === uid() ? t('شما','You') : t('مخاطب','Contact')) + ' · ' + new Date(item.row.created_at).toLocaleString() + '</small><div>' + esc(item.text) + '</div></div>').join('') + '</div>' +
-      '<textarea id="l14-sec-message" class="l14-textarea" maxlength="4000" placeholder="' + t('پیام رمزنگاری‌شده…','Encrypted message…') + '"></textarea>' +
-      '<button class="l14-btn" onclick="LimoV214.sendSecureMessage()">' + t('رمزنگاری و ارسال','Encrypt and send') + '</button><button class="l14-btn secondary" onclick="LimoV214.loadSecureMessages()">' + t('به‌روزرسانی','Refresh') + '</button>';
-    const list = $('l14-secure-messages');
-    if (list) list.scrollTop = list.scrollHeight;
+    const keyCache=new Map();
+    const getKey=version=>{
+      const v=Number(version||1)>=2?2:1;
+      // Cache the promise immediately so 100 rows do not start 100 PBKDF2 jobs.
+      if(!keyCache.has(v))keyCache.set(v,deriveSecureKey(phrase,conversation,v));
+      return keyCache.get(v);
+    };
+    const rows=result.data||[],decrypted=[];
+    for(let offset=0;offset<rows.length;offset+=SECURE_DECRYPT_BATCH_SIZE) {
+      const batch=await Promise.all(rows.slice(offset,offset+SECURE_DECRYPT_BATCH_SIZE).map(async row=>{
+        try {
+          const version=Number(row.format_version||1)>=2?2:1;
+          const key=await getKey(version);
+          const algorithm={name:'AES-GCM',iv:fromB64(row.iv)};
+          if(version>=2)algorithm.additionalData=lefAad(conversation,row.sender_id,row.recipient_id);
+          const clear=await crypto.subtle.decrypt(algorithm,key,fromB64(row.ciphertext));
+          return {row,text:new TextDecoder().decode(clear),ok:true};
+        } catch(_) {
+          return {row,text:t('[رمزگشایی ناموفق: عبارت مشترک یا فراداده پیام نامعتبر است]','[Decryption failed: check the passphrase or authenticated metadata]'),ok:false};
+        }
+      }));
+      decrypted.push(...batch);
+      if(loadEpoch!==secureLoadEpoch||!panel.isConnected)return;
+      if(offset+SECURE_DECRYPT_BATCH_SIZE<rows.length)await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    if(loadEpoch!==secureLoadEpoch||!panel.isConnected||secureConversation!==conversation||securePeer!==peer)return;
+    panel.innerHTML='<div class="l14-item-head"><b>'+t('گفتگوی رمزنگاری‌شده','Encrypted conversation')+'</b><small>'+rows.length+' / 100</small></div>'+
+      '<div class="l14-status">'+t('پیام‌ها فقط در این دستگاه رمزگشایی می‌شوند.','Messages are decrypted only on this device.')+'</div>'+
+      '<div id="l14-secure-messages">'+decrypted.map(item=>'<div class="l14-secure-msg '+(item.row.sender_id===uid()?'mine':'')+'"><small>'+(item.row.sender_id===uid()?t('شما','You'):t('مخاطب','Contact'))+' · '+new Date(item.row.created_at).toLocaleString()+'</small><div>'+esc(item.text)+'</div></div>').join('')+'</div>'+
+      '<textarea id="l14-sec-message" class="l14-textarea" maxlength="4000" placeholder="'+t('پیام رمزنگاری‌شده…','Encrypted message…')+'"></textarea>'+
+      '<button class="l14-btn" onclick="LimoV214.sendSecureMessage()">'+t('رمزنگاری و ارسال','Encrypt and send')+'</button><button class="l14-btn" onclick="LimoV214.loadSecureMessages()">'+t('به‌روزرسانی','Refresh')+'</button>';
+    const list=$('l14-secure-messages');
+    if(list)list.scrollTop=list.scrollHeight;
   }
   async function sendSecureMessage() {
     if (!securePeer || !securePhrase || !secureConversation) return toast(t('ابتدا گفتگو را باز کنید.','Open a conversation first.'));
@@ -559,18 +607,18 @@
       return;
     }
     const authorIds = Array.from(new Set(posts.map(p => p.author_id)));
-    const [profilesResult,likesResult,commentsResult,followsResult] = await Promise.all([
+    const [profilesResult,likesResult,commentsResult,followsResult,countsResult] = await Promise.all([
       db.from('profiles').select('id,username,display_name,avatar_url').in('id',authorIds),
       db.from('limo_world_likes').select('post_id').eq('user_id',uid()).in('post_id',posts.map(p => p.id)),
       db.from('limo_world_comments').select('post_id').in('post_id',posts.map(p => p.id)),
-      db.from('limo_world_follows').select('followed_id').eq('follower_id',uid()).in('followed_id',authorIds)
+      db.from('limo_world_follows').select('followed_id').eq('follower_id',uid()).in('followed_id',authorIds),
+      db.from('limo_world_likes').select('post_id').in('post_id',posts.map(p => p.id))
     ]);
     const profiles = new Map((profilesResult.data || []).map(p => [p.id,p]));
     likedPosts = new Set((likesResult.data || []).map(x => x.post_id));
     followedUsers = new Set((followsResult.data || []).map(x => x.followed_id));
     const likeCounts = new Map(), commentCounts = new Map();
     (commentsResult.data || []).forEach(x => commentCounts.set(x.post_id,(commentCounts.get(x.post_id)||0)+1));
-    const countsResult = await db.from('limo_world_likes').select('post_id').in('post_id',posts.map(p => p.id));
     (countsResult.data || []).forEach(x => likeCounts.set(x.post_id,(likeCounts.get(x.post_id)||0)+1));
     target.innerHTML = '<textarea id="l14-world-post" class="l14-textarea" maxlength="3000" placeholder="' + t('چه چیزی می‌خواهید به اشتراک بگذارید؟','What would you like to share?') + '"></textarea><button class="l14-btn" onclick="LimoV214.createWorldPost()">' + t('انتشار پست','Publish post') + '</button><button class="l14-btn secondary" onclick="LimoV214.loadWorldFeed()">' + t('تازه‌سازی','Refresh') + '</button>' +
       posts.map(p => {
@@ -803,6 +851,12 @@
   const handlers = {appcenter:renderAppCenter,live:renderLimoLive,decision:renderDecision,voice:renderVoiceHub,inbox:renderInboxHub,offline:renderOfflineHub,studio:renderStudio,reputation:renderReputation,shell:renderShell,secure:renderSecure,contacts:renderContacts,worldplus:renderWorldPlus,games:renderGames,music:renderMusic,market:renderMarket,search:renderLimoSearch,news:renderNews,posters:renderPosters};
   const baseRender = window.renderSubMenu;
   window.renderSubMenu = key => {
+    if (key !== 'secure') {
+      secureLoadEpoch++;
+      if (secureLoadController) secureLoadController.abort();
+      secureLoadController = null;
+      securePeer = null; securePhrase = null; secureConversation = null;
+    }
     if (handlers[key]) {
       try { handlers[key](); }
       catch (error) {

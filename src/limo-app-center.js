@@ -5,6 +5,8 @@ const css='.la-hub{display:flex;flex-direction:column;gap:12px;padding-bottom:24
 if(!$('limo-app-center-style')){let s=document.createElement('style');s.id='limo-app-center-style';s.textContent=css;document.head.append(s)}
 const games=[['dice','🎲','تاس طلایی'],['guess','🔢','حدس عدد'],['coin','🪙','شیر یا خط'],['rps','✊','سنگ کاغذ قیچی'],['reaction','⚡','واکنش سریع'],['math','➗','چالش ریاضی'],['memory','🧠','حافظه تصویری'],['ttt','⭕','دوز'],['word','🔤','کلمه‌سازی'],['color','🎨','شکار رنگ'],['tap','👆','ضربه‌زن'],['higher','📈','بالاتر یا پایین‌تر'],['parity','⚖️','زوج یا فرد'],['sequence','🧩','توالی اعداد'],['count','🐣','شمارش سریع'],['typing','⌨️','تایپ سریع'],['maze','🧭','مسیر‌یاب'],['lights','💡','چراغ‌ها'],['shuffle','🔀','جایگشت'],['lucky','🍀','گردونه شانس']];
 const st={score:0,target:0,turn:0,board:[],provider:'digikala',query:'',category:'technology',timer:0};
+let newsRequestEpoch=0;
+let newsAbortController=null;
 const appCatalog=[['games','🎮','Game Center','بازی‌های داخلی و رکوردها'],['music','🎵','Music Center','Spotify و پخش فایل‌های گوشی'],['video','🎬','Video Center','ویدیو و پخش فایل محلی'],['news','📰','News Center','خبرخوان موضوعی داخل لیمو'],['apps','📱','Apps Center','ابزارها و قابلیت‌های لیمو'],['shop','🛍️','Shop Center','جست‌وجوی دیجی‌کالا، ترب و دیوار']];
 const appPrefsKey='limo.appcenter.prefs.v1';
 function readAppPrefs(){try{return JSON.parse(localStorage.getItem(appPrefsKey)||'{}')}catch{return {}}}
@@ -44,7 +46,35 @@ function storePage(){let h='<div class="la-hub"><section class="la-hero"><h2>�
 const playlists=[['موسیقی محبوب','37i9dQZF1DXcBWIGoYBM5M'],['آرامش‌بخش','37i9dQZF1DWZeKCadgRdKQ'],['تمرکز','37i9dQZF1DX8NTLI2TtZa6']];
 function musicPage(){let h='<div class="la-hub"><section class="la-hero"><h2>🎧 موزیک لیمو</h2><p>پخش‌کننده Spotify داخل برنامه و پخش فایل موسیقی گوشی. محدودیت‌های حساب Spotify پابرجاست.</p></section><section class="la-panel la-music-player"><b>Spotify</b><div class="la-tabs">';playlists.forEach((p,i)=>h+='<button data-list="'+i+'">'+p[0]+'</button>');h+='</div><iframe id="la-spotify" class="la-frame la-spotify-frame" style="height:100%;margin-top:10px" title="Spotify player" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe></section><section class="la-panel"><b>پخش از گوشی</b><input id="la-audio" class="la-input" type="file" accept="audio/*"><audio id="la-player" controls style="width:100%"></audio><p class="la-muted">آپ موزیک API عمومی پخش درون‌برنامه‌ای ارائه نکرده؛ فعلاً دسترسی به وب‌سایت رسمی جداست.</p><button id="la-ava" class="la-btn la-alt">بازکردن آپ موزیک</button></section></div>';page('موسیقی لیمو',h);root().insertAdjacentHTML('afterbegin','<button class="la-btn la-alt" id="la-home">← مرکز برنامه‌ها</button>');$('la-home').onclick=home;let set=i=>$('la-spotify').src='https://open.spotify.com/embed/playlist/'+playlists[i][1]+'?utm_source=generator&theme=0';root().querySelectorAll('[data-list]').forEach(b=>b.onclick=()=>set(+b.dataset.list));set(0);$('la-audio').onchange=function(){let f=this.files[0];if(f&&f.type.startsWith('audio/'))$('la-player').src=URL.createObjectURL(f)};$('la-ava').onclick=()=>window.open('https://avamusic.ir/','_blank','noopener,noreferrer')}
 function newsPage(){let h='<div class="la-hub"><section class="la-hero"><h2>📰 خبرخوان لیمو</h2><p>تیتر و خلاصه خبرها داخل لیمو از Google News RSS دریافت می‌شود؛ برای متن کامل، منبع اصلی را باز کن.</p></section><div class="la-tabs">'+[['technology','فناوری'],['world','جهان'],['sports','ورزش'],['business','اقتصاد'],['Iran','ایران']].map(x=>'<button data-news="'+x[0]+'" class="'+(st.category===x[0]?'active':'')+'">'+x[1]+'</button>').join('')+'</div><section class="la-panel"><button id="la-refresh" class="la-btn la-alt">تازه‌سازی</button><div id="la-news" class="la-muted">در حال دریافت…</div></section></div>';page('اخبار لیمو',h);root().insertAdjacentHTML('afterbegin','<button class="la-btn la-alt" id="la-home">← مرکز برنامه‌ها</button>');$('la-home').onclick=home;root().querySelectorAll('[data-news]').forEach(b=>b.onclick=()=>{st.category=b.dataset.news;newsPage()});$('la-refresh').onclick=loadNews;loadNews()}
-async function loadNews(){let el=$('la-news');if(!el)return;el.textContent='در حال دریافت خبرها…';let q=st.category==='Iran'?'Iran news':st.category+' news',rss='https://news.google.com/rss/search?q='+encodeURIComponent(q)+'&hl=fa&gl=IR&ceid=IR:fa';try{let r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss));if(!r.ok)throw Error('HTTP '+r.status);let d=await r.json();if(d.status!=='ok')throw Error('RSS unavailable');el.innerHTML=(d.items||[]).slice(0,25).map(x=>'<article style="padding:12px 0;border-bottom:1px solid var(--border)"><a style="color:var(--text);font-weight:800;text-decoration:none" target="_blank" rel="noopener" href="'+esc(x.link)+'">'+esc(x.title)+'</a><p class="la-muted">'+esc((x.description||'').replace(/<[^>]*>/g,' ').slice(0,200))+'</p><small class="la-muted">'+esc(x.author||x.feedTitle||'Google News')+'</small></article>').join('')||'خبری پیدا نشد.'}catch(e){el.innerHTML='دریافت خبرخوان خودکار ممکن نشد. <a target="_blank" rel="noopener" href="'+esc('https://news.google.com/search?q='+encodeURIComponent(q)+'&hl=fa&gl=IR&ceid=IR:fa')+'">بازکردن نتایج خبر در مرورگر</a><p class="la-muted">'+esc(e.message)+'</p>'}}
+async function loadNews(){
+ const el=$('la-news');if(!el)return;
+ const requestId=++newsRequestEpoch;
+ if(newsAbortController)newsAbortController.abort();
+ const controller=typeof AbortController==='function'?new AbortController():null;
+ newsAbortController=controller;
+ let timeoutId=null,timedOut=false;
+ el.textContent='در حال دریافت خبرها…';
+ const q=st.category==='Iran'?'Iran news':st.category+' news';
+ const rss='https://news.google.com/rss/search?q='+encodeURIComponent(q)+'&hl=fa&gl=IR&ceid=IR:fa';
+ try{
+  const request=fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss),controller?{signal:controller.signal}:{});
+  const timeout=new Promise((resolve,reject)=>{timeoutId=setTimeout(()=>{timedOut=true;if(controller)controller.abort();reject(new Error('NEWS_TIMEOUT'))},12000)});
+  const r=await Promise.race([request,timeout]);
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const d=await r.json();
+  if(requestId!==newsRequestEpoch||!el.isConnected)return;
+  if(d.status!=='ok')throw Error('RSS unavailable');
+  const items=(d.items||[]).slice(0,25);
+  el.innerHTML=items.map(x=>'<article style="padding:12px 0;border-bottom:1px solid var(--border)"><a style="color:var(--text);font-weight:800;text-decoration:none" target="_blank" rel="noopener" href="'+esc(x.link)+'">'+esc(x.title)+'</a><p class="la-muted">'+esc((x.description||'').replace(/<[^>]*>/g,' ').slice(0,200))+'</p><small class="la-muted">'+esc(x.author||x.feedTitle||'Google News')+'</small></article>').join('')||'خبری پیدا نشد.';
+ }catch(e){
+  if(requestId!==newsRequestEpoch||!el.isConnected)return;
+  const detail=timedOut?'مهلت دریافت خبرها تمام شد':(e?.message||'خطای ارتباط');
+  el.innerHTML='دریافت خبرخوان خودکار ممکن نشد. <a target="_blank" rel="noopener" href="'+esc('https://news.google.com/search?q='+encodeURIComponent(q)+'&hl=fa&gl=IR&ceid=IR:fa')+'">بازکردن نتایج خبر در مرورگر</a><p class="la-muted">'+esc(detail)+'</p>';
+ }finally{
+  if(timeoutId)clearTimeout(timeoutId);
+  if(newsAbortController===controller)newsAbortController=null;
+ }
+}
 const prev=window.renderSubMenu;window.renderSubMenu=function(k){if(k==='appcenter')return home();if(k==='games')return gamesPage();if(k==='market')return storePage();if(k==='music')return musicPage();if(k==='news')return newsPage();if(k==='video')return window.LimoV2175?.videoPage?.();if(k==='apps')return appsPage();if(k==='shop')return storePage();if(prev)return prev(k)};
 window.LimoAppCenter={home,games:gamesPage,store:storePage,shop:storePage,music:musicPage,video:()=>window.LimoV2175?.videoPage?.(),news:newsPage,apps:appsPage,play,open:openApp};console.info('Limo App Center 2.17.5 ready');
 })();
