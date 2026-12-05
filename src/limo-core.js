@@ -124,6 +124,49 @@ window.switchTab = (name, element) => {
   if (name === 'profile') renderMyProfileScreen();
   if (name === 'settings') { renderProfile(); void window.renderSavedAccounts?.(); }
 };
+let composerVoiceHoldTimer = null;
+let composerVoiceHoldTriggered = false;
+let composerVoiceHoldReleased = false;
+let composerVoiceHoldStarting = false;
+window.toggleSavedAccounts = () => {
+  const list=$('saved-account-list'), add=document.querySelector('.tg-accounts-card .tg-add-account');
+  if(!list)return;
+  const opening=list.hidden;list.hidden=!opening;if(add)add.hidden=!opening;
+  if(opening)void window.renderSavedAccounts?.();
+};
+window.updateComposerActionButton = () => {
+  const input=$('message-input'),button=$('message-send-button');if(!input||!button)return;
+  const hasText=!!input.value.trim();
+  button.innerHTML=hasText?'<i class="fa-solid fa-arrow-up"></i><span class="expiry-dot"></span>':'<i class="fa-solid fa-paper-plane"></i><span class="expiry-dot"></span>';
+  button.setAttribute('aria-label',hasText?'ارسال پیام':'ارسال');
+};
+window.openComposerActions = () => {
+  const overlay=$('action-overlay'),root=$('action-items'),title=$('action-title');if(!overlay||!root)return;
+  if(title)title.textContent='افزودن به پیام';root.className='composer-action-sheet';root.replaceChildren();
+  const actions=[['fa-image','تصویر',()=>$('image-file')?.click()],['fa-video','ویدئو',()=>$('video-file')?.click()],['fa-face-smile','استیکر',()=>window.ensureLimoV2().then(()=>window.openLimoStickerPicker?.()).catch(()=>showToast('استیکرها بارگذاری نشدند.'))]];
+  actions.forEach(([icon,label,run])=>{const b=document.createElement('button');b.type='button';b.innerHTML='<i class="fa-solid '+icon+'"></i><span>'+label+'</span>';b.addEventListener('click',()=>{window.closeActionMenu?.();run();});root.append(b);});
+  overlay.classList.add('show');
+};
+window.handleComposerActionClick = event => {
+  if(composerVoiceHoldTriggered){composerVoiceHoldTriggered=false;event?.preventDefault?.();return;}
+  if($('message-input')?.value.trim()){window.sendMessage();return;}window.openComposerActions();
+};
+window.beginComposerVoiceHold = event => {
+  if($('message-input')?.value.trim())return;event?.preventDefault?.();
+  clearTimeout(composerVoiceHoldTimer);composerVoiceHoldTriggered=false;composerVoiceHoldReleased=false;composerVoiceHoldStarting=false;
+  composerVoiceHoldTimer=setTimeout(async()=>{
+    composerVoiceHoldTriggered=true;composerVoiceHoldStarting=true;
+    try{await window.ensureLimoV2();await window.startLimoVoiceNote?.();$('voice-record-button')?.classList.add('recording');if(composerVoiceHoldReleased){await window.startLimoVoiceNote?.();$('voice-record-button')?.classList.remove('recording');}}
+    catch(error){showToast('شروع ضبط صدا ناموفق بود: '+(error?.message||''));}
+    finally{composerVoiceHoldStarting=false;}
+  },420);
+};
+window.endComposerVoiceHold = () => {
+  clearTimeout(composerVoiceHoldTimer);composerVoiceHoldReleased=true;
+  if(composerVoiceHoldTriggered&&!composerVoiceHoldStarting){void window.startLimoVoiceNote?.();$('voice-record-button')?.classList.remove('recording');}
+};
+window.cancelComposerVoiceHold = () => {clearTimeout(composerVoiceHoldTimer);if(composerVoiceHoldTriggered)window.endComposerVoiceHold();};
+document.addEventListener('DOMContentLoaded',()=>window.updateComposerActionButton?.(),{once:true});
 window.toggleAuthMode = () => {
   isLoginMode = !isLoginMode;
   $('auth-title').textContent = isLoginMode ? 'ورود به لیمو چت' : 'ساخت حساب جدید';
@@ -1866,6 +1909,8 @@ async function flushLimoOfflineOutbox() {
   if (result.sent) showToast(result.sent + ' پیام در صف آفلاین ارسال شد.');
 }
 window.addEventListener('limo:online', () => { void flushLimoOfflineOutbox().catch(error => console.warn('Offline outbox sync:', error)); });
+navigator.serviceWorker?.addEventListener('message',event=>{if(event.data?.type==='LIMO_OUTBOX_SYNC')void flushLimoOfflineOutbox().catch(error=>console.warn('Background outbox sync:',error));});
+async function registerLimoBackgroundSync(){try{const registration=await navigator.serviceWorker?.ready;if(registration?.sync?.register)await registration.sync.register('limo-outbox');}catch(error){console.debug('Background Sync unavailable; online event remains active.',error);}}
 
 window.sendMessage = async () => {
   const input = $('message-input');
@@ -1902,6 +1947,7 @@ window.sendMessage = async () => {
   try {
     if (!navigator.onLine) {
       await window.LimoOffline.enqueue({ ownerId: currentUserData.uid, table: messageTable(), payload });
+      void registerLimoBackgroundSync();
       input.value = '';
       window.clearReply();
       showToast('پیام روی همین دستگاه در صف ارسال ذخیره شد؛ هنوز به مخاطب نرسیده است.');
@@ -2330,7 +2376,7 @@ window.renderSubMenu = key => {
   const title = $('submenu-title'); const body = $('submenu-body'); body.replaceChildren(); let html = '';
   if (key === 'account') {
     title.textContent = 'حساب کاربری';
-    html = `<div class="setting-card"><h3>حساب‌های این دستگاه</h3><p>تا ۵ حساب را روی همین گوشی نگه دار و بدون واردکردن دوباره رمز، با یک لمس بین آن‌ها جابه‌جا شو. رمز عبور ذخیره نمی‌شود؛ نشست ورود روی همین دستگاه نگهداری می‌شود.</p><div id="saved-account-list" class="account-switch-list">در حال بارگذاری حساب‌ها…</div><button class="btn full" style="margin-top:12px" onclick="addOrSwitchAccount()"><i class="fa-solid fa-user-plus"></i> افزودن حساب دیگر</button></div>${avatarPickerHtml()}<div class="setting-card"><h3>اطلاعات نمایه</h3><label>نام نمایشی</label><input class="plain-input" id="profile-name" value="${safe(currentUserData.displayName || '')}" maxlength="40"><label>بیوگرافی</label><input class="plain-input" id="profile-bio" value="${safe(currentUserData.bio || '')}" maxlength="120"><button class="btn full" onclick="saveProfile()">ذخیره نمایه</button></div><div class="setting-card"><h3>تغییر آیدی</h3><p>برای ورود با آیدی جدید، آدرس ورود داخلی حساب نیز به‌روزرسانی می‌شود. تأیید ایمیل باید در تنظیمات Auth خاموش باشد.</p><label>آیدی جدید</label><input class="plain-input" id="new-username" dir="ltr" value="${safe(currentUserData.username || '')}" maxlength="24"><button class="btn full" onclick="changeUsername()">تغییر آیدی</button></div><div class="setting-card"><h3>تغییر رمز عبور</h3><label>رمز فعلی (در صورت داشتن رمز)</label><input class="plain-input" id="old-password" type="password"><label>رمز جدید</label><input class="plain-input" id="new-password" type="password"><label>تکرار رمز جدید</label><input class="plain-input" id="confirm-password" type="password"><button class="btn full" onclick="changePassword()">ذخیره رمز عبور</button></div>`;
+    html = `<div class="setting-card"><h3>حساب‌های این دستگاه</h3><p>فهرست حساب‌های ذخیره‌شده به‌صورت پیش‌فرض پنهان است.</p><button class="btn outline full" onclick="toggleSavedAccounts()">نمایش حساب‌ها و تعویض با یک لمس</button><div id="saved-account-list" class="account-switch-list" hidden>در حال بارگذاری حساب‌ها…</div><button class="btn full" style="margin-top:12px" onclick="addOrSwitchAccount()">افزودن حساب دیگر</button></div>${avatarPickerHtml()}<div class="setting-card"><h3>اطلاعات نمایه</h3><label>نام نمایشی</label><input class="plain-input" id="profile-name" value="${safe(currentUserData.displayName || '')}" maxlength="40"><label>بیوگرافی</label><input class="plain-input" id="profile-bio" value="${safe(currentUserData.bio || '')}" maxlength="120"><button class="btn full" onclick="saveProfile()">ذخیره نمایه</button></div><div class="setting-card"><h3>تغییر آیدی</h3><p>برای ورود با آیدی جدید، آدرس ورود داخلی حساب نیز به‌روزرسانی می‌شود. تأیید ایمیل باید در تنظیمات Auth خاموش باشد.</p><label>آیدی جدید</label><input class="plain-input" id="new-username" dir="ltr" value="${safe(currentUserData.username || '')}" maxlength="24"><button class="btn full" onclick="changeUsername()">تغییر آیدی</button></div><div class="setting-card"><h3>تغییر رمز عبور</h3><label>رمز فعلی (در صورت داشتن رمز)</label><input class="plain-input" id="old-password" type="password"><label>رمز جدید</label><input class="plain-input" id="new-password" type="password"><label>تکرار رمز جدید</label><input class="plain-input" id="confirm-password" type="password"><button class="btn full" onclick="changePassword()">ذخیره رمز عبور</button></div>`;
   } else if (key === 'sessions') {
     title.textContent = 'نشست‌ها و دستگاه‌های متصل';
     html = `<div class="setting-card"><h3>دستگاه‌های متصل به حساب</h3><p>این فهرست دستگاه‌هایی را نشان می‌دهد که از داخل برنامه ثبت شده‌اند. IP فقط با نصب Edge Function سمت سرور ثبت می‌شود. پایان نشست در همه تب‌های باز برنامه همگام می‌شود؛ نشست‌های احراز هویت خارج از برنامه یا درخواست‌های مستقیم API با این قابلیت باطل نمی‌شوند.</p><button class="btn outline full" onclick="loadDeviceSessions()"><i class="fa-solid fa-rotate"></i> تازه‌سازی نشست‌ها</button><div id="device-sessions-list"></div></div>`;

@@ -601,7 +601,7 @@
   async function startMainVoiceNote(){
     const c=chat();if(!user()||!c.id||!['private','global'].includes(c.type))return toast('برای ضبط پیام صوتی، گفتگوی خصوصی یا عمومی را باز کن.');
     const button=$('voice-record-button');
-    if(mainRecorder?.state==='recording'){mainRecorder.stop();button?.classList.remove('recording');button.innerHTML='<i class="fa-solid fa-microphone"></i>';return;}
+    if(mainRecorder?.state==='recording'){mainRecorder.stop();button?.classList.remove('recording');button.innerHTML='<img src="./logo.svg" alt="" class="composer-brand-logo"><span class="composer-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';return;}
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return toast('ضبط صدا در این مرورگر پشتیبانی نمی‌شود.');
     try{
       mainRecordingStream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -620,7 +620,7 @@
         const {data:voiceRow,error}=await db.from(table).insert(payload).select('id').single();if(error){await db.storage.from('chat-media').remove([path]);return toast(`ثبت ویس ناموفق بود: ${error.message}`);}
         window.requestPushDelivery?.(voiceRow?.id,table);core.refreshMessages?.(c.id);
       };
-      mainRecorder.start();button?.classList.add('recording');button.innerHTML='<i class="fa-solid fa-stop"></i>';toast('در حال ضبط ویس؛ برای پایان و ارسال دوباره دکمه میکروفون را بزن.');
+      mainRecorder.start();button?.classList.add('recording');button.innerHTML='<img src="./logo.svg" alt="" class="composer-brand-logo"><span class="composer-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';toast('در حال ضبط صدا؛ با رهاکردن دکمه، پیام ارسال می‌شود.');
       setTimeout(()=>{if(mainRecorder?.state==='recording'){mainRecorder.stop();button?.classList.remove('recording');button.innerHTML='<i class="fa-solid fa-microphone"></i>';toast('ضبط به سقف ۳ دقیقه رسید.');}},180000);
     }catch(e){console.error(e);toast('دسترسی میکروفون داده نشد.');}
   }
