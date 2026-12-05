@@ -211,9 +211,8 @@ th{background:#f4f8ef}
 <select id="reportFilter">
 <option value="all">همه گزارش‌ها</option>
 <option value="new">جدید</option>
-<option value="reviewing">در حال بررسی</option>
-<option value="resolved">رسیدگی‌شده</option>
-<option value="rejected">ردشده</option>
+<option value="reviewed">بررسی‌شده</option>
+<option value="closed">بسته‌شده</option>
 </select>
 <button id="loadReportsBtn">بارگذاری</button>
 </div>
@@ -308,6 +307,7 @@ auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
 
 const $=id=>document.getElementById(id);
 let busy=false,admin=null;
+let usersLoadRequestId=0,reportsLoadRequestId=0;
 
 const status=(id,msg,type='')=>{
 const el=$(id);
@@ -386,6 +386,7 @@ return x;
 }
 
 async function loadUsers(){
+const requestId=++usersLoadRequestId;
 status('usersStatus','در حال دریافت کاربران...');
 
 try{
@@ -397,6 +398,7 @@ const term=$('userSearch').value.trim().replace(/[%_*(),.\"'\[\]{}]/g,' ').repla
 if(term)q=q.or(`username.ilike.%${term}%,display_name.ilike.%${term}%`);
 
 const {data,error}=await q;
+if(requestId!==usersLoadRequestId)return;
 if(error)throw error;
 
 const officialById=new Map();
@@ -404,6 +406,7 @@ const userRows=data||[];
 if(userRows.length){
 const {data:officialRows,error:officialError}=await db.from('limo_official_accounts')
 .select('user_id,badge_label').in('user_id',userRows.map(u=>u.id));
+if(requestId!==usersLoadRequestId)return;
 if(officialError)throw officialError;
 (officialRows||[]).forEach(row=>officialById.set(row.user_id,row.badge_label||'تأییدشده'));
 }
@@ -453,7 +456,7 @@ $('userCount').textContent=(data||[]).length;
 status('usersStatus',`${(data||[]).length} کاربر دریافت شد.`,'success');
 
 }catch(e){
-err('usersStatus',e);
+if(requestId===usersLoadRequestId)err('usersStatus',e);
 }
 }
 
@@ -564,6 +567,7 @@ err('usersStatus',e);
 }
 
 async function loadReports(){
+const requestId=++reportsLoadRequestId;
 status('reportsStatus','در حال دریافت گزارش‌ها...');
 
 try{
@@ -574,6 +578,7 @@ const filter=$('reportFilter').value;
 if(filter!=='all')q=q.eq('status',filter);
 
 const {data,error}=await q;
+if(requestId!==reportsLoadRequestId)return;
 if(error)throw error;
 
 const body=$('reportsTable');
@@ -633,7 +638,7 @@ $('reportCount').textContent=(data||[]).length;
 status('reportsStatus',`${(data||[]).length} گزارش دریافت شد.`,'success');
 
 }catch(e){
-err('reportsStatus',e);
+if(requestId===reportsLoadRequestId)err('reportsStatus',e);
 }
 }
 
