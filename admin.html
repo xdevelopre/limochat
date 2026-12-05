@@ -251,13 +251,9 @@ th{background:#f4f8ef}
 </section>
 
 <section class="card">
-<h3 class="section">مجوز مشاهده و دلیل بررسی</h3>
-<div class="admin-chat-warning">مشاهدهٔ محتوای گفتگوی خصوصی یک دسترسی حساس است. برای هر بار دریافت گفتگو یا پیام، دلیل مشخص ثبت می‌شود و این دسترسی در سابقهٔ ممیزی باقی می‌ماند. این بخش امکان ورود به حساب کاربر، ارسال پیام به‌جای او، ویرایش یا حذف پیام را ندارد.</div>
-<label for="adminChatReason">دلیل دسترسی (الزامی، حداقل ۸ و حداکثر ۵۰۰ نویسه)</label>
-<textarea id="adminChatReason" maxlength="500" rows="2" placeholder="مثلاً: بررسی گزارش شماره ... دربارهٔ نقض قوانین گفتگو"></textarea>
-<div id="adminChatAccessStatus" class="status">ابتدا حساب کاربری را انتخاب کنید و دلیل بررسی را بنویسید.</div>
+<h3 class="section">اطلاعات عمومی حساب</h3>
+<div class="admin-chat-warning">نمایش گفتگوهای خصوصی و متن پیام‌های خصوصی از این پنل حذف شده است. اطلاعات عمومی، اتاق‌های عمومی و فرادادهٔ غیرمحتوایی LEF در صورت نیاز قابل بررسی‌اند. عملیات مدیریتی در سابقهٔ امنیتی ثبت می‌شوند.</div>
 <div class="toolbar" style="margin-top:10px">
-<button id="adminChatLoadChatsBtn" disabled>بارگذاری گفتگوها</button>
 <button id="adminChatLoadRoomsBtn" class="secondary" disabled>اتاق‌های عمومی کاربر</button>
 <button id="adminChatLoadGlobalBtn" class="secondary" disabled>پیام‌های عمومی کاربر</button>
 <button id="adminChatLoadSecureBtn" class="secondary" disabled>فرادادهٔ گفتگوی امن</button>
@@ -266,29 +262,19 @@ th{background:#f4f8ef}
 
 <section class="card">
 <div class="toolbar" style="justify-content:space-between">
-<h3 class="section" style="margin:0">گفتگوهای حساب انتخاب‌شده</h3>
-<span id="adminChatCount" class="pill">۰ گفتگو</span>
-</div>
-<div id="adminChatListStatus" class="status">گفتگوها هنوز بارگذاری نشده‌اند.</div>
-<div id="adminChatList" class="admin-chat-items"></div>
-</section>
-
-
-<section class="card">
-<div class="toolbar" style="justify-content:space-between">
 <h3 class="section" style="margin:0">اتاق‌های عمومی که کاربر عضو آن‌هاست</h3>
 <span id="adminChatRoomCount" class="pill">۰ اتاق</span>
 </div>
-<div id="adminChatRoomStatus" class="status">برای دریافت اتاق‌ها، دلیل دسترسی را ثبت و دکمهٔ «اتاق‌های عمومی کاربر» را انتخاب کنید.</div>
+<div id="adminChatRoomStatus" class="status">برای دریافت اتاق‌های عمومی، حساب را انتخاب کنید.</div>
 <div id="adminChatRoomList" class="admin-chat-items"></div>
 </section>
 
 <section class="card">
 <div class="toolbar" style="justify-content:space-between">
-<h3 class="section" style="margin:0">پیام‌های گفتگوی انتخاب‌شده</h3>
+<h3 class="section" style="margin:0">پیام‌های اتاق عمومی انتخاب‌شده</h3>
 <span id="adminChatMessageCount" class="pill">۰ پیام</span>
 </div>
-<div id="adminChatMessageStatus" class="status">برای مشاهده پیام‌ها، از فهرست گفتگوها یک گفتگو را انتخاب کنید.</div>
+<div id="adminChatMessageStatus" class="status">برای مشاهده پیام‌ها، از فهرست اتاق‌های عمومی یک اتاق را انتخاب کنید.</div>
 <div id="adminChatMessages" class="admin-chat-message-list"></div>
 <div class="toolbar" style="margin-top:10px">
 <button id="adminChatMessagesOlderBtn" class="secondary" disabled>پیام‌های قدیمی‌تر</button>
@@ -300,14 +286,14 @@ th{background:#f4f8ef}
 <h3 class="section" style="margin:0">پیام‌های عمومی ارسال‌شده توسط کاربر</h3>
 <button id="adminChatGlobalOlderBtn" class="secondary" disabled>موارد قدیمی‌تر</button>
 </div>
-<div id="adminChatGlobalStatus" class="status">برای دریافت پیام‌های عمومی، حساب را انتخاب و دلیل دسترسی را ثبت کنید.</div>
+<div id="adminChatGlobalStatus" class="status">برای دریافت پیام‌های عمومی، حساب را انتخاب کنید.</div>
 <div id="adminChatGlobalMessages" class="admin-chat-message-list"></div>
 </section>
 
 <section class="card">
 <h3 class="section">گفتگوی رمزنگاری‌شده (LEF)</h3>
 <div class="admin-chat-warning">محتوای این گفتگوها با رمزنگاری سمت کاربر ذخیره می‌شود. پنل مدیریت فقط فرادادهٔ غیرمحتوایی را نمایش می‌دهد؛ متن رمز‌شده و کلیدها در اختیار این بخش قرار نمی‌گیرند.</div>
-<div id="adminChatSecureStatus" class="status">برای دریافت فراداده، حساب را انتخاب و دلیل دسترسی را ثبت کنید.</div>
+<div id="adminChatSecureStatus" class="status">برای دریافت فراداده، حساب را انتخاب کنید.</div>
 <div id="adminChatSecureSummary" class="admin-chat-items"></div>
 </section>
 
@@ -695,21 +681,14 @@ err('usersStatus',e);
 }
 
 
-let adminChatUserSearchRequestId=0,adminChatListRequestId=0,adminChatRoomRequestId=0,adminChatMessageRequestId=0,adminChatGlobalRequestId=0,adminChatSecureRequestId=0,adminChatLogRequestId=0;
+let adminChatUserSearchRequestId=0,adminChatRoomRequestId=0,adminChatMessageRequestId=0,adminChatGlobalRequestId=0,adminChatSecureRequestId=0,adminChatLogRequestId=0;
 let selectedAdminChatUser=null,selectedAdminChatId=null,selectedAdminChatType=null,selectedAdminChatSource='chat';
 let adminChatMessageRows=[],adminChatMessageCursor=null,adminChatHasMore=false;
 let adminChatGlobalRows=[],adminChatGlobalCursor=null,adminChatGlobalHasMore=false;
 
-function adminChatReason(){
- const reason=$('adminChatReason').value.trim();
- if(reason.length<8||reason.length>500){
-  status('adminChatAccessStatus','برای مشاهده اطلاعات گفتگو، دلیل مشخصی با حداقل ۸ نویسه وارد کنید.','error');
-  $('adminChatReason').focus();return null;
- }
- if(!selectedAdminChatUser){
-  status('adminChatAccessStatus','ابتدا یک حساب کاربری انتخاب کنید.','error');return null;
- }
- return reason;
+function adminChatAuditReason(){
+ if(!selectedAdminChatUser)return null;
+ return 'بازبینی مدیریتی داده‌های عمومی حساب';
 }
 function adminChatField(label,value){
  const box=document.createElement('div');box.className='admin-chat-field';
@@ -718,16 +697,15 @@ function adminChatField(label,value){
  box.append(small,bold);return box;
 }
 function adminChatClearRenderedData(){
- adminChatListRequestId++;adminChatRoomRequestId++;adminChatMessageRequestId++;adminChatGlobalRequestId++;adminChatSecureRequestId++;
- $('adminChatReason').value='';
- selectedAdminChatId=null;selectedAdminChatType=null;selectedAdminChatSource='chat';
+ adminChatRoomRequestId++;adminChatMessageRequestId++;adminChatGlobalRequestId++;adminChatSecureRequestId++;
+  selectedAdminChatId=null;selectedAdminChatType=null;selectedAdminChatSource='chat';
  adminChatMessageRows=[];adminChatMessageCursor=null;adminChatHasMore=false;
  adminChatGlobalRows=[];adminChatGlobalCursor=null;adminChatGlobalHasMore=false;
- $('adminChatList').replaceChildren();$('adminChatRoomList').replaceChildren();$('adminChatMessages').replaceChildren();$('adminChatGlobalMessages').replaceChildren();$('adminChatSecureSummary').replaceChildren();
- $('adminChatCount').textContent='۰ گفتگو';$('adminChatRoomCount').textContent='۰ اتاق';$('adminChatMessageCount').textContent='۰ پیام';
- $('adminChatListStatus').textContent='گفتگوها هنوز بارگذاری نشده‌اند.';
+ $('adminChatRoomList').replaceChildren();$('adminChatMessages').replaceChildren();$('adminChatGlobalMessages').replaceChildren();$('adminChatSecureSummary').replaceChildren();
+ $('adminChatRoomCount').textContent='۰ اتاق';$('adminChatMessageCount').textContent='۰ پیام';
+ 
  $('adminChatRoomStatus').textContent='اتاق‌ها هنوز بارگذاری نشده‌اند.';
- $('adminChatMessageStatus').textContent='برای مشاهده پیام‌ها، از فهرست گفتگوها یک گفتگو را انتخاب کنید.';
+ $('adminChatMessageStatus').textContent='برای مشاهده پیام‌ها، از فهرست اتاق‌های عمومی یک اتاق را انتخاب کنید.';
  $('adminChatGlobalStatus').textContent='پیام‌های عمومی هنوز دریافت نشده‌اند.';
  $('adminChatSecureStatus').textContent='فرادادهٔ گفتگوی امن هنوز دریافت نشده است.';
  $('adminChatMessagesOlderBtn').disabled=true;$('adminChatGlobalOlderBtn').disabled=true;
@@ -770,6 +748,7 @@ function selectAdminChatUser(user){
  root.append(
   adminChatField('شناسه UUID',user.user_id),
   adminChatField('آیدی',user.username?'@'+user.username:'—'),
+  adminChatField('رمز عبور','قابل مشاهده نیست؛ فقط فرایند بازنشانی امن مجاز است.'),
   adminChatField('تاریخ ثبت‌نام',date(user.created_at)),
   adminChatField('اشتراک',user.is_premium?'Premium':'عادی'),
   adminChatField('وضعیت حساب',user.is_suspended?'تعلیق‌شده':'فعال'),
@@ -778,56 +757,19 @@ function selectAdminChatUser(user){
   adminChatField('شناسه عمومی',user.public_id||'—'),
   adminChatField('بیوگرافی',user.bio||'—')
  );
- $('adminChatLoadChatsBtn').disabled=false;
  $('adminChatLoadRoomsBtn').disabled=false;
  $('adminChatLoadGlobalBtn').disabled=false;
  $('adminChatLoadSecureBtn').disabled=false;
  adminChatClearRenderedData();
- status('adminChatAccessStatus','حساب انتخاب شد. برای دریافت داده‌ها دلیل بررسی را وارد کنید.','success');
+ status('adminChatUserSearchStatus','حساب انتخاب شد. داده‌های عمومی در دسترس هستند.','success');
 }
 function clearAdminChatUser(){
  selectedAdminChatUser=null;
  $('adminChatSelectedUser').classList.add('hidden');
  $('adminChatSelectedDetails').replaceChildren();
- $('adminChatLoadChatsBtn').disabled=true;$('adminChatLoadRoomsBtn').disabled=true;$('adminChatLoadGlobalBtn').disabled=true;$('adminChatLoadSecureBtn').disabled=true;
+ $('adminChatLoadRoomsBtn').disabled=true;$('adminChatLoadGlobalBtn').disabled=true;$('adminChatLoadSecureBtn').disabled=true;
  adminChatClearRenderedData();
- status('adminChatAccessStatus','حساب انتخاب‌شده پاک شد.');
-}
-function renderAdminChatList(rows){
- const root=$('adminChatList');root.replaceChildren();
- $('adminChatCount').textContent=(rows||[]).length.toLocaleString('fa-IR')+' گفتگو';
- if(!rows?.length){root.textContent='برای این حساب گفتگویی ثبت نشده است.';return;}
- rows.forEach(chat=>{
-  const item=document.createElement('div');item.className='admin-chat-item';
-  const head=document.createElement('div');head.className='admin-chat-item-head';
-  const title=document.createElement('div');title.className='admin-chat-item-title';
-  const kind=chat.chat_type==='private'?'خصوصی':chat.chat_type==='group'?'گروه':chat.chat_type==='channel'?'کانال':chat.chat_type||'گفتگو';
-  title.textContent=(chat.chat_name||'گفتگو')+' · '+kind;
-  const meta=document.createElement('small');meta.textContent=(Number(chat.message_count||0)).toLocaleString('fa-IR')+' پیام · '+Number(chat.member_count||0).toLocaleString('fa-IR')+' عضو';
-  head.append(title,meta);
-  const participants=document.createElement('div');participants.className='admin-chat-members';
-  const names=(chat.participants||[]).map(p=>(p.display_name||p.username||'کاربر')+(p.username?' (@'+p.username+')':'' )+(p.role&&p.role!=='member'?' · '+p.role:''));
-  participants.textContent='اعضا: '+(names.join('، ')||'—');
-  const info=document.createElement('small');info.textContent='ایجاد: '+date(chat.chat_created_at)+' · آخرین فعالیت: '+date(chat.last_message_at||chat.chat_updated_at);
-  const last=document.createElement('small');last.textContent='پیش‌نمایش آخرین پیام: '+(chat.last_message||'—');
-  const button=document.createElement('button');button.textContent='مشاهده پیام‌ها';button.onclick=()=>loadAdminChatMessages(chat.chat_id,chat.chat_type,false);
-  item.append(head,participants,info,last,button);root.append(item);
- });
-}
-async function loadAdminUserChats(){
- const reason=adminChatReason();if(!reason)return;
- const requestId=++adminChatListRequestId;
- status('adminChatListStatus','در حال دریافت فهرست گفتگوها...');
- $('adminChatLoadChatsBtn').disabled=true;
- try{
-  const {data,error}=await db.rpc('limo_admin_get_user_chats',{p_user_id:selectedAdminChatUser.user_id,p_reason:reason});
-  if(requestId!==adminChatListRequestId)return;
-  if(error)throw error;
-  renderAdminChatList(data||[]);
-  status('adminChatListStatus','فهرست گفتگوهای این حساب دریافت شد؛ دسترسی در سوابق ممیزی ثبت شد.','success');
-  void loadAdminChatAccessLogs();
- }catch(e){if(requestId===adminChatListRequestId)err('adminChatListStatus',e);}
- finally{if(requestId===adminChatListRequestId)$('adminChatLoadChatsBtn').disabled=false;}
+ status('adminChatUserSearchStatus','حساب انتخاب‌شده پاک شد.');
 }
 function adminChatMessageCard(row){
  const card=document.createElement('article');card.className='admin-chat-message';
@@ -850,41 +792,6 @@ function adminChatMessageCard(row){
  const id=document.createElement('small');id.dir='ltr';id.textContent='ID: '+row.id;card.append(id);
  return card;
 }
-function renderAdminChatMessages(){
- const root=$('adminChatMessages');root.replaceChildren();
- const rows=[...adminChatMessageRows].sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at))||String(a.id).localeCompare(String(b.id)));
- rows.forEach(row=>root.append(adminChatMessageCard(row)));
- $('adminChatMessageCount').textContent=rows.length.toLocaleString('fa-IR')+' پیام';
- if(!rows.length)root.textContent='پیامی برای نمایش وجود ندارد (ممکن است پیام‌ها منقضی یا حذف شده باشند).';
- $('adminChatMessagesOlderBtn').disabled=!adminChatHasMore;
-}
-async function loadAdminChatMessages(chatId,chatType,older=false){
- const reason=adminChatReason();if(!reason)return;
- if(!selectedAdminChatUser)return;
- if(!older){selectedAdminChatId=chatId;selectedAdminChatType=chatType;adminChatMessageRows=[];adminChatMessageCursor=null;adminChatHasMore=false;$('adminChatMessages').replaceChildren();}
- if(!selectedAdminChatId)return;
- const requestId=++adminChatMessageRequestId;
- status('adminChatMessageStatus','در حال دریافت پیام‌های گفتگو...');
- $('adminChatMessagesOlderBtn').disabled=true;
- try{
-  const {data,error}=await db.rpc('limo_admin_get_chat_messages',{
-   p_user_id:selectedAdminChatUser.user_id,p_chat_id:selectedAdminChatId,p_reason:reason,
-   p_before_created_at:older?adminChatMessageCursor?.created_at:null,
-   p_before_id:older?adminChatMessageCursor?.id:null,p_limit:50
-  });
-  if(requestId!==adminChatMessageRequestId)return;
-  if(error)throw error;
-  const page=data||[],visible=page.slice(0,50);
-  adminChatHasMore=page.length>50;
-  if(visible.length){adminChatMessageCursor={created_at:visible[visible.length-1].created_at,id:visible[visible.length-1].id};}
-  adminChatMessageRows=older?adminChatMessageRows.concat(visible):visible;
-  renderAdminChatMessages();
-  status('adminChatMessageStatus','پیام‌ها دریافت شدند؛ مشاهده با دلیل ثبت‌شده در سوابق ممیزی ثبت شد.','success');
-  void loadAdminChatAccessLogs();
- }catch(e){if(requestId===adminChatMessageRequestId)err('adminChatMessageStatus',e);}
- finally{if(requestId===adminChatMessageRequestId)$('adminChatMessagesOlderBtn').disabled=!adminChatHasMore;}
-}
-
 function renderAdminChatRooms(rows){
  const root=$('adminChatRoomList');root.replaceChildren();
  $('adminChatRoomCount').textContent=(rows||[]).length.toLocaleString('fa-IR')+' اتاق';
@@ -902,7 +809,7 @@ function renderAdminChatRooms(rows){
  });
 }
 async function loadAdminUserRooms(){
- const reason=adminChatReason();if(!reason)return;
+ const reason=adminChatAuditReason();if(!reason)return;
  const requestId=++adminChatRoomRequestId;
  status('adminChatRoomStatus','در حال دریافت اتاق‌های عمومی...');
  $('adminChatLoadRoomsBtn').disabled=true;
@@ -917,7 +824,7 @@ async function loadAdminUserRooms(){
  finally{if(requestId===adminChatRoomRequestId)$('adminChatLoadRoomsBtn').disabled=false;}
 }
 async function loadAdminRoomMessages(roomId,roomKind,older=false){
- const reason=adminChatReason();if(!reason)return;
+ const reason=adminChatAuditReason();if(!reason)return;
  if(!older){
   selectedAdminChatId=roomId;selectedAdminChatType=roomKind;selectedAdminChatSource='room';
   adminChatMessageRows=[];adminChatMessageCursor=null;adminChatHasMore=false;
@@ -953,7 +860,7 @@ function renderAdminGlobalMessages(){
  $('adminChatGlobalOlderBtn').disabled=!adminChatGlobalHasMore;
 }
 async function loadAdminUserGlobalMessages(older=false){
- const reason=adminChatReason();if(!reason)return;
+ const reason=adminChatAuditReason();if(!reason)return;
  if(!older){adminChatGlobalRows=[];adminChatGlobalCursor=null;adminChatGlobalHasMore=false;$('adminChatGlobalMessages').replaceChildren();}
  const requestId=++adminChatGlobalRequestId;
  status('adminChatGlobalStatus','در حال دریافت پیام‌های عمومی...');
@@ -975,7 +882,7 @@ async function loadAdminUserGlobalMessages(older=false){
  }catch(e){if(requestId===adminChatGlobalRequestId)err('adminChatGlobalStatus',e);}
 }
 async function loadAdminSecureChatSummary(){
- const reason=adminChatReason();if(!reason)return;
+ const reason=adminChatAuditReason();if(!reason)return;
  const requestId=++adminChatSecureRequestId;
  status('adminChatSecureStatus','در حال دریافت فرادادهٔ رمزنگاری‌شده...');
  try{
@@ -1200,11 +1107,9 @@ if(e.key==='Enter')$('password').focus();
 $('adminChatUserSearchBtn').onclick=loadAdminChatUsers;
 $('adminChatUserQuery').addEventListener('keydown',e=>{if(e.key==='Enter')loadAdminChatUsers();});
 $('adminChatClearUserBtn').onclick=clearAdminChatUser;
-$('adminChatLoadChatsBtn').onclick=loadAdminUserChats;
 $('adminChatLoadRoomsBtn').onclick=loadAdminUserRooms;
 $('adminChatLoadGlobalBtn').onclick=()=>loadAdminUserGlobalMessages(false);
 $('adminChatLoadSecureBtn').onclick=loadAdminSecureChatSummary;
-$('adminChatMessagesOlderBtn').onclick=()=>loadAdminChatMessages(selectedAdminChatId,selectedAdminChatType,true);
 $('adminChatGlobalOlderBtn').onclick=()=>loadAdminUserGlobalMessages(true);
 $('adminChatAccessLogRefresh').onclick=loadAdminChatAccessLogs;
 
