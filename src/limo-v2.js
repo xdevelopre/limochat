@@ -610,17 +610,27 @@
       mainRecorder=new MediaRecorder(mainRecordingStream,mime?{mimeType:mime}:undefined);const chunks=[];
       mainRecorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
       mainRecorder.onstop=async()=>{
-        mainRecordingStream?.getTracks().forEach(t=>t.stop());mainRecordingStream=null;
-        const blob=new Blob(chunks,{type:mainRecorder.mimeType||'audio/webm'});if(blob.size>5*1024*1024)return toast('حجم ویس بیشتر از ۵ مگابایت است.');
-        const me=user(),ext=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm';
-        const path=`${c.type==='global'?'global':c.id}/${me.uid}/${crypto.randomUUID()}.${ext}`;
-        const safeMime=(blob.type||'audio/webm').split(';')[0];
-        const upload=await db.storage.from('chat-media').upload(path,blob,{contentType:safeMime,upsert:false});if(upload.error)return toast(`آپلود ویس ناموفق بود: ${upload.error.message}`);
-        const table=c.type==='global'?'global_messages':'messages';const payload={sender_id:me.uid,sender_name:prefs().anonymous?'کاربر ناشناس':(me.displayName||me.username),text:'',attachment_path:path,attachment_type:'audio',attachment_name:'پیام صوتی',attachment_size:blob.size};if(c.type==='private')payload.chat_id=c.id;
-        const ttl=Number($('limo-expiry-select')?.value||0);payload.expires_in_seconds=ttl;payload.client_message_id=crypto.randomUUID();
-        const {data:voiceRow,error}=await db.from(table).insert(payload).select('id').single();if(error){await db.storage.from('chat-media').remove([path]);return toast(`ثبت ویس ناموفق بود: ${error.message}`);}
-        window.requestPushDelivery?.(voiceRow?.id,table);core.refreshMessages?.(c.id);
-      };
+        const stream=mainRecordingStream;mainRecordingStream=null;stream?.getTracks().forEach(t=>t.stop());
+        try{
+          const blob=new Blob(chunks,{type:mainRecorder.mimeType||'audio/webm'});
+          if(!blob.size){toast('صدایی ضبط نشد؛ میکروفون را بررسی و دوباره امتحان کن.');return;}
+          if(blob.size>5*1024*1024){toast('حجم ویس بیشتر از ۵ مگابایت است.');return;}
+          const me=user(),ext=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm';
+          const path=`${c.type==='global'?'global':c.id}/${me.uid}/${crypto.randomUUID()}.${ext}`;
+          const safeMime=(blob.type||'audio/webm').split(';')[0];
+          const upload=await db.storage.from('chat-media').upload(path,blob,{contentType:safeMime,upsert:false});
+          if(upload.error)throw upload.error;
+          const table=c.type==='global'?'global_messages':'messages';
+          const payload={sender_id:me.uid,sender_name:prefs().anonymous?'کاربر ناشناس':(me.displayName||me.username),text:'',attachment_path:path,attachment_type:'audio',attachment_name:'پیام صوتی',attachment_size:blob.size};
+          if(c.type==='private')payload.chat_id=c.id;
+          const ttl=Number($('limo-expiry-select')?.value||0);payload.expires_in_seconds=ttl;payload.client_message_id=crypto.randomUUID();
+          const {data:voiceRow,error}=await db.from(table).insert(payload).select('id').single();
+          if(error){await db.storage.from('chat-media').remove([path]);throw error;}
+          window.requestPushDelivery?.(voiceRow?.id,table);
+          await core.refreshMessages?.(c.id);
+          toast('پیام صوتی ارسال شد.');
+        }catch(error){console.error('Voice message upload/send failed:',error);toast(`ارسال ویس ناموفق بود: ${error?.message||'خطای شبکه یا دسترسی'}`);}
+      };;
       mainRecordingStartedAt=Date.now();mainRecorder.start(250);button?.classList.add('recording');toast('در حال ضبط صدا؛ با رهاکردن دکمه، پیام ارسال می‌شود.');
       setTimeout(()=>{if(mainRecorder?.state==='recording'){mainRecorder.stop();button?.classList.remove('recording');toast('ضبط به سقف ۳ دقیقه رسید.');}},180000);
     }catch(e){console.error(e);toast('دسترسی میکروفون داده نشد.');}
