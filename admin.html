@@ -792,6 +792,14 @@ function adminChatMessageCard(row){
  const id=document.createElement('small');id.dir='ltr';id.textContent='ID: '+row.id;card.append(id);
  return card;
 }
+function renderAdminChatMessages(){
+ const root=$('adminChatMessages');root.replaceChildren();
+ const rows=[...adminChatMessageRows].sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at))||String(a.id).localeCompare(String(b.id)));
+ rows.forEach(row=>root.append(adminChatMessageCard(row)));
+ $('adminChatMessageCount').textContent=rows.length.toLocaleString('fa-IR')+' پیام';
+ if(!rows.length)root.textContent='پیامی برای نمایش در این اتاق عمومی وجود ندارد.';
+ $('adminChatMessagesOlderBtn').disabled=!adminChatHasMore;
+}
 function renderAdminChatRooms(rows){
  const root=$('adminChatRoomList');root.replaceChildren();
  $('adminChatRoomCount').textContent=(rows||[]).length.toLocaleString('fa-IR')+' اتاق';
@@ -1111,6 +1119,7 @@ $('adminChatLoadRoomsBtn').onclick=loadAdminUserRooms;
 $('adminChatLoadGlobalBtn').onclick=()=>loadAdminUserGlobalMessages(false);
 $('adminChatLoadSecureBtn').onclick=loadAdminSecureChatSummary;
 $('adminChatGlobalOlderBtn').onclick=()=>loadAdminUserGlobalMessages(true);
+$('adminChatMessagesOlderBtn').onclick=()=>loadAdminRoomMessages(selectedAdminChatId,selectedAdminChatType,true);
 $('adminChatAccessLogRefresh').onclick=loadAdminChatAccessLogs;
 
 $('refreshBtn').onclick=refreshAll;
