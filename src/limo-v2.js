@@ -422,27 +422,31 @@
     if(roomRecorder?.state==='recording'){roomRecorder.stop();return;}
     if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('ضبط صدا در این مرورگر پشتیبانی نمی‌شود.');
     try {
-      roomRecordingStream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const room=activeRoom,me=user();
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      roomRecordingStream=stream;
       const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(t=>MediaRecorder.isTypeSupported?.(t));
-      roomRecorder=new MediaRecorder(roomRecordingStream,mime?{mimeType:mime}:undefined);
-      const chunks=[];roomRecorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-      roomRecorder.onstop=async()=>{
-        roomRecordingStream?.getTracks().forEach(t=>t.stop());roomRecordingStream=null;
-        const blob=new Blob(chunks,{type:roomRecorder.mimeType||'audio/webm'});
+      const recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+      roomRecorder=recorder;
+      const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+      recorder.onstop=async()=>{
+        stream.getTracks().forEach(t=>t.stop());if(roomRecordingStream===stream)roomRecordingStream=null;
+        const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
         if(blob.size>5*1024*1024) return toast('حجم پیام صوتی بیشتر از ۵ مگابایت است.');
-        const me=user(), ext=(blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm');
-        const path=`${activeRoom.id}/${me.uid}/${crypto.randomUUID()}.${ext}`;
+        if(!me||!room)return;
+        const ext=(blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm');
+        const path=`${room.id}/${me.uid}/${crypto.randomUUID()}.${ext}`;
         const safeMime=(blob.type||'audio/webm').split(';')[0];
         const up=await db.storage.from('chat-media').upload(path,blob,{contentType:safeMime,upsert:false});
         if(up.error) return toast(`بارگذاری صدا ناموفق بود: ${up.error.message}`);
-        const payload={room_id:activeRoom.id,sender_id:me.uid,sender_name:prefs().anonymous?'کاربر ناشناس':(me.displayName||me.username),text:'',attachment_path:path,attachment_type:'audio',attachment_name:'پیام صوتی',attachment_size:blob.size};
+        const payload={room_id:room.id,sender_id:me.uid,sender_name:prefs().anonymous?'کاربر ناشناس':(me.displayName||me.username),text:'',attachment_path:path,attachment_type:'audio',attachment_name:'پیام صوتی',attachment_size:blob.size};
         const ttl=Number($('room-expiry')?.value||0);payload.expires_in_seconds=ttl;payload.client_message_id=crypto.randomUUID();
         const ins=await db.from('limo_room_messages').insert(payload);
         if(ins.error){await db.storage.from('chat-media').remove([path]);return toast(`ثبت پیام صوتی ناموفق بود: ${ins.error.message}`);}
         loadRoomMessages();
       };
-      roomRecorder.start();toast('در حال ضبط پیام صوتی؛ دوباره دکمه را بزن تا ارسال شود.');
-      setTimeout(()=>{if(roomRecorder?.state==='recording'){roomRecorder.stop();toast('ضبط به سقف ۳ دقیقه رسید.');}},180000);
+      recorder.start(250);toast('در حال ضبط پیام صوتی؛ دوباره دکمه را بزن تا ارسال شود.');
+      setTimeout(()=>{if(recorder.state==='recording'){recorder.stop();toast('ضبط به سقف ۳ دقیقه رسید.');}},180000);
     } catch(error){console.error(error);toast('دسترسی به میکروفون ممکن نشد.');}
   }
 
@@ -605,14 +609,17 @@
     if(mainRecorder?.state==='recording')return;
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return toast('ضبط صدا در این مرورگر پشتیبانی نمی‌شود.');
     try{
-      mainRecordingStream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      mainRecordingStream=stream;
       const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(t=>MediaRecorder.isTypeSupported?.(t));
-      mainRecorder=new MediaRecorder(mainRecordingStream,mime?{mimeType:mime}:undefined);const chunks=[];
-      mainRecorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-      mainRecorder.onstop=async()=>{
-        const stream=mainRecordingStream;mainRecordingStream=null;stream?.getTracks().forEach(t=>t.stop());
+      const recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+      mainRecorder=recorder;const chunks=[];
+      recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+      recorder.onstop=async()=>{
+        if(mainRecordingStream===stream)mainRecordingStream=null;
+        stream.getTracks().forEach(t=>t.stop());
         try{
-          const blob=new Blob(chunks,{type:mainRecorder.mimeType||'audio/webm'});
+          const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
           if(!blob.size){toast('صدایی ضبط نشد؛ میکروفون را بررسی و دوباره امتحان کن.');return;}
           if(blob.size>5*1024*1024){toast('حجم ویس بیشتر از ۵ مگابایت است.');return;}
           const me=user(),ext=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm';
@@ -630,9 +637,9 @@
           await core.refreshMessages?.(c.id);
           toast('پیام صوتی ارسال شد.');
         }catch(error){console.error('Voice message upload/send failed:',error);toast(`ارسال ویس ناموفق بود: ${error?.message||'خطای شبکه یا دسترسی'}`);}
-      };;
-      mainRecordingStartedAt=Date.now();mainRecorder.start(250);button?.classList.add('recording');window.setComposerRecordingUI?.(true);toast('در حال ضبط صدا؛ با رهاکردن دکمه، پیام ارسال می‌شود.');
-      setTimeout(()=>{if(mainRecorder?.state==='recording'){mainRecorder.stop();button?.classList.remove('recording');window.setComposerRecordingUI?.(false);toast('ضبط به سقف ۳ دقیقه رسید.');}},180000);
+      };
+      mainRecordingStartedAt=Date.now();recorder.start(250);button?.classList.add('recording');window.setComposerRecordingUI?.(true);toast('در حال ضبط صدا؛ با رهاکردن دکمه، پیام ارسال می‌شود.');
+      setTimeout(()=>{if(recorder.state==='recording'){recorder.stop();button?.classList.remove('recording');window.setComposerRecordingUI?.(false);toast('ضبط به سقف ۳ دقیقه رسید.');}},180000);
     }catch(e){console.error(e);toast('دسترسی میکروفون داده نشد.');}
   }
 
