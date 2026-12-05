@@ -260,11 +260,11 @@ window.LimoPerformanceDiagnostics = {
   snapshot: () => ({modules:limoModuleLoadHistory.map(item=>({...item})),longTasks:limoLongTaskHistory.map(item=>({...item})),longTaskSupported:limoLongTaskSupported})
 };
 const limoModuleDefinitions = {
-  core: { file: './limo-v2.js?build=21803-core', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
-  workspace: { file: './limo-v2-14.js?build=21803-workspace', global: 'LimoV214', label: 'فضای کاری' },
-  roadmap: { file: './limo-v2-17-5.js?build=21803-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
-  appcenter: { file: './limo-app-center.js?build=21803-appcenter', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
-  locale: { file: './limo-locale.js?build=21803-locale', global: 'LimoLocale', label: 'زبان برنامه' }
+  core: { file: './limo-v2.js?build=21804-core', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
+  workspace: { file: './limo-v2-14.js?build=21804-workspace', global: 'LimoV214', label: 'فضای کاری' },
+  roadmap: { file: './limo-v2-17-5.js?build=21804-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
+  appcenter: { file: './limo-app-center.js?build=21804-appcenter', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
+  locale: { file: './limo-locale.js?build=21804-locale', global: 'LimoLocale', label: 'زبان برنامه' }
 };
 function loadLimoModule(name) {
   const spec = limoModuleDefinitions[name];
