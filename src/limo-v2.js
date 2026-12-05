@@ -22,6 +22,7 @@
   let roomRecordingStream = null;
   let mainRecorder = null;
   let mainRecordingStream = null;
+  let mainRecordingStartedAt = 0;
   let roomMessageCache = [];
   let roomMessageCursor = null;
   let roomMessageHasMore = false;
@@ -620,7 +621,7 @@
         const {data:voiceRow,error}=await db.from(table).insert(payload).select('id').single();if(error){await db.storage.from('chat-media').remove([path]);return toast(`ثبت ویس ناموفق بود: ${error.message}`);}
         window.requestPushDelivery?.(voiceRow?.id,table);core.refreshMessages?.(c.id);
       };
-      mainRecorder.start();button?.classList.add('recording');toast('در حال ضبط صدا؛ با رهاکردن دکمه، پیام ارسال می‌شود.');
+      mainRecordingStartedAt=Date.now();mainRecorder.start(250);button?.classList.add('recording');toast('در حال ضبط صدا؛ با رهاکردن دکمه، پیام ارسال می‌شود.');
       setTimeout(()=>{if(mainRecorder?.state==='recording'){mainRecorder.stop();button?.classList.remove('recording');toast('ضبط به سقف ۳ دقیقه رسید.');}},180000);
     }catch(e){console.error(e);toast('دسترسی میکروفون داده نشد.');}
   }
@@ -803,7 +804,7 @@
   };
   window.renderSubMenu=(key)=>{try{if(featureRender(key))return;baseRender(key);}catch(error){console.error('Settings page failed:',key,error);featureHeader('خطا در بارگذاری تنظیمات');setBody(`<div class="limo-v2-card"><h3>این بخش بارگذاری نشد</h3><p class="limo-v2-muted">${esc(error?.message||'خطای نامشخص')}</p><button class="limo-v2-btn secondary" onclick="LimoV2.renderWorld()">بازگشت به جهان لیمو</button></div>`);}};
   window.startLimoVoiceNote=startMainVoiceNote;
-  window.stopLimoVoiceNote=()=>{if(mainRecorder?.state==='recording')mainRecorder.stop();$('voice-record-button')?.classList.remove('recording');};
+  window.stopLimoVoiceNote=async()=>{if(mainRecorder?.state==='recording'){const wait=Math.max(0,500-(Date.now()-mainRecordingStartedAt));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));if(mainRecorder?.state==='recording')mainRecorder.stop();}$('voice-record-button')?.classList.remove('recording');};
 
   document.documentElement.lang=prefs().locale==='en'?'en':'fa';document.documentElement.dir=prefs().direction==='ltr'?'ltr':'rtl';if(prefs().locale==='en')applyBasicLocale('en');const localeObserver=new MutationObserver(()=>{if(prefs().locale==='en')applyBasicLocale('en');});localeObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
 
