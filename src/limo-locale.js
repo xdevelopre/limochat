@@ -21,8 +21,8 @@ function translateNode(node){
   if(!originals.has(node))originals.set(node,original);
   const key=normalize(original);
   const value=dictionaries[locale]?.[key];
-  if(value!==undefined)node.nodeValue=original.replace(key,value);
-  else if(locale==='fa')node.nodeValue=original;
+  if(value!==undefined){const translated=original.replace(key,value);if(node.nodeValue!==translated)node.nodeValue=translated;}
+  else if(locale==='fa'&&node.nodeValue!==original)node.nodeValue=original;
   return;
  }
  if(node.nodeType!==Node.ELEMENT_NODE)return;
@@ -33,8 +33,8 @@ function translateNode(node){
   let map=attrOriginals.get(node);if(!map){map={};attrOriginals.set(node,map);}
   if(!(attr in map))map[attr]=node.getAttribute(attr);
   const original=map[attr],key=normalize(original),value=dictionaries[locale]?.[key];
-  if(value!==undefined)node.setAttribute(attr,original.replace(key,value));
-  else if(locale==='fa')node.setAttribute(attr,original);
+  if(value!==undefined){const translated=original.replace(key,value);if(node.getAttribute(attr)!==translated)node.setAttribute(attr,translated);}
+  else if(locale==='fa'&&node.getAttribute(attr)!==original)node.setAttribute(attr,original);
  }
  for(const child of node.childNodes)translateNode(child);
 }
