@@ -150,9 +150,16 @@ function loadLimoModule(name) {
   // Import itself performs the network request. Avoid the old extra no-store
   // preflight GET, which downloaded each module twice and bypassed the SW cache.
   const moduleUrl = new URL(spec.file, import.meta.url);
-  const pending = import(moduleUrl.href).then(() => {
+  let timeoutId;
+  const importTask = import(moduleUrl.href).then(() => {
     if (!window[spec.global]) throw new Error('API ماژول ثبت نشد.');
     return window[spec.global];
+  });
+  const timeoutTask = new Promise((resolve, reject) => {
+    timeoutId = window.setTimeout(() => reject(new Error('مهلت اتصال به ماژول تمام شد؛ اتصال اینترنت یا فایل ماژول را بررسی کنید.')), 18000);
+  });
+  const pending = Promise.race([importTask, timeoutTask]).finally(() => {
+    if (timeoutId) window.clearTimeout(timeoutId);
   }).catch(error => {
     limoModulePromises.delete(name);
     throw new Error(spec.label + ' بارگذاری نشد: ' + (error?.message || error));
@@ -193,27 +200,51 @@ window.ensureLimoV2 = async (feature = 'stickers') => {
   }
   return window.LimoV2;
 };
+let submenuLoadEpoch = 0;
+const nextLimoFrame = () => new Promise(resolve => {
+  if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(() => resolve());
+  else window.setTimeout(resolve, 16);
+});
 window.openSubMenu = async key => {
   if (!currentUserData) return openAuth();
   const featureKeys=['world','ai','space','mini','schedule','calendar','saved','video','support','premium','language','limoid','install','diagnostics',
     'appcenter','shell','secure','contacts','worldplus','games','music','market','search','news','posters',
     'live','decision','voice','inbox','offline','studio','reputation','privacy','sessions'];
-  $('submenu').classList.add('active');
+  const epoch = ++submenuLoadEpoch;
+  const panel = $('submenu'), title = $('submenu-title'), body = $('submenu-body');
+  panel.classList.add('active');
   if (featureKeys.includes(key)) {
-    $('submenu-title').textContent='در حال بارگذاری…';
-    $('submenu-body').textContent='در حال اتصال به ماژول قابلیت‌ها…';
-    try { await window.ensureLimoV2(key); }
-    catch(error) {
+    title.textContent='در حال آماده‌سازی…';
+    body.textContent='در حال اتصال به ماژول؛ ممکن است چند لحظه طول بکشد…';
+    // Let the browser paint the loading state before evaluating a feature bundle.
+    await nextLimoFrame();
+    if (epoch !== submenuLoadEpoch || !panel.classList.contains('active')) return;
+    try {
+      await window.ensureLimoV2(key);
+    } catch(error) {
+      if (epoch !== submenuLoadEpoch || !panel.classList.contains('active')) return;
       console.error('LimoV2 load failed:', error);
-      $('submenu-title').textContent='خطا در بارگذاری قابلیت‌ها';
-      $('submenu-body').textContent=`فایل src/limo-v2.js بارگذاری نشد: ${error?.message || error}. آدرس فایل: ${new URL('./limo-v2.js', import.meta.url).href}`;
+      title.textContent='اتصال به ماژول انجام نشد';
+      body.innerHTML='';
+      const message=document.createElement('p');
+      message.textContent=error?.message || 'خطای نامشخص در بارگذاری ماژول.';
+      const retry=document.createElement('button');
+      retry.type='button';
+      retry.className='primary-btn';
+      retry.textContent='تلاش دوباره';
+      retry.addEventListener('click',()=>{ void window.openSubMenu(key); });
+      body.append(message,retry);
       return;
     }
+    if (epoch !== submenuLoadEpoch || !panel.classList.contains('active')) return;
   }
-  if (typeof window.renderSubMenu !== 'function') { $('submenu-body').textContent='تابع نمایش تنظیمات در دسترس نیست.'; return; }
+  if (typeof window.renderSubMenu !== 'function') { body.textContent='ماژول نمایش این بخش در دسترس نیست.'; return; }
   window.renderSubMenu(key);
 };
-window.closeSubMenu = () => $('submenu').classList.remove('active');
+window.closeSubMenu = () => {
+  submenuLoadEpoch++;
+  $('submenu').classList.remove('active');
+};
 window.closeActionMenu = () => $('action-overlay').classList.remove('show');
 function openAuth() { window.navigateTo('auth'); }
 function getTimestamp(value) { const date = value ? new Date(value) : new Date(); return Number.isNaN(date.getTime()) ? new Date() : date; }
