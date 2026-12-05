@@ -695,7 +695,7 @@ err('usersStatus',e);
 }
 
 
-let adminChatUserSearchRequestId=0,adminChatListRequestId=0,adminChatMessageRequestId=0,adminChatGlobalRequestId=0,adminChatSecureRequestId=0,adminChatLogRequestId=0;
+let adminChatUserSearchRequestId=0,adminChatListRequestId=0,adminChatRoomRequestId=0,adminChatMessageRequestId=0,adminChatGlobalRequestId=0,adminChatSecureRequestId=0,adminChatLogRequestId=0;
 let selectedAdminChatUser=null,selectedAdminChatId=null,selectedAdminChatType=null,selectedAdminChatSource='chat';
 let adminChatMessageRows=[],adminChatMessageCursor=null,adminChatHasMore=false;
 let adminChatGlobalRows=[],adminChatGlobalCursor=null,adminChatGlobalHasMore=false;
@@ -718,12 +718,15 @@ function adminChatField(label,value){
  box.append(small,bold);return box;
 }
 function adminChatClearRenderedData(){
- selectedAdminChatId=null;selectedAdminChatType=null;
+ adminChatListRequestId++;adminChatRoomRequestId++;adminChatMessageRequestId++;adminChatGlobalRequestId++;adminChatSecureRequestId++;
+ $('adminChatReason').value='';
+ selectedAdminChatId=null;selectedAdminChatType=null;selectedAdminChatSource='chat';
  adminChatMessageRows=[];adminChatMessageCursor=null;adminChatHasMore=false;
  adminChatGlobalRows=[];adminChatGlobalCursor=null;adminChatGlobalHasMore=false;
- $('adminChatList').replaceChildren();$('adminChatMessages').replaceChildren();$('adminChatGlobalMessages').replaceChildren();$('adminChatSecureSummary').replaceChildren();
- $('adminChatCount').textContent='۰ گفتگو';$('adminChatMessageCount').textContent='۰ پیام';
+ $('adminChatList').replaceChildren();$('adminChatRoomList').replaceChildren();$('adminChatMessages').replaceChildren();$('adminChatGlobalMessages').replaceChildren();$('adminChatSecureSummary').replaceChildren();
+ $('adminChatCount').textContent='۰ گفتگو';$('adminChatRoomCount').textContent='۰ اتاق';$('adminChatMessageCount').textContent='۰ پیام';
  $('adminChatListStatus').textContent='گفتگوها هنوز بارگذاری نشده‌اند.';
+ $('adminChatRoomStatus').textContent='اتاق‌ها هنوز بارگذاری نشده‌اند.';
  $('adminChatMessageStatus').textContent='برای مشاهده پیام‌ها، از فهرست گفتگوها یک گفتگو را انتخاب کنید.';
  $('adminChatGlobalStatus').textContent='پیام‌های عمومی هنوز دریافت نشده‌اند.';
  $('adminChatSecureStatus').textContent='فرادادهٔ گفتگوی امن هنوز دریافت نشده است.';
@@ -772,7 +775,8 @@ function selectAdminChatUser(user){
   adminChatField('وضعیت حساب',user.is_suspended?'تعلیق‌شده':'فعال'),
   adminChatField('پایان Premium',date(user.premium_expires_at)),
   adminChatField('پایان تعلیق',date(user.suspended_until)),
-  adminChatField('شناسه عمومی',user.public_id||'—')
+  adminChatField('شناسه عمومی',user.public_id||'—'),
+  adminChatField('بیوگرافی',user.bio||'—')
  );
  $('adminChatLoadChatsBtn').disabled=false;
  $('adminChatLoadRoomsBtn').disabled=false;
@@ -822,8 +826,8 @@ async function loadAdminUserChats(){
   renderAdminChatList(data||[]);
   status('adminChatListStatus','فهرست گفتگوهای این حساب دریافت شد؛ دسترسی در سوابق ممیزی ثبت شد.','success');
   void loadAdminChatAccessLogs();
- }catch(e){if(requestId===adminChatListRequestId)err('adminChatListStatus',e);}
- finally{if(requestId===adminChatListRequestId)$('adminChatLoadChatsBtn').disabled=false;}
+ }catch(e){if(requestId===adminChatRoomRequestId)err('adminChatListStatus',e);}
+ finally{if(requestId===adminChatRoomRequestId)$('adminChatLoadChatsBtn').disabled=false;}
 }
 function adminChatMessageCard(row){
  const card=document.createElement('article');card.className='admin-chat-message';
@@ -899,18 +903,18 @@ function renderAdminChatRooms(rows){
 }
 async function loadAdminUserRooms(){
  const reason=adminChatReason();if(!reason)return;
- const requestId=++adminChatListRequestId;
+ const requestId=++adminChatRoomRequestId;
  status('adminChatRoomStatus','در حال دریافت اتاق‌های عمومی...');
  $('adminChatLoadRoomsBtn').disabled=true;
  try{
   const {data,error}=await db.rpc('limo_admin_get_user_rooms',{p_user_id:selectedAdminChatUser.user_id,p_reason:reason});
-  if(requestId!==adminChatListRequestId)return;
+  if(requestId!==adminChatRoomRequestId)return;
   if(error)throw error;
   renderAdminChatRooms(data||[]);
   status('adminChatRoomStatus','فهرست اتاق‌ها دریافت شد و دسترسی ثبت شد.','success');
   void loadAdminChatAccessLogs();
- }catch(e){if(requestId===adminChatListRequestId)err('adminChatRoomStatus',e);}
- finally{if(requestId===adminChatListRequestId)$('adminChatLoadRoomsBtn').disabled=false;}
+ }catch(e){if(requestId===adminChatRoomRequestId)err('adminChatRoomStatus',e);}
+ finally{if(requestId===adminChatRoomRequestId)$('adminChatLoadRoomsBtn').disabled=false;}
 }
 async function loadAdminRoomMessages(roomId,roomKind,older=false){
  const reason=adminChatReason();if(!reason)return;
