@@ -42,16 +42,21 @@ function set(next){
  locale=['fa','en','ar'].includes(next)?next:'fa';
  document.documentElement.lang=locale;
  document.documentElement.dir=locale==='en'?'ltr':'rtl';
- translateNode(document.body);
+ // Keep localization work inside the active settings panel and app navigation.
+ // A full document walk includes large chat histories and can freeze low-memory devices.
+ const roots=[document.querySelector('#submenu.active'),document.querySelector('.bottom-nav')].filter(Boolean);
+ for(const root of roots)translateNode(root);
 }
 function start(){
- if(observer)return;
+ if(observer||!document.body)return;
  observer=new MutationObserver(records=>records.forEach(record=>{
-  if(record.type==='childList')record.addedNodes.forEach(translateNode);
-  else if(record.type==='characterData')translateNode(record.target);
+  const scope=record.target.nodeType===Node.ELEMENT_NODE?record.target.closest('#submenu,.bottom-nav'):record.target.parentElement?.closest('#submenu,.bottom-nav');
+  if(!scope)return;
+  record.addedNodes.forEach(translateNode);
  }));
- observer.observe(document.body,{subtree:true,childList:true,characterData:true});
- set(locale);
+ // Only added UI nodes are translated. Do not observe characterData: our own
+ // translations mutate text nodes and should never re-enter the observer.
+ observer.observe(document.body,{subtree:true,childList:true});
 }
 window.LimoLocale={set,start,get:()=>locale};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
