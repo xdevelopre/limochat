@@ -581,6 +581,15 @@ const {data,error}=await q;
 if(requestId!==reportsLoadRequestId)return;
 if(error)throw error;
 
+const reportNoteById=new Map();
+const reportIds=(data||[]).map(row=>row.id);
+if(reportIds.length){
+const {data:noteRows,error:noteError}=await db.from('limo_admin_report_notes').select('report_id,note').in('report_id',reportIds);
+if(requestId!==reportsLoadRequestId)return;
+if(noteError)throw noteError;
+(noteRows||[]).forEach(row=>reportNoteById.set(row.report_id,row.note||''));
+}
+
 const body=$('reportsTable');
 body.replaceChildren();
 
@@ -598,7 +607,7 @@ const noteInput=document.createElement('input');
 noteInput.type='text';
 noteInput.maxLength=1000;
 noteInput.placeholder='یادداشت مدیر (اختیاری)';
-noteInput.value=r.admin_note||'';
+noteInput.value=reportNoteById.get(r.id)||'';
 noteInput.style.minWidth='180px';
 noteCell.append(noteInput);
 
