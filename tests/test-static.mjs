@@ -425,4 +425,5 @@ check('2.19.5 chat removal is per-user and does not delete shared messages',read
 check('2.19.5 opening a removed chat restores it to the inbox',read('src/limo-core.js').includes('hiddenChats.has(chatKey)')&&read('src/limo-core.js').includes('saveChatState(chatKey,pins.has(chatKey),false'));
 check('2.19.5 admin UI exposes blue verification controls',read('admin.html').includes('اعطای تیک آبی')&&read('admin.html').includes('limo_admin_set_official_badge'));
 check('2.19.5 verification and exact-text moderation RPCs are admin-only',read('supabase/migrations/20261205120000_limo_v2_19_5_admin_tools.sql').includes('ADMIN_ONLY')&&read('supabase/migrations/20261205120000_limo_v2_19_5_admin_tools.sql').includes('revoke all on function public.limo_admin_delete_message_by_text'));
-\nfs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
+const report = `LimoChat 2.19.5 requested-feature checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
+fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
