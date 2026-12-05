@@ -222,7 +222,7 @@ th{background:#f4f8ef}
 <table>
 <thead>
 <tr>
-<th>زمان</th><th>گزارش‌دهنده</th><th>نوع</th><th>هدف</th><th>دلیل</th><th>وضعیت</th><th>عملیات</th>
+<th>زمان</th><th>گزارش‌دهنده</th><th>نوع</th><th>هدف</th><th>دلیل</th><th>یادداشت مدیر</th><th>وضعیت</th><th>عملیات</th>
 </tr>
 </thead>
 <tbody id="reportsTable"></tbody>
@@ -321,7 +321,7 @@ status(id,'خطا: '+(e?.message||e?.details||String(e)),'error');
 };
 
 const emailFor=u=>String(u||'').trim().replace(/^@/,'').toLowerCase()+'@limochat.app';
-const date=v=>v?new Date(v).toLocaleString('fa-IR'):'—';
+const date=v=>{if(!v)return '—';const d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString('fa-IR')};
 
 async function verify(){
 const {data,error}=await db.auth.getSession();
@@ -393,7 +393,7 @@ let q=db.from('profiles')
 .select('id,username,display_name,is_premium,premium_expires_at,is_suspended,suspended_until,suspension_reason,created_at')
 .order('created_at',{ascending:false}).limit(200);
 
-const term=$('userSearch').value.trim().replace(/[(),]/g,'');
+const term=$('userSearch').value.trim().replace(/[%_*(),.\"'\[\]{}]/g,' ').replace(/\s+/g,' ').slice(0,80).trim();
 if(term)q=q.or(`username.ilike.%${term}%,display_name.ilike.%${term}%`);
 
 const {data,error}=await q;
@@ -420,15 +420,14 @@ td(tr,u.display_name||'');
 td(tr,date(u.created_at));
 
 td(tr,u.is_premium
-?`فعال${u.premium_expires_at?' تا '+date(u.premium_expires_at):' (بدون تاریخ پایان)'}`
+? 'فعال'+(u.premium_expires_at?' تا '+date(u.premium_expires_at):' (بدون تاریخ پایان)')
 :'غیرفعال');
-
-td(tr,u.is_suspended
-?`تعلیق‌شده${u.suspended_until?' تا '+date(u.suspended_until):' دائمی'}`
-:'فعال');
 
 const officialLabel=officialById.get(u.id)||'';
 td(tr,officialLabel?'✓ '+officialLabel:'ندارد');
+
+const suspensionExpired=Boolean(u.is_suspended && u.suspended_until && new Date(u.suspended_until).getTime()<=Date.now());
+td(tr,!u.is_suspended?'فعال':suspensionExpired?'پایان‌یافته؛ پاک‌سازی لازم است':'تعلیق‌شده'+(u.suspended_until?' تا '+date(u.suspended_until):' دائمی'));
 
 const ops=td(tr,'');
 
@@ -438,7 +437,7 @@ premium.onclick=()=>premiumAction(u);
 
 const suspend=document.createElement('button');
 suspend.className='danger';
-suspend.textContent=u.is_suspended?'رفع تعلیق':'تعلیق زمان‌دار';
+suspend.textContent=u.is_suspended ? (u.suspended_until && new Date(u.suspended_until).getTime()<=Date.now() ? 'پاک‌سازی تعلیق پایان‌یافته' : 'رفع تعلیق') : 'تعلیق زمان‌دار';
 suspend.onclick=()=>suspensionAction(u);
 
 const verified=document.createElement('button');
@@ -589,37 +588,41 @@ td(tr,r.type);
 td(tr,r.target_name||r.target_uid||'');
 td(tr,r.reason);
 
+const noteCell=td(tr,'');
+const noteInput=document.createElement('input');
+noteInput.type='text';
+noteInput.maxLength=1000;
+noteInput.placeholder='یادداشت مدیر (اختیاری)';
+noteInput.value=r.admin_note||'';
+noteInput.style.minWidth='180px';
+noteCell.append(noteInput);
+
 const cell=td(tr,'');
 const select=document.createElement('select');
-
-for(const v of ['new','reviewing','resolved','rejected']){
-const o=document.createElement('option');
-o.value=v;
-o.textContent=({
-new:'جدید',
-reviewing:'در حال بررسی',
-resolved:'رسیدگی‌شده',
-rejected:'ردشده'
-})[v];
-o.selected=v===r.status;
-select.append(o);
-}
+const reportStatuses={new:'جدید',reviewed:'بررسی‌شده',closed:'بسته‌شده'};
+Object.entries(reportStatuses).forEach(([value,label])=>{
+const option=document.createElement('option');
+option.value=value;
+option.textContent=label;
+option.selected=value===r.status;
+select.append(option);
+});
 
 const save=document.createElement('button');
 save.textContent='ثبت';
-
 save.onclick=async()=>{
+save.disabled=true;
 try{
 const {error}=await db.rpc('limo_admin_update_report',{
 target_report:r.id,
 new_status:select.value,
-note:''
+note:noteInput.value
 });
 if(error)throw error;
+status('reportsStatus','وضعیت و یادداشت گزارش ذخیره شد.','success');
 await loadReports();
-}catch(e){
-err('reportsStatus',e);
-}
+}catch(e){err('reportsStatus',e)}
+finally{save.disabled=false;}
 };
 
 cell.append(select,save);
@@ -640,14 +643,20 @@ const text=$('exactMessageText').value;
 if(!text.trim())
 return status('deleteStatus','متن پیام را وارد کنید.','error');
 
-if(!confirm('تمام پیام‌هایی که متنشان دقیقاً برابر متن واردشده است در خصوصی، عمومی و اتاق‌ها حذف شوند؟'))
-return;
-
 const b=$('deleteByTextBtn');
 b.disabled=true;
-status('deleteStatus','در حال جستجو و حذف تطابق‌های دقیق...');
+status('deleteStatus','در حال شمارش تطبیق‌های دقیق...');
 
 try{
+const {data:preview,error:previewError}=await db.rpc('limo_admin_preview_message_by_text',{p_exact_text:text});
+if(previewError)throw previewError;
+const counts=preview?.[0]||preview||{};
+const privateMatches=Number(counts.private_matches||0),globalMatches=Number(counts.global_matches||0),roomMatches=Number(counts.room_matches||0);
+const totalMatches=privateMatches+globalMatches+roomMatches;
+if(!totalMatches){status('deleteStatus','هیچ پیام دقیقی با این متن پیدا نشد.','success');return;}
+const confirmation='تعداد تطبیق‌ها: خصوصی '+privateMatches+'، عمومی '+globalMatches+'، اتاق‌ها '+roomMatches+' (مجموع '+totalMatches+'). همه این پیام‌ها حذف شوند؟ این عملیات برگشت‌ناپذیر است.';
+if(!confirm(confirmation)){status('deleteStatus','حذف لغو شد؛ هیچ پیامی تغییر نکرد.','success');return;}
+status('deleteStatus','در حال حذف تطبیق‌های تأییدشده...');
 const {data,error}=await db.rpc('limo_admin_delete_message_by_text',{
 p_exact_text:text
 });
@@ -692,7 +701,7 @@ async function saveBrandLogo(){
   const {error:uploadError}=await db.storage.from('limo-brand-assets').upload(path,file,{contentType:file.type,cacheControl:'3600',upsert:false});
   if(uploadError)throw uploadError;
   const {error}=await db.rpc('limo_admin_set_brand_logo',{p_logo_path:path});
-  if(error)throw error;
+  if(error){await db.storage.from('limo-brand-assets').remove([path]).catch(()=>{});throw error;}
   const {data:asset}=db.storage.from('limo-brand-assets').getPublicUrl(path);
   if(asset?.publicUrl){$('brandLogoPreview').src=asset.publicUrl;document.querySelectorAll('[data-limo-brand-logo]').forEach(img=>img.src=asset.publicUrl)}
   status('brandStatus','لوگوی رسمی ذخیره شد. پس از تازه‌سازی، در صفحه ورود نیز نمایش داده می‌شود.','success');
@@ -700,8 +709,7 @@ async function saveBrandLogo(){
  finally{button.disabled=false}
 }
 async function refreshAll(){
-await Promise.all([loadUsers(),loadReports()]);
-if($('systemStatus'))void loadAdminHealth();
+await Promise.all([loadUsers(),loadReports(),loadAdminHealth()]);
 }
 
 document.querySelectorAll('.nav-item').forEach(btn=>{
@@ -733,10 +741,10 @@ $('loadAdminHealthBtn').onclick=loadAdminHealth;
 $('saveBrandLogoBtn').onclick=saveBrandLogo;
 
 $('logoutBtn').onclick=async()=>{
-if(confirm('از پنل خارج شوید؟')){
-await db.auth.signOut();
-location.reload();
-}
+if(!confirm('از پنل خارج شوید؟'))return;
+const button=$('logoutBtn');button.disabled=true;
+try{const {error}=await db.auth.signOut();if(error)throw error;location.reload();}
+catch(e){err('panelStatus',e);button.disabled=false;}
 };
 
 (async()=>{
