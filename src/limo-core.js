@@ -64,7 +64,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.19.13', buildId: '21913-v2-features' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.19.17', buildId: '21917-message-recovery' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -2043,8 +2043,11 @@ async function registerLimoBackgroundSync(){try{const registration=await navigat
 
 window.sendMessage = async () => {
   const input = $('message-input');
+  if (!input) return;
   const text = input.value.trim();
-  if (!text || !currentChatId || messageSendInProgress) return;
+  if (!text) return;
+  if (!currentChatId) return showToast('گفتگوی فعالی برای ارسال پیام انتخاب نشده است.');
+  if (messageSendInProgress) return;
   if (!currentUserData) return showToast('برای ارسال پیام ابتدا وارد حساب شوید.');
   if (!profanityCheck(text)) return;
   if (currentChatType === 'private') {
@@ -2068,8 +2071,7 @@ window.sendMessage = async () => {
     text,
     status: 'sent'
   };
-  const messageTtl = Number($('limo-expiry-select')?.value || 0);
-  payload.expires_in_seconds = messageTtl;
+  payload.expires_in_seconds = Number($('limo-expiry-select')?.value || 0);
   payload.client_message_id = crypto.randomUUID();
   if (currentChatType === 'private') payload.chat_id = currentChatId;
   if (replyTarget) payload.reply_to = { id: replyTarget.id, text: replyTarget.text || 'تصویر' };
@@ -2079,40 +2081,62 @@ window.sendMessage = async () => {
       await window.LimoOffline.enqueue({ ownerId: currentUserData.uid, table: messageTable(), payload });
       void registerLimoBackgroundSync();
       input.value = '';
-    window.updateComposerActionButton?.();
+      window.updateComposerActionButton?.();
       window.clearReply();
-      showToast('پیام روی همین دستگاه در صف ارسال ذخیره شد؛ هنوز به مخاطب نرسیده است.');
+      showToast('پیام در صف همین دستگاه ذخیره شد؛ پس از اتصال ارسال می‌شود.');
       return;
     }
-    const { data: insertedRow, error } = await supabase.from(messageTable()).insert(payload).select('id').single();
-    let insertedMessageId=insertedRow?.id||null;
-    if (error && error.code === '23505' && payload.client_message_id) {
-      const { data: duplicate, error: duplicateError } = await supabase.from(messageTable()).select('id').eq('sender_id', currentUserData.uid).eq('client_message_id', payload.client_message_id).maybeSingle();
-      if (duplicateError || !duplicate) throw error; insertedMessageId=duplicate.id;
-    } else if (error) throw error;
+
+    let insertedRow = null;
+    const { data, error } = await supabase.from(messageTable()).insert(payload).select('*').single();
+    if (error && error.code === '23505') {
+      const { data: duplicate, error: duplicateError } = await supabase.from(messageTable())
+        .select('*').eq('sender_id', currentUserData.uid)
+        .eq('client_message_id', payload.client_message_id).maybeSingle();
+      if (duplicateError || !duplicate) throw error;
+      insertedRow = duplicate;
+    } else if (error) {
+      throw error;
+    } else {
+      insertedRow = data;
+    }
+
+    // Render the confirmed database row immediately. Do not rely solely on a later
+    // Realtime event or a second SELECT to make a successfully inserted message visible.
     noteMessageSentLocally();
+    const mapped = mapMessage(insertedRow, {
+      username: currentUserData.username,
+      display_name: currentUserData.displayName,
+      avatar_url: currentUserData.avatar || null
+    });
+    loadedMessages.set(mapped.id, mapped);
+    const visibleMessages = [...loadedMessages.values()]
+      .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)) || String(a.id).localeCompare(String(b.id)));
+    applyMessages(visibleMessages);
+
     input.value = '';
     window.updateComposerActionButton?.();
     window.clearReply();
-    void sendPushForMessage(insertedMessageId,messageTable());
-    // Preview update is secondary: its failure must not misreport a successfully stored message.
+    void sendPushForMessage(insertedRow.id, messageTable());
+
     if (currentChatType === 'private') {
       const { error: chatError } = await supabase.from('chats')
         .update({ last_message: text.slice(0,120), updated_at: new Date().toISOString() })
         .eq('id', currentChatId);
       if (chatError) console.warn('Chat preview update failed:', chatError);
     }
+    showToast('پیام ارسال شد.');
     void renderMessagesFromServer(currentChatId);
   } catch (error) {
     console.error('Message insert failed:', { code: error?.code, message: error?.message, details: error?.details, hint: error?.hint });
     window.LimoLogger?.capture(error, { category: 'message_send_failed', module: 'messaging', code: error?.code || '' });
-    if (window.LimoOffline && (!navigator.onLine || /network|fetch|failed to fetch|load failed|connection/i.test(String(error?.message || '')))) {
+    if (window.LimoOffline && (!navigator.onLine || /network|fetch|failed to fetch|load failed|connection|timeout/i.test(String(error?.message || '')))) {
       try {
         await window.LimoOffline.enqueue({ ownerId: currentUserData.uid, table: messageTable(), payload });
         input.value = '';
-    window.updateComposerActionButton?.();
+        window.updateComposerActionButton?.();
         window.clearReply();
-        showToast('اتصال قطع شد؛ پیام در صف محلی ماند و هنوز ارسال نشده است.');
+        showToast('اتصال ناپایدار است؛ پیام در صف محلی ذخیره شد و هنوز به مخاطب نرسیده است.');
         return;
       } catch (queueError) { console.error('Offline queue failed:', queueError); }
     }
