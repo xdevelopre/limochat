@@ -2498,8 +2498,7 @@ window.sendMessage = async () => {
       .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)) || String(a.id).localeCompare(String(b.id)));
     applyMessages(visibleMessages);
 
-    input.value = '';
-    window.updateComposerActionButton?.();
+    window.resetMessageComposer(input);
     window.clearReply();
     void sendPushForMessage(insertedRow.id, messageTable());
 
