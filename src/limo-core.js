@@ -277,7 +277,7 @@ const limoModuleDefinitions = {
   workspace: { file: './limo-v2-14.js?build=21806-workspace', global: 'LimoV214', label: 'فضای کاری' },
   roadmap: { file: './limo-v2-17-5.js?build=21806-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
   appcenter: { file: './limo-app-center.js?build=21806-appcenter', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
-  locale: { file: './limo-locale.js?build=21910-locale', global: 'LimoLocale', label: 'زبان برنامه' }
+  locale: { file: './limo-locale.js?build=21918-full-localization', global: 'LimoLocale', label: 'زبان برنامه' }
 };
 function loadLimoModule(name) {
   const spec = limoModuleDefinitions[name];
@@ -793,7 +793,7 @@ async function loadPrefs() {
   applyTextScale(Number(userPrefs.textScale || 1)); document.documentElement.style.setProperty('--limo-font-family',userPrefs.fontFamily||'Vazirmatn');
   localStorage.setItem(prefsKey(), JSON.stringify(userPrefs));
   renderInboxTabs();
-  if (userPrefs.locale && userPrefs.locale !== 'fa') void window.ensureLimoV2?.('locale').catch(error => console.warn('Locale module:', error));
+  if (userPrefs.locale && userPrefs.locale !== 'fa') void window.ensureLimoV2?.('locale').then(()=>window.LimoV2?.applyBasicLocale?.(userPrefs.locale,document.body)).catch(error => console.warn('Locale module:', error));
 }
 async function loadChatStates() {
   const pins = new Set(); const hidden = new Set(); const archived = new Set(getSet(archivedKey()));
@@ -2655,9 +2655,15 @@ window.setReducedMotion = async enabled => {
 window.setAppLanguage = async (locale,direction) => {
   if (!['fa','en','ar'].includes(locale)) return;
   userPrefs.locale=locale; userPrefs.direction=direction || (locale==='en'?'ltr':'rtl');
-  document.documentElement.lang=userPrefs.locale; document.documentElement.dir=userPrefs.direction; window.LimoLocale?.set(locale);
-  try { await cacheCurrentPrefs(); if(currentChatId){messageNodes.clear();applyMessages([...loadedMessages.values()].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))));} showToast('زبان بخش‌های پشتیبانی‌شده به‌روزرسانی شد.'); }
-  catch(error) { showToast('ذخیره زبان انجام نشد: '+error.message); }
+  document.documentElement.lang=locale; document.documentElement.dir=userPrefs.direction;
+  try {
+    await cacheCurrentPrefs();
+    window.LimoLocale?.set(locale);
+    try { await window.ensureLimoV2?.('locale'); } catch (error) { console.warn('Locale feature module:',error); }
+    window.LimoV2?.applyBasicLocale?.(locale,document.body);
+    if(currentChatId){messageNodes.clear();applyMessages([...loadedMessages.values()].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))));}
+    showToast(locale==='en'?'Language updated.':locale==='ar'?'تم تحديث اللغة.':'زبان برنامه ذخیره شد.');
+  } catch(error) { showToast('ذخیره زبان انجام نشد: '+error.message); }
 };
 window.setAppDirection = async direction => {
   if (!['rtl','ltr'].includes(direction)) return;
