@@ -525,10 +525,10 @@ check('2.19.11 service worker cache is bumped for the new admin Chats page',read
 const passwordRecoveryHtml=read('admin.html');
 const passwordRecoveryPage=read('reset-password.html');
 const passwordRecoveryFunction=read('supabase/functions/limo-password-recovery/index.ts');
-const passwordRecoverySql=read('supabase/migrations/20261206120000_limo_password_recovery_codes.sql');
+const passwordRecoverySql=read('supabase/migrations/20261206120000_limo_password_recovery_codes.sql')+'\\n'+read('supabase/migrations/20261206143000_limo_one_time_login.sql');
 const passwordSettings=read('src/limo-core.js');
 check('2.19.12 admin recovery issues a code only after explicit identity verification',passwordRecoveryHtml.includes('adminRecoveryIdentityVerified')&&passwordRecoveryHtml.includes('adminRecoveryVerificationMethod')&&passwordRecoveryHtml.includes("action:'issue'"));
-check('2.19.12 recovery codes are single-use, hashed and expire after ten minutes',passwordRecoveryFunction.includes('now.getTime()+600000')&&passwordRecoveryFunction.includes('code_hash')&&passwordRecoveryFunction.includes('used_at')&&passwordRecoverySql.includes('attempts integer'));
+check('2.19.12 recovery codes are single-use, hashed and expire after ten minutes',passwordRecoveryFunction.includes('now.getTime() + 600000')&&passwordRecoveryFunction.includes('code_hash')&&passwordRecoveryFunction.includes('used_at')&&passwordRecoverySql.includes('attempts integer'));
 check('2.19.13 recovery endpoint validates admins and issues genuine Supabase magic-link tokens',passwordRecoveryFunction.includes('limo_admins')&&passwordRecoveryFunction.includes('generateLink')&&passwordRecoveryFunction.includes('type: "magiclink"'));
 check('2.19.13 one-time login atomically consumes the code and exchanges a genuine Supabase session',passwordRecoveryFunction.includes('auth.verifyOtp')&&passwordRecoveryFunction.includes('auth_token_hash: null')&&passwordRecoveryFunction.includes('password_changed: false'));
 check('2.19.13 no-email login page requires username and one-time code and never asks for a new password',passwordRecoveryPage.includes('recoveryCode')&&passwordRecoveryPage.includes("action:'redeem'")&&!passwordRecoveryPage.includes('newPassword')&&passwordRecoveryPage.includes('db.auth.setSession'));
