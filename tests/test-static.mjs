@@ -388,7 +388,7 @@ check('2.17.9 optional Supabase preference and chat-state reads do not block aut
 
 
 
-check('2.17.11 main core is an external ES module and no longer embedded in index',read('index.html').includes('<script type="module" src="./src/limo-core.js?build=22001-fast-boot"></script>')&&!read('index.html').includes('<script type="module">')&&read('src/limo-core.js').length>180000);
+check('2.17.11 main core is an external ES module with boot error recovery and no longer embedded in index',read('index.html').includes('<script type="module" src="./src/limo-core.js?build=22001-fast-boot"')&&read('index.html').includes('onerror="window.__limoShowBootRecovery')&&!read('index.html').includes('<script type="module">')&&read('src/limo-core.js').length>180000);
 check('2.17.11 feature bundles are not loaded during initial page startup',!read('src/limo-core.js').includes("window.ensureLimoV2().catch")&&read('src/limo-core.js').includes("window.ensureLimoV2('core')"));
 check('2.17.11 all LimoV214 page routes load workspace before roadmap and App Center wrappers',
   ['appcenter','live','decision','voice','inbox','offline','studio','reputation','shell','secure','contacts','worldplus','games','music','market','search','news','posters'].every(key => read('src/limo-core.js').includes("'"+key+"'")) &&
@@ -606,7 +606,7 @@ check('2.19.14 core cache and service worker cache are invalidated for call reco
 
 const authIndex=read('index.html');
 const authCore=read('src/limo-core.js');
-check('2.19.15 login page no longer injects the boot recovery error or retry button',!authIndex.includes('limo-boot-recovery')&&!authIndex.includes('راه‌اندازی سامانه ورود بیش از حد طول کشید')&&!authIndex.includes('تلاش دوباره'));
+check('2.19.15 login fallback is a real recovery panel rather than a fake permanent error',authIndex.includes('limo-boot-recovery')&&authIndex.includes('window.retryLimoBoot')&&!authIndex.includes('راه‌اندازی سامانه ورود بیش از حد طول کشید'));
 check('2.19.15 login screen has a persistent pre-auth Persian English Arabic language selector',authIndex.includes('id="auth-language-select"')&&authIndex.includes('value="fa"')&&authIndex.includes('value="en"')&&authIndex.includes('value="ar"')&&authIndex.includes('limo_pre_auth_locale'));
 check('2.19.15 pre-auth language selection updates login labels and document direction',authIndex.includes('window.applyAuthLocale=function()')&&authIndex.includes("document.documentElement.dir=lang==='en'?'ltr':'rtl'")&&authIndex.includes("if(window.LimoV2?.applyBasicLocale)window.LimoV2.applyBasicLocale(lang,document.body)"));
 check('2.19.15 switching between sign-in and registration preserves the selected language',authCore.includes("$('auth-title').dataset.mode = isLoginMode ? 'login' : 'register'")&&authCore.includes('window.applyAuthLocale?.()'));
