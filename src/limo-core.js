@@ -64,7 +64,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.19.10', buildId: '21910-entry' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.19.13', buildId: '21913-v2-features' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -115,7 +115,7 @@ window.navigateTo = name => {
   document.body.classList.toggle('settings-mode', name === 'settings');
   document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
   document.getElementById(`screen-${name}`)?.classList.add('active');
-  const hideNav = ['splash', 'auth', 'chat-room', 'new-message', 'global-search'].includes(name) || !currentUserData;
+  const hideNav = ['splash', 'welcome', 'auth', 'chat-room', 'new-message', 'global-search'].includes(name) || !currentUserData;
   $('bottom-nav')?.classList.toggle('hidden', hideNav);
   $('bottom-nav')?.setAttribute('aria-hidden', hideNav ? 'true' : 'false');
 };
@@ -188,7 +188,7 @@ window.updateComposerActionButton = () => {
 window.openComposerActions = () => {
   const overlay=$('action-overlay'),root=$('action-items'),title=$('action-title');if(!overlay||!root)return;
   if(title)title.textContent='افزودن به پیام';root.className='composer-action-sheet';root.replaceChildren();
-  const actions=[['fa-image','تصویر',()=>$('image-file')?.click()],['fa-video','ویدئو',()=>$('video-file')?.click()],['fa-face-smile','استیکر',()=>window.ensureLimoV2().then(()=>window.openLimoStickerPicker?.()).catch(()=>showToast('استیکرها بارگذاری نشدند.'))]];
+  const actions=[['fa-paperclip','فایل',()=>$('generic-file-input')?.click()],['fa-image','تصویر',()=>$('image-file')?.click()],['fa-video','ویدئو',()=>$('video-file')?.click()],['fa-face-smile','استیکر',()=>window.ensureLimoV2().then(()=>window.openLimoStickerPicker?.()).catch(()=>showToast('استیکرها بارگذاری نشدند.'))]];
   actions.forEach(([icon,label,run])=>{const b=document.createElement('button');b.type='button';b.innerHTML='<i class="fa-solid '+icon+'"></i><span>'+label+'</span>';b.addEventListener('click',()=>{window.closeActionMenu?.();run();});root.append(b);});
   overlay.classList.add('show');
 };
@@ -236,6 +236,11 @@ window.toggleAuthMode = () => {
   $('auth-submit').textContent = isLoginMode ? 'ورود' : 'ساخت حساب';
   $('auth-switch-text').innerHTML = isLoginMode ? 'حساب ندارید؟ <b>ثبت‌نام کنید</b>' : 'حساب دارید؟ <b>وارد شوید</b>';
   $('auth-password').autocomplete = isLoginMode ? 'current-password' : 'new-password';
+};
+window.autoResizeMessageInput = element => {
+  if (!element) return;
+  element.style.height = 'auto';
+  element.style.height = Math.min(element.scrollHeight, 150) + 'px';
 };
 window.LimoV2Ready = null;
 
@@ -404,7 +409,17 @@ window.closeSubMenu = () => {
   $('submenu').classList.remove('active');
 };
 window.closeActionMenu = () => $('action-overlay').classList.remove('show');
-function openAuth() { window.navigateTo('auth'); }
+function openAuth() { window.navigateTo('welcome'); }
+window.openWelcomeAuth = mode => {
+  const login = mode !== 'register';
+  if (isLoginMode !== login) window.toggleAuthMode();
+  window.navigateTo('auth');
+  requestAnimationFrame(() => $('auth-username')?.focus());
+};
+window.openLimoNews = async () => {
+  try { await window.ensureLimoV2('news'); window.LimoV214?.go('news'); }
+  catch (error) { console.error('Limo News:', error); showToast('بارگذاری Limo News ناموفق بود.'); }
+};
 function getTimestamp(value) { const date = value ? new Date(value) : new Date(); return Number.isNaN(date.getTime()) ? new Date() : date; }
 function displayTime(value) { return getTimestamp(value).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }); }
 function formatBytes(bytes) { return bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`; }
@@ -437,7 +452,11 @@ function noteMessageSentLocally() { localSendTimestamps.push(Date.now()); }
 function friendlyMessageError(error) {
   const code = String(error?.code || '');
   const detail = String(error?.message || '').toLowerCase();
-  if (code === 'P0001' || detail.includes('limo_rate_limit') || detail.includes('rate limit'))
+  if (detail.includes('limo_profanity_filter')) return 'این پیام به دلیل داشتن واژهٔ توهین‌آمیز قابل ارسال نیست.';
+  if (detail.includes('limo_attachment_limit_exceeded')) return 'حجم فایل برای نوع حساب شما بیش از حد مجاز است.';
+  if (detail.includes('limo_image_limit_exceeded')) return 'حجم تصویر برای نوع حساب شما بیش از حد مجاز است.';
+  if (detail.includes('limo_attachment_size_missing') || detail.includes('limo_image_size_missing')) return 'اندازه فایل برای بررسی امنیتی معتبر نیست؛ دوباره انتخاب کنید.';
+  if (detail.includes('limo_rate_limit') || detail.includes('rate limit') || (code === 'P0001' && !detail.includes('profanity')))
     return 'برای جلوگیری از پیام انبوه، حداکثر ۵ پیام در هر ۳۰ ثانیه مجاز است.';
   if (code === '42501' || detail.includes('row-level security') || detail.includes('permission denied'))
     return 'اجازهٔ ارسال پیام در این گفتگو وجود ندارد. عضویت و دسترسی حساب را بررسی کنید.';
@@ -744,6 +763,7 @@ function mapMessage(row, profile = null) {
     replyTo: row.reply_to || null, reactions: row.reactions || {}, status: row.status || 'sent',
     attachmentPath: row.attachment_path || null, attachmentType: row.attachment_type || null,
     attachmentName: row.attachment_name || '', attachmentSize: row.attachment_size || 0,
+    moderationStatus: row.moderation_status || 'approved',
     edited: !!row.edited, isForwarded: !!row.is_forwarded, isPinned: !!row.is_pinned, expiresAt: row.expires_at || null, createdAt: row.created_at
   };
 }
@@ -1731,7 +1751,20 @@ function loadSignedMedia(media, path, expiresAt = null) {
     }
   }).catch(error => console.warn('Media URL:', error));
 }
-function messageSignature(m) { return JSON.stringify([m.text, m.edited, m.status, m.reactions, m.imagePath, m.attachmentPath, m.attachmentType, m.replyTo?.text || '', m.senderName, m.senderUsername, m.senderAvatar, m.officialBadge || '', m.isForwarded, m.isPinned, m.expiresAt]); }
+function loadSignedDownload(anchor, path, fileName, expiresAt = null) {
+  const lifetime = signedMediaLifetimeSeconds(expiresAt);
+  if (!lifetime) return;
+  supabase.storage.from('chat-media').createSignedUrl(path, lifetime).then(({ data, error }) => {
+    if (!error && data?.signedUrl && (!expiresAt || Date.parse(expiresAt) > Date.now())) {
+      anchor.href = data.signedUrl;
+      anchor.download = fileName || 'limo-file';
+      anchor.rel = 'noopener noreferrer';
+      anchor.target = '_blank';
+      anchor.classList.remove('is-loading');
+    } else anchor.classList.add('is-unavailable');
+  }).catch(error => { console.warn('File URL:', error); anchor.classList.add('is-unavailable'); });
+}
+function messageSignature(m) { return JSON.stringify([m.text, m.edited, m.status, m.reactions, m.imagePath, m.attachmentPath, m.attachmentType, m.moderationStatus, m.replyTo?.text || '', m.senderName, m.senderUsername, m.senderAvatar, m.officialBadge || '', m.isForwarded, m.isPinned, m.expiresAt]); }
 function nextLiveNode(node) { while (node && node.classList.contains('leaving')) node = node.nextElementSibling; return node; }
 function applyMessages(rows) {
   const root = $('messages');
@@ -1840,8 +1873,12 @@ function buildMessageEl(message, animate) {
   const isMe = message.senderId === currentUserData.uid;
   const wrap = document.createElement('div'); wrap.className = 'msg-wrap ' + (isMe ? 'me' : 'them');
   const bubble = document.createElement('div'); bubble.className = 'message' + (animate ? ' enter' : '');
+  bubble.dataset.messageId = String(message.id);
+  if (reportSelectedMessages.has(String(message.id))) bubble.classList.add('report-selected');
   if (message.isForwarded) { const label = document.createElement('small'); label.className = 'message-forwarded-label'; label.textContent = '↗ پیام منتقل‌شده'; bubble.appendChild(label); }
   if (message.isPinned) { const label = document.createElement('small'); label.className = 'message-pinned-label'; label.textContent = '📌 پیام سنجاق‌شده'; bubble.appendChild(label); }
+  if (message.moderationStatus === 'pending') { const label=document.createElement('small');label.className='message-moderation-state';label.textContent='رسانه در انتظار بررسی مدیران است و هنوز عمومی نیست';bubble.appendChild(label); }
+  else if (message.moderationStatus === 'rejected') { const label=document.createElement('small');label.className='message-moderation-state';label.textContent='رسانه طبق قوانین محتوا رد شد';bubble.appendChild(label); }
   if (currentChatType === 'global') {
     const author = document.createElement('button'); author.type = 'button'; author.className = 'msg-author';
     const avatar = document.createElement('div'); avatar.className = 'avatar'; createAvatar(avatar, message.senderAvatar || message.senderName || 'ل');
@@ -1883,6 +1920,10 @@ function buildMessageEl(message, animate) {
   } else if (message.attachmentPath && message.attachmentType === 'video') {
     const video = document.createElement('video'); video.controls = true; video.playsInline = true; video.preload = 'metadata'; video.className = 'message-video';
     video.setAttribute('controlsList', 'nodownload'); bubble.appendChild(video); loadSignedMedia(video, message.attachmentPath, message.expiresAt);
+  } else if (message.attachmentPath && message.attachmentType === 'file') {
+    const link=document.createElement('a');link.className='message-file-card is-loading';link.addEventListener('click',event=>{if(link.classList.contains('is-loading')||link.classList.contains('is-unavailable')){event.preventDefault();showToast('پیوند امن فایل هنوز آماده نیست؛ دوباره تلاش کنید.');}});
+    const icon=document.createElement('i');const ext=String(message.attachmentName||'').split('.').pop().toLowerCase();icon.className='fa-solid '+(ext==='pdf'?'fa-file-pdf':(['zip','rar'].includes(ext)?'fa-file-zipper':'fa-file-lines'));
+    const copy=document.createElement('span');const title=document.createElement('b');title.textContent=message.attachmentName||'فایل پیوست';const size=document.createElement('small');size.textContent=formatBytes(message.attachmentSize||0);copy.append(title,size);link.append(icon,copy);bubble.appendChild(link);loadSignedDownload(link,message.attachmentPath,message.attachmentName,message.expiresAt);
   }
   if (message.text && !(message.text.startsWith('::limo-audio::'))) {
     const text = document.createElement('div'); const sticker = window.LimoV2175?.isSticker?.(message.text);
@@ -1904,8 +1945,11 @@ function buildMessageEl(message, animate) {
   if (message.edited) { const edited = document.createElement('span'); edited.className = 'edited'; edited.textContent = 'ویرایش‌شده'; meta.appendChild(edited); }
   if (isMe) { const ticks = document.createElement('span'); ticks.className = 'ticks'; ticks.textContent = message.status === 'read' ? '✓✓' : '✓'; meta.appendChild(ticks); }
   bubble.appendChild(meta);
-  bubble.addEventListener('click', () => window.openMessageActions(message));
-  bubble.addEventListener('contextmenu', event => { event.preventDefault(); window.openMessageActions(message); });
+  bubble.addEventListener('click', event => {
+    if (reportSelectionMode) { event.stopPropagation(); toggleSelectedReportMessage(message); return; }
+    window.openMessageActions(message);
+  });
+  bubble.addEventListener('contextmenu', event => { event.preventDefault(); if(reportSelectionMode)toggleSelectedReportMessage(message);else window.openMessageActions(message); });
   wrap.appendChild(bubble);
   if(message.reactions&&Object.keys(message.reactions).length){
     const reactions=document.createElement('div');reactions.className='reactions';const counts=new Map();Object.values(message.reactions).forEach(emoji=>counts.set(emoji,(counts.get(emoji)||0)+1));
@@ -2081,7 +2125,7 @@ window.openMessageActions = message => {
   if(message.text)items.push(['fa-language','ترجمه پیام',()=>window.translateLimoMessage(message)]);
   if(currentChatType==='private')items.push(['fa-thumbtack',message.isPinned?'برداشتن سنجاق پیام':'سنجاق پیام',window.toggleActiveMessagePin]);
   if(message.senderId===currentUserData.uid)items.push(['fa-pen','ویرایش پیام',window.editActiveMessage],['fa-trash','حذف پیام',window.deleteActiveMessage]);
-  else items.push(['fa-flag','گزارش',()=>window.reportMessage(message)]);
+  else items.push(['fa-flag','انتخاب پیام‌ها برای گزارش',()=>window.startReportSelection(message)]);
   showActionSheet('گزینه‌های پیام',items,message);
 };
 window.openForwardPicker = () => {
@@ -2250,7 +2294,7 @@ window.clearChatWallpaper=()=>{const k=chatWallpaperKey();if(!k)return;localStor
 window.openChatActions = () => {
   if (!currentChatId) return;
   const other = currentChatParticipants.find(uid => uid !== currentUserData.uid); const items = [];
-  if (currentChatType === 'private' && other) { items.push(['fa-flag','گزارش کاربر',() => window.reportUser(other,currentChatName)]); items.push(['fa-ban','مسدود کردن کاربر',() => window.blockUser(other,currentChatName)]); }
+  if (currentChatType === 'private' && other) { items.push(['fa-ban','مسدود کردن کاربر',() => window.blockUser(other,currentChatName)]); }
   items.push(['fa-thumbtack','پین / برداشتن پین گفتگو',() => window.togglePin({ id: currentChatId, name: currentChatName, type: currentChatType })]);
   items.push(['fa-image','انتخاب تصویر پس‌زمینه گفتگو',() => window.pickChatWallpaper()]);
   items.push(['fa-palette','انتخاب تم اختصاصی گفتگو',() => window.pickChatTheme()]);
@@ -2262,7 +2306,7 @@ window.openChatContext = info => {
   activeChatInfo=info;const pinned=getSet(pinKey());const archived=archivedChatKeys.has(info.id);
   const items=[['fa-thumbtack',pinned.has(info.id)?'برداشتن سنجاق':'سنجاق‌کردن در بالا',()=>window.togglePin(info)]];
   if(info.id!=='global'&&info.id!=='bot')items.push(['fa-box-archive',archived?'خارج‌کردن از بایگانی':'انتقال به بایگانی',()=>window.archiveChat(info)]);
-  if(info.type==='private'&&info.otherUid)items.push(['fa-flag','گزارش کاربر',()=>window.reportUser(info.otherUid,info.name)],['fa-ban','مسدود کردن کاربر',()=>window.blockUser(info.otherUid,info.name)]);
+  if(info.type==='private'&&info.otherUid)items.push(['fa-ban','مسدود کردن کاربر',()=>window.blockUser(info.otherUid,info.name)]);
   if(info.id!=='global'&&info.id!=='bot')items.push(['fa-trash-can','حذف گفتگو',()=>deleteChatForMe(info)]);
   showActionSheet('مدیریت گفتگو: '+info.name,items);
 };
