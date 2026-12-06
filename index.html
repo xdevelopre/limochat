@@ -754,7 +754,6 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
     var welcomeMap={ 'welcome-title':d.welcomeTitle,'welcome-subtitle':d.welcomeSubtitle,'welcome-point-one':d.pointOne,'welcome-point-two':d.pointTwo,'welcome-point-three':d.pointThree,'welcome-login':d.welcomeLogin,'welcome-register':d.welcomeRegister,'welcome-legal':d.legal };
     Object.keys(welcomeMap).forEach(function(id){var el=document.getElementById(id);if(el)el.textContent=welcomeMap[id];});
     document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';
-    if(window.LimoLocale)window.LimoLocale.set(lang);
     if(window.LimoV2?.applyBasicLocale)window.LimoV2.applyBasicLocale(lang,document.body);
   };
   window.setAuthLanguage=function(lang){
