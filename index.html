@@ -603,6 +603,41 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 .call-video-stage video:last-child{position:absolute;right:14px;bottom:14px;width:min(28vw,170px);height:auto;max-height:24vh;aspect-ratio:3/4;object-fit:cover;border:2px solid rgba(255,255,255,.85);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .call-overlay:has(#call-video-stage:not([hidden])) .call-controls{z-index:2;padding:10px 16px;border-radius:28px;background:rgba(255,255,255,.12);backdrop-filter:blur(16px)}
 @media(max-width:600px){.call-overlay:has(#call-video-stage:not([hidden])){padding:calc(10px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom))}.call-video-stage video:last-child{width:28vw;right:8px;bottom:8px}}
+
+/* Limo Chat 2.19.20 — device sessions UI */
+.device-sessions-page{max-width:760px;margin:0 auto;padding-bottom:24px}
+.device-sessions-intro{padding:10px 4px 12px}
+.device-sessions-intro h3{margin:0 0 7px;font-size:17px;font-weight:900;color:var(--text)}
+.device-sessions-intro p{margin:0;font-size:12px;line-height:1.9;color:var(--muted)}
+.device-sessions-refresh{margin:0 0 14px}
+.device-sessions-root{display:grid;gap:12px}
+.device-session-card{background:var(--panel);border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.045)}
+.device-session-card.is-current{border-color:color-mix(in srgb,var(--primary) 36%,var(--border))}
+.device-session-toggle{width:100%;min-width:0;display:flex;align-items:center;gap:13px;padding:17px 15px;border:0;border-radius:0;background:transparent!important;color:var(--text)!important;text-align:right;box-shadow:none!important;cursor:pointer}
+.device-session-icon{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border-radius:50%;background:var(--primary-soft);color:var(--primary-dark);font-size:25px}
+.device-session-copy{min-width:0;flex:1;display:grid;gap:4px}
+.device-session-label{font-size:12px;color:var(--muted);font-weight:700}
+.device-session-name{font-size:16px;line-height:1.5;font-weight:900;overflow-wrap:anywhere}
+.device-session-subtitle{font-size:11px;color:var(--muted);line-height:1.6}
+.device-session-status{flex:0 0 auto;padding:5px 9px;border-radius:30px;background:var(--primary-soft);color:var(--primary-dark);font-size:10px;font-weight:800}
+.device-session-chevron{font-size:13px;color:var(--muted);transition:transform .2s}
+.device-session-chevron.is-open{transform:rotate(180deg)}
+.device-session-details{padding:0 14px 14px;border-top:1px solid var(--border)}
+.device-session-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:12px}
+.device-session-field{min-width:0;display:grid;gap:5px;padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--border)}
+.device-session-field small{font-size:10px;color:var(--muted)}
+.device-session-field b{font-size:12px;line-height:1.7;color:var(--text);overflow-wrap:anywhere;word-break:break-word}
+.device-session-field.is-monospace b{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;direction:ltr;text-align:left}
+.device-session-action,.device-sessions-bulk{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:12px;padding:13px 14px;border-radius:13px;font-size:12px;font-weight:800}
+.device-session-action.is-danger{background:rgba(227,76,76,.10)!important;color:var(--danger)!important;border:1px solid rgba(227,76,76,.2)}
+.device-session-action:disabled,.device-sessions-bulk:disabled{opacity:.55}
+.device-sessions-bulk{background:transparent!important;color:var(--danger)!important;border:0;border-top:1px solid var(--border);border-radius:0;margin:0;padding:15px 12px;box-shadow:none!important}
+.device-session-section-heading{display:flex;align-items:center;justify-content:space-between;padding:8px 3px 0;color:var(--text);font-size:14px}
+.device-session-section-heading span{font-size:11px;color:var(--muted);font-weight:600}
+.device-session-list{display:grid;gap:10px}
+.device-sessions-empty,.device-session-note{margin:0;padding:13px;border-radius:13px;background:var(--bg);border:1px dashed var(--border);color:var(--muted);font-size:11px;line-height:1.9}
+.device-session-note{margin-top:10px}
+@media(max-width:420px){.device-session-toggle{gap:10px;padding:14px 11px}.device-session-icon{width:50px;height:50px;flex-basis:50px;font-size:22px}.device-session-name{font-size:14px}.device-session-detail-grid{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="./src/limo-motion.css">
 </head>
@@ -789,7 +824,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 })();
 </script>
 <script src="./src/offline.js"></script>
-<script type="module" src="./src/limo-core.js?build=21919-paperclip"></script>
+<script type="module" src="./src/limo-core.js?build=21920-device-sessions"></script>
 
 
 
