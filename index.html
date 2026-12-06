@@ -3,13 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="limo-version" content="2.20.0">
+<meta name="limo-version" content="2.20.1">
 <meta name="theme-color" content="#a7ef45">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" id="limo-favicon" href="./favicon.svg" type="image/svg+xml">
 <title>LimoChat</title>
 <link rel="preload" href="./assets/fonts/Vazirmatn[wght].ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" as="style" crossorigin="anonymous" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"></noscript>
 <style>
 @font-face{font-family:'Vazirmatn';src:url('./assets/fonts/Vazirmatn[wght].ttf') format('truetype');font-style:normal;font-weight:100 900;font-display:swap}
 
@@ -22,7 +23,7 @@ body{margin:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--tex
 button,input,textarea{font:inherit}
 button{cursor:pointer}
 #app{position:relative;width:100%;max-width:520px;height:100dvh;overflow:hidden;background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);display:flex;flex-direction:column;box-shadow:var(--shadow)}
-/* LimoChat 2.20.0: app canvas always occupies the complete browser viewport */
+/* LimoChat 2.20.1: app canvas always occupies the complete browser viewport */
 html,body{width:100%;min-width:0;max-width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}
 body{display:flex;align-items:stretch;justify-content:stretch}
 #app{width:100%;max-width:none;min-width:0;height:100dvh;height:100svh;min-height:100%;border:0;border-radius:0;box-shadow:none}
@@ -699,6 +700,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 .limo-premium-pricing-error{color:var(--danger)}
 @media(max-width:430px){.limo-premium-hero{min-height:190px;padding:18px 13px;grid-template-columns:minmax(0,1.3fr) minmax(88px,.8fr);gap:8px}.limo-premium-hero h1{font-size:clamp(20px,5.3vw,27px)}.limo-premium-hero-mark{width:clamp(88px,24vw,118px)}.limo-premium-plan{gap:7px;padding-inline:9px}.limo-premium-plan.is-selected{padding-inline:8px}.limo-premium-plan-radio{width:30px;height:30px;flex-basis:30px}.limo-premium-benefit{padding-inline:6px;gap:7px}.limo-premium-benefit i{width:25px;flex-basis:25px;font-size:19px}.limo-premium-benefit b{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.limo-premium-plan{transition:none}}
+.limo-boot-recovery{width:min(440px,calc(100% - 28px));margin:12px auto 0;padding:13px 15px;border:1px solid var(--border);border-radius:16px;background:var(--panel-solid);color:var(--text);text-align:center;box-shadow:var(--shadow)}.limo-boot-recovery[hidden]{display:none}.limo-boot-recovery b{display:block;font-size:12px}.limo-boot-recovery p{font-size:11px;line-height:1.8;color:var(--muted);margin:5px 0 10px}.limo-boot-recovery .btn{min-height:38px;padding:8px 18px;font-size:11px}
 </style>
 <link rel="stylesheet" href="./src/limo-motion.css">
 </head>
@@ -713,6 +715,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
     <p id="welcome-subtitle">پیام بدهید، تماس بگیرید و با آدم‌های مهم زندگی‌تان در ارتباط بمانید؛ ساده، سریع و امن.</p>
     <div class="welcome-points"><span><i class="fa-solid fa-lock"></i><b id="welcome-point-one">حریم خصوصی</b></span><span><i class="fa-solid fa-bolt"></i><b id="welcome-point-two">ارتباط سریع</b></span><span><i class="fa-solid fa-globe"></i><b id="welcome-point-three">همیشه متصل</b></span></div>
     <div class="welcome-actions"><button class="btn full" id="welcome-login" type="button" onclick="openWelcomeAuth('login')">ورود به حساب</button><button class="btn outline full" id="welcome-register" type="button" onclick="openWelcomeAuth('register')">ساخت حساب جدید</button></div>
+  <div id="limo-boot-recovery" class="limo-boot-recovery" hidden role="status" aria-live="polite"><b id="limo-boot-recovery-title">راه‌اندازی برنامه طول کشیده است</b><p id="limo-boot-recovery-message">در حال اتصال به سرویس امن لیموچت هستیم. اتصال اینترنت را بررسی کن.</p><button class="btn outline" type="button" onclick="window.retryLimoBoot?.()">تلاش دوباره</button></div>
   </main>
   <footer class="welcome-bottom"><div class="welcome-legal" id="welcome-legal">با ادامه، شرایط استفاده و حریم خصوصی لیمو چت را می‌پذیرید.</div><label class="welcome-language" for="auth-language-select"><i class="fa-solid fa-language"></i><span id="auth-language-label">زبان</span><select id="auth-language-select" aria-label="انتخاب زبان" onchange="setAuthLanguage(this.value)"><option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option></select></label></footer>
 </section>
@@ -816,7 +819,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
         <span class="tg-settings-icon tg-green"><i class="fa-solid fa-shield-halved"></i></span><span class="tg-settings-row-copy"><b>حریم خصوصی</b><small>اطلاعات و کنترل‌های امنیتی حساب</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
     </section>
-    <div class="tg-settings-version">LimoChat 2.20.0<br><small>پیام‌رسان لیمو چت</small></div>
+    <div class="tg-settings-version">LimoChat 2.20.1<br><small>پیام‌رسان لیمو چت</small></div>
   </div>
 </section>
   <section id="screen-profile" class="screen"><header class="topbar"><button class="icon-btn" onclick="switchTab('settings')" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title" style="color:var(--text);font-size:19px">پروفایل من</div><button class="icon-btn" onclick="openSubMenu('account')" aria-label="ویرایش پروفایل"><i class="fa-solid fa-pen"></i></button></header><div class="profile-page-scroll"><div class="profile-hero-card"><button type="button" class="profile-avatar-button" onclick="openProfileAvatarPicker()" aria-label="تغییر تصویر پروفایل"><div class="avatar profile-page-avatar" id="profile-page-avatar">ل</div><span class="profile-camera-badge"><i class="fa-solid fa-camera"></i></span></button><h1 class="profile-hero-name" id="profile-page-name">کاربر لیمو</h1><p class="profile-hero-username" id="profile-page-username">@user</p><p class="profile-hero-bio" id="profile-page-bio">برای معرفی خود، بیوگرافی اضافه کنید.</p><span class="profile-status-pill" id="profile-page-status"><i class="fa-solid fa-user-check"></i> حساب رایگان</span><div class="profile-action-grid"><button class="btn" onclick="openSubMenu('account')"><i class="fa-solid fa-user-pen"></i> ویرایش پروفایل</button><button class="btn outline" onclick="shareMyProfile()"><i class="fa-solid fa-share-nodes"></i> اشتراک‌گذاری</button></div></div><div class="profile-info-card"><div class="profile-info-row"><span>نام نمایشی</span><b id="profile-info-name">—</b></div><div class="profile-info-row"><span>آیدی کاربری</span><b id="profile-info-username" dir="ltr">—</b></div><div class="profile-info-row"><span>شناسه Limo</span><b id="profile-info-id" dir="ltr">—</b></div><div class="profile-info-row"><span>وضعیت اشتراک</span><b id="profile-info-premium">رایگان</b></div></div><div id="profile-avatar-access" class="profile-avatar-premium-note"></div><button class="btn outline full" onclick="openSubMenu('premium')"><i class="fa-solid fa-crown"></i> امکانات اشتراک ویژه</button></div></section>
@@ -872,21 +875,46 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 })();
 </script>
 <script>
-/* مستقل از Supabase و تمام ماژول‌های خارجی: اجازه نده اسپلش برای همیشه بماند. */
+/* مستقل از ماژول‌های خارجی: در صورت تأخیر، صفحه خوش‌آمدگویی و راه بازیابی را نشان بده. */
 (function () {
+  window.__limoBootReady = false;
+  window.__limoShowBootRecovery = function (message) {
+    if (window.__limoBootReady) return;
+    var panel = document.getElementById('limo-boot-recovery');
+    var copy = document.getElementById('limo-boot-recovery-message');
+    if (copy && message) copy.textContent = message;
+    if (panel) panel.hidden = false;
+  };
+  window.retryLimoBoot = function () {
+    var copy = document.getElementById('limo-boot-recovery-message');
+    if (copy) copy.textContent = 'در حال تلاش دوباره برای بارگذاری فایل‌های برنامه…';
+    window.location.reload();
+  };
+  window.openWelcomeAuth = function () {
+    window.__limoShowBootRecovery('ماژول ورود هنوز آماده نشده است. اتصال را بررسی کن و دکمه تلاش دوباره را بزن.');
+  };
   var guardTimer = window.setTimeout(function () {
     var splash = document.getElementById('screen-splash');
     var welcome = document.getElementById('screen-welcome');
-    if (!splash || !welcome || !splash.classList.contains('active')) return;
-    splash.classList.remove('active');
-    welcome.classList.add('active');
-    /* Boot fallback only changes screens; it must not inject a fake login error or retry panel. */
+    if (window.__limoBootReady) return;
+    if (splash && welcome && splash.classList.contains('active')) {
+      splash.classList.remove('active');
+      welcome.classList.add('active');
+    }
+    window.__limoShowBootRecovery('بارگذاری برنامه بیش از حد معمول طول کشیده است. ممکن است اتصال به شبکه یا سرویس بارگذاری کتابخانه کند باشد.');
   }, 6000);
-  window.__limoClearBootGuard = function () { window.clearTimeout(guardTimer); };
+  window.__limoClearBootGuard = function () {
+    window.clearTimeout(guardTimer);
+    var panel = document.getElementById('limo-boot-recovery');
+    if (panel) panel.hidden = true;
+  };
+  window.addEventListener('online', function () {
+    if (!window.__limoBootReady) window.__limoShowBootRecovery('اتصال اینترنت برگشت؛ برای تلاش دوباره دکمه زیر را بزن.');
+  });
 })();
 </script>
 <script src="./src/offline.js"></script>
-<script type="module" src="./src/limo-core.js?build=22000-limo-life"></script>
+<script type="module" src="./src/limo-core.js?build=22001-fast-boot" onerror="window.__limoShowBootRecovery?.('بارگذاری هسته برنامه ناموفق شد. اتصال اینترنت را بررسی و دوباره تلاش کن.')"></script>
 
 
 
