@@ -92,41 +92,64 @@ try {
         const backend = await page.evaluate(async () => {
           const client = window.LimoCore?.supabase;
           if (!client?.supabaseUrl || !client?.supabaseKey) return { error: 'Supabase client metadata missing' };
-          const headers = { apikey: client.supabaseKey };
+          // Match supabase-js default public-key headers; the browser smoke test
+          // deliberately does not use or request a real user's access token.
+          const headers = {
+            apikey: client.supabaseKey,
+            Authorization: 'Bearer ' + client.supabaseKey
+          };
           const request = async path => {
             const response = await fetch(client.supabaseUrl + path, {
               method: 'GET', headers, cache: 'no-store', signal: AbortSignal.timeout(10000)
             });
-            return response.status;
+            return { status: response.status, body: (await response.text()).slice(0, 220) };
           };
           try {
-            const [authStatus, restStatus] = await Promise.all([
+            const [auth, rest] = await Promise.all([
               request('/auth/v1/health'),
               request('/rest/v1/')
             ]);
-            return { authStatus, restStatus };
+            return { authStatus: auth.status, restStatus: rest.status, restBody: rest.body };
           } catch (error) {
             return { error: error?.message || String(error) };
           }
         });
         check('Supabase Auth endpoint is reachable from the browser', backend.authStatus === 200, JSON.stringify(backend));
-        check('Supabase PostgREST endpoint is reachable from the browser', backend.restStatus === 200, JSON.stringify(backend));
-        const moduleResult = await page.evaluate(async () => {
-          const started = performance.now();
-          const api = await window.ensureLimoV2('life');
-          return {
-            elapsedMs: Math.round(performance.now() - started),
-            api: !!api,
-            life: !!window.LimoLife,
-            core: !!window.LimoCore
-          };
-        }).catch(error => ({ error: error.message }));
-        check('Limo Life dynamic module loads and exports its API', moduleResult.life === true && moduleResult.api === true, JSON.stringify(moduleResult));
-        if (typeof moduleResult.elapsedMs === 'number') {
-          check('Limo Life module loads before the 18-second loader deadline', moduleResult.elapsedMs < 18000, `${moduleResult.elapsedMs}ms`);
-        }
-      }
+        check('Supabase PostgREST endpoint is reachable using the Supabase JS public-key headers', backend.restStatus === 200, JSON.stringify(backend));
 
+        const modulesResult = await page.evaluate(async () => {
+          const modules = [
+            ['workspace', 'LimoV214'],
+            ['roadmap', 'LimoV2175'],
+            ['appcenter', 'LimoAppCenter'],
+            ['locale', 'LimoLocale'],
+            ['life', 'LimoLife']
+          ];
+          const results = [];
+          for (const [feature, globalName] of modules) {
+            const started = performance.now();
+            try {
+              await window.ensureLimoV2(feature);
+              results.push({
+                feature,
+                globalName,
+                loaded: !!window[globalName],
+                elapsedMs: Math.round(performance.now() - started)
+              });
+            } catch (error) {
+              results.push({ feature, globalName, loaded: false, error: error?.message || String(error) });
+            }
+          }
+          return results;
+        });
+        for (const moduleResult of modulesResult) {
+          check('feature module ' + moduleResult.feature + ' loads and exposes ' + moduleResult.globalName,
+            moduleResult.loaded === true, JSON.stringify(moduleResult));
+          if (typeof moduleResult.elapsedMs === 'number') {
+            check('feature module ' + moduleResult.feature + ' loads before timeout',
+              moduleResult.elapsedMs < 18000, moduleResult.elapsedMs + 'ms');
+          }
+        }
       await page.screenshot({ path: path.join(artifactDir, `${scenario.name}-startup.png`), fullPage: true }).catch(() => {});
       await page.locator('#welcome-login').click({ timeout: 15000 });
       await page.waitForFunction(() => document.querySelector('#screen-auth')?.classList.contains('active'), null, { timeout: 10000 });
