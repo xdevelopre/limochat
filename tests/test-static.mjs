@@ -571,5 +571,13 @@ check('2.19.13 report selection is limited to 1–5 messages from a single sende
 check('2.19.13 report submission stores message IDs and global/private scope without copying message content',v21913Core.includes('message_ids:messageIds')&&v21913Core.includes("content:''")&&v21913Core.includes("source_scope:report.sourceScope==='global'?'global':'private'"));
 check('2.19.13 diagnostics logger identifies the new release and file-send failures are logged',v21913Core.includes("appVersion: '2.19.13'")&&v21913Core.includes("category:'file_upload'")&&read('src/limo-logger.js').includes('limo_client_logs'));
 check('2.19.13 service worker cache keys are refreshed for all new modules and UI',read('sw.js').includes('limo-chat-v2.19.13-official-news-moderation')&&read('sw.js').includes('limo-static-v21913-official-news-moderation'));
+
+const callCore=read('src/limo-core.js');
+check('2.19.14 incoming calls ignore ringing rows older than 90 seconds and expire them on server',callCore.includes('if(age>90000)')&&callCore.includes(".eq('status','ringing').lt('created_at',cutoff)")&&callCore.includes(".gte('created_at',cutoff)"));
+check('2.19.14 call screen auto-cleans incoming and outgoing ringing timeouts',callCore.includes('callRingTimeout=setTimeout')&&callCore.includes("if(callRow?.id===call.id&&callRow.status==='ringing')")&&callCore.includes('مهلت پاسخ به تماس تمام شد.'));
+check('2.19.14 accepted calls are not closed by the incoming-call subscription active status update',callCore.includes("if (['ended','declined'].includes(row.status) && (pendingIncoming?.id === row.id || callRow?.id === row.id)) cleanupCall(false)"));
+check('2.19.14 call end and decline report failed server status updates and always clean local media',callCore.includes('End call update failed:')&&callCore.includes('Decline call update failed:')&&callCore.includes('finally{cleanupCall(false);}'));
+check('2.19.14 call cleanup clears ring timers and stops camera and microphone tracks',callCore.includes('if(callRingTimeout)clearTimeout(callRingTimeout)')&&callCore.includes('localStream.getTracks().forEach(track => track.stop())'));
+check('2.19.14 core cache and service worker cache are invalidated for call recovery fix',read('index.html').includes('limo-core.js?build=21914-call-state-recovery')&&read('sw.js').includes('limo-chat-v2.19.14-call-state-recovery')&&read('sw.js').includes('limo-static-v21914-call-state-recovery'));
 const report = `LimoChat 2.19.11.2 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
