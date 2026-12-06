@@ -1,0 +1,142 @@
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const baseURL = process.env.LIMO_TEST_URL || 'https://xdevelopre.github.io/limochat/';
+const artifactDir = path.resolve('browser-test-artifacts');
+fs.mkdirSync(artifactDir, { recursive: true });
+
+const scenarios = [
+  { name: 'desktop-chromium', viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false },
+  { name: 'android-mobile-chromium', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
+];
+
+const browser = await chromium.launch({ headless: true });
+const summary = [];
+let failures = 0;
+
+try {
+  for (const scenario of scenarios) {
+    const context = await browser.newContext({
+      viewport: scenario.viewport,
+      deviceScaleFactor: scenario.isMobile ? 2 : 1,
+      isMobile: scenario.isMobile,
+      hasTouch: scenario.hasTouch,
+      serviceWorkers: 'allow'
+    });
+    const page = await context.newPage();
+    const pageErrors = [];
+    const failedLocalRequests = [];
+    const badLocalResponses = [];
+    const authRequests = [];
+    const origin = new URL(baseURL).origin;
+
+    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('requestfailed', request => {
+      if (new URL(request.url()).origin === origin) {
+        failedLocalRequests.push({ url: request.url(), error: request.failure()?.errorText || 'request failed' });
+      }
+    });
+    page.on('response', response => {
+      if (new URL(response.url()).origin === origin && response.status() >= 400) {
+        badLocalResponses.push({ status: response.status(), url: response.url() });
+      }
+    });
+    page.on('request', request => {
+      if (/\/auth\/v1\/token(?:\?|$)/.test(request.url())) authRequests.push(request.url());
+    });
+
+    const record = { scenario: scenario.name, checks: [], errors: {} };
+    const check = (name, ok, detail = '') => {
+      record.checks.push({ name, ok, detail });
+      if (!ok) {
+        failures++;
+        console.error(`FAIL [${scenario.name}] ${name}${detail ? ': ' + detail : ''}`);
+      } else {
+        console.log(`PASS [${scenario.name}] ${name}`);
+      }
+    };
+
+    try {
+      const response = await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      check('GitHub Pages responds with HTTP 200', !!response && response.status() === 200, response ? String(response.status()) : 'no navigation response');
+
+      await page.waitForFunction(() => window.__limoBootReady === true, null, { timeout: 40000 }).catch(() => {});
+      const boot = await page.evaluate(() => ({
+        ready: window.__limoBootReady === true,
+        core: !!window.LimoCore,
+        auth: !!window.LimoCore?.supabase?.auth,
+        version: document.querySelector('meta[name="limo-version"]')?.content || '',
+        welcomeActive: !!document.querySelector('#screen-welcome.active'),
+        splashActive: !!document.querySelector('#screen-splash.active')
+      }));
+      check('application core and Supabase Auth finish booting', boot.ready && boot.core && boot.auth, JSON.stringify(boot));
+      check('welcome screen is reachable after startup', boot.welcomeActive, JSON.stringify(boot));
+      check('release meta is present', /^2\.20\./.test(boot.version), boot.version);
+
+      const appWidth = await page.locator('#app').evaluate(el => Math.round(el.getBoundingClientRect().width));
+      check('app canvas fits the tested viewport', appWidth <= scenario.viewport.width + 1, `app width ${appWidth}, viewport ${scenario.viewport.width}`);
+
+      if (boot.ready && boot.core) {
+        const moduleResult = await page.evaluate(async () => {
+          const started = performance.now();
+          const api = await window.ensureLimoV2('life');
+          return {
+            elapsedMs: Math.round(performance.now() - started),
+            api: !!api,
+            life: !!window.LimoLife,
+            core: !!window.LimoCore
+          };
+        }).catch(error => ({ error: error.message }));
+        check('Limo Life dynamic module loads and exports its API', moduleResult.life === true && moduleResult.api === true, JSON.stringify(moduleResult));
+        if (typeof moduleResult.elapsedMs === 'number') {
+          check('Limo Life module loads before the 18-second loader deadline', moduleResult.elapsedMs < 18000, `${moduleResult.elapsedMs}ms`);
+        }
+      }
+
+      await page.screenshot({ path: path.join(artifactDir, `${scenario.name}-startup.png`), fullPage: true }).catch(() => {});
+      await page.locator('#welcome-login').click({ timeout: 15000 });
+      await page.waitForFunction(() => document.querySelector('#screen-auth')?.classList.contains('active'), null, { timeout: 10000 });
+      check('welcome login action opens the authentication screen', await page.locator('#screen-auth').evaluate(el => el.classList.contains('active')));
+
+      await page.locator('#auth-username').fill('x');
+      await page.locator('#auth-password').fill('123456');
+      await page.locator('#auth-submit').click();
+      await page.waitForFunction(() => {
+        const toast = document.querySelector('#toast');
+        return !!toast && toast.classList.contains('show');
+      }, null, { timeout: 5000 }).catch(() => {});
+      const validationToast = await page.locator('#toast').textContent().catch(() => '');
+      check('invalid username is rejected client-side with a visible message', /آیدی|username|3|۳/.test(validationToast || ''), validationToast || 'toast not found');
+      check('invalid credentials never trigger an Auth network request', authRequests.length === 0, JSON.stringify(authRequests));
+
+      await page.locator('#auth-switch-text').click();
+      const registerTitle = await page.locator('#auth-title').textContent();
+      check('login/register switch changes to registration mode', /ساخت حساب|Register|Sign up/i.test(registerTitle || ''), registerTitle || '');
+      await page.locator('#auth-switch-text').click();
+      const loginTitle = await page.locator('#auth-title').textContent();
+      check('registration switch can return to login mode', /ورود|Login|Sign in/i.test(loginTitle || ''), loginTitle || '');
+
+      await page.screenshot({ path: path.join(artifactDir, `${scenario.name}-auth.png`), fullPage: true }).catch(() => {});
+
+      record.errors = { pageErrors, failedLocalRequests, badLocalResponses, authRequestCount: authRequests.length };
+      check('no uncaught JavaScript exceptions during smoke flow', pageErrors.length === 0, JSON.stringify(pageErrors));
+      check('no same-origin asset requests fail', failedLocalRequests.length === 0, JSON.stringify(failedLocalRequests));
+      check('no same-origin HTTP errors occur', badLocalResponses.length === 0, JSON.stringify(badLocalResponses));
+    } catch (error) {
+      failures++;
+      record.fatal = error.stack || error.message;
+      console.error(`FATAL [${scenario.name}]`, record.fatal);
+      await page.screenshot({ path: path.join(artifactDir, `${scenario.name}-failure.png`), fullPage: true }).catch(() => {});
+    } finally {
+      summary.push(record);
+      await context.close();
+    }
+  }
+} finally {
+  await browser.close();
+  fs.writeFileSync(path.join(artifactDir, 'summary.json'), JSON.stringify({ baseURL, failures, summary }, null, 2));
+}
+
+console.log(`Limo Chat browser smoke tests: ${failures === 0 ? 'PASS' : 'FAIL'}; ${failures} failed checks.`);
+if (failures) process.exit(1);
