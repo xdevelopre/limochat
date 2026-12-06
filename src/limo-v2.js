@@ -649,39 +649,232 @@
     setBody(`<div class="limo-v2-card" style="text-align:center"><i class="fa-solid fa-mobile-screen-button" style="font-size:38px;color:var(--primary-dark)"></i><h2>نصب Limo Chat</h2><p class="limo-v2-muted">نسخه وب پیش‌رونده (PWA) را می‌توان در مرورگرهای پشتیبانی‌شده به صفحه اصلی افزود.</p><button class="limo-v2-btn" onclick="LimoV2.installApp()">نصب برنامه</button></div><div class="limo-v2-card"><h3>اندروید</h3><p>منوی Chrome یا مرورگر سازگار را باز کن و گزینه Install app یا Add to Home screen را انتخاب کن.</p><h3>iPhone و iPad</h3><p>در Safari گزینه Share و سپس Add to Home Screen را انتخاب کن.</p></div><div class="limo-v2-note">نصب PWA به‌تنهایی به معنی فعال بودن پیام‌رسانی در پس‌زمینه یا دریافت Push هنگام بسته بودن مرورگر نیست؛ برای آن سرویس Push سمت سرور و تنظیمات سیستم‌عامل لازم است.</div>`);
   }
 
+  const premiumPlanDefinitions = {
+    yearly:{label:'سالانه',duration:'۱۲ ماه',price:null},
+    quarterly:{label:'سه‌ماهه',duration:'۳ ماه',price:null},
+    monthly:{label:'ماهانه',duration:'۱ ماه',price:null}
+  };
+  let selectedPremiumPlan='yearly';
+  let premiumPriceCache=null;
+
+  function premiumPriceNumber(value){
+    const number=Number(value);
+    return Number.isSafeInteger(number)&&number>=0?number:null;
+  }
+  function premiumPriceText(value){
+    if(value===null||value===undefined)return '—';
+    return new Intl.NumberFormat('fa-IR').format(value);
+  }
+  function renderPremiumPlanCards(){
+    const root=$('premium-plan-list');
+    if(!root)return;
+    const entries=[['yearly',premiumPlanDefinitions.yearly],['quarterly',premiumPlanDefinitions.quarterly],['monthly',premiumPlanDefinitions.monthly]];
+    root.innerHTML=entries.map(([key,plan])=>{
+      const price=plan.price;
+      return `<button type="button" class="limo-premium-plan ${key===selectedPremiumPlan?'is-selected':''}" data-premium-plan="${key}" aria-pressed="${key===selectedPremiumPlan?'true':'false'}" onclick="LimoV2.selectPremiumPlan('${key}')">
+        ${key==='yearly'?'<span class="limo-premium-popular">محبوب‌ترین <i class="fa-solid fa-star"></i></span>':''}
+        <span class="limo-premium-plan-price"><b>${premiumPriceText(price)}</b><small>تومان</small></span>
+        <span class="limo-premium-plan-divider" aria-hidden="true"></span>
+        <span class="limo-premium-plan-copy"><b>${plan.label}</b><small>${plan.duration}</small></span>
+        <span class="limo-premium-plan-radio" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+      </button>`;
+    }).join('');
+    selectPremiumPlan(selectedPremiumPlan);
+  }
+  async function loadPremiumPrices(){
+    const {data,error}=await db.from('limo_premium_pricing')
+      .select('monthly_price_toman,quarterly_price_toman,yearly_price_toman')
+      .eq('id',true).single();
+    if(error)throw error;
+    const prices={
+      monthly:premiumPriceNumber(data.monthly_price_toman),
+      quarterly:premiumPriceNumber(data.quarterly_price_toman),
+      yearly:premiumPriceNumber(data.yearly_price_toman)
+    };
+    if(Object.values(prices).some(value=>value===null))throw new Error('قیمت یکی از طرح‌ها معتبر نیست.');
+    premiumPriceCache=prices;
+    Object.keys(prices).forEach(key=>premiumPlanDefinitions[key].price=prices[key]);
+    renderPremiumPlanCards();
+    return prices;
+  }
   function renderPremium(){
-    featureHeader('اشتراک ویژه');
-    setBody(`<div class="premium-hero"><i class="fa-solid fa-crown" style="font-size:42px;color:var(--primary-dark)"></i><h2 style="margin:8px 0">اشتراک ویژه</h2><p class="limo-v2-muted">اشتراک ویژه لیموچت؛ پیام‌رسانی پایه و امنیت اصلی برای همه رایگان می‌ماند.</p><div id="premium-status" class="limo-v2-stat">در حال بررسی وضعیت حساب…</div></div><div class="limo-v2-card"><h3>امکانات اشتراک ویژه</h3><div class="premium-benefits"><div class="premium-benefit"><i class="fa-regular fa-image"></i> ارسال عکس</div><div class="premium-benefit"><i class="fa-solid fa-video"></i> ارسال ویدئو</div><div class="premium-benefit"><i class="fa-solid fa-microphone"></i> پیام صوتی</div><div class="premium-benefit"><i class="fa-solid fa-cloud-arrow-up"></i> سهمیه رسانه بیشتر</div></div><p class="limo-v2-muted">عکس، فیلم و ویس در گفتگوهای خصوصی، گفتگوی عمومی و اتاق‌های عمومی برای حساب‌های دارای اشتراک فعال است. سقف حجم و فرمت فایل در برنامه و دیتابیس کنترل می‌شود.</p></div><div class="limo-v2-card"><h3>درخواست خرید یا فعال‌سازی</h3><label for="premium-plan">مدت اشتراک درخواستی</label><select id="premium-plan" class="limo-v2-select"><option value="۱ ماه">۱ ماه</option><option value="۳ ماه">۳ ماه</option><option value="۱۲ ماه">۱۲ ماه</option></select><p class="limo-v2-muted">برای خرید اشتراک، درخواست مستقیماً در گفتگوی داخلی با حساب رسمی @premium در لیموچت ارسال می‌شود.</p><button class="limo-v2-btn" style="width:100%;padding:13px" onclick="LimoV2.requestPremium()"><i class="fa-solid fa-paper-plane"></i> ارسال درخواست در لیموچت به @premium</button><button class="limo-v2-btn secondary" style="width:100%;margin-top:8px" onclick="LimoV2.copyPremiumRequest()">کپی متن درخواست</button></div><div class="limo-v2-note">پرداخت خودکار در سایت فعال نیست. پس از هماهنگی و بررسی پرداخت، مدیر حساب شما را از پنل مدیریت Premium می‌کند. ارسال درخواست به معنی پرداخت یا فعال‌شدن خودکار اشتراک نیست.</div>`);
-    refreshPremiumStatus();
+    featureHeader('لیمو پرمیوم');
+    setBody(`
+      <div class="limo-premium-page" dir="rtl">
+        <section class="limo-premium-hero">
+          <div class="limo-premium-hero-copy">
+            <div class="limo-premium-eyebrow"><span></span> لیمو پرمیوم</div>
+            <h1 dir="ltr">Limo Premium <i class="fa-solid fa-crown"></i></h1>
+            <h2>تجربه‌ای بهتر، امکانات بیشتر</h2>
+            <p>با اشتراک پرمیوم لیموچت، از امکانات ویژه و تجربه‌ای کامل‌تر در گفتگوهایت استفاده کن.</p>
+            <div class="limo-premium-hero-status" id="premium-status-badge"><i class="fa-solid fa-shield-halved"></i> در حال بررسی وضعیت اشتراک…</div>
+          </div>
+          <div class="limo-premium-hero-mark"><img src="./logo.svg" alt="Limo Chat"></div>
+          <span class="limo-premium-orbit orbit-one" aria-hidden="true"></span>
+          <span class="limo-premium-orbit orbit-two" aria-hidden="true"></span>
+        </section>
+
+        <section class="limo-premium-benefits-panel" aria-label="مزایای اشتراک پرمیوم">
+          <div class="limo-premium-benefit"><i class="fa-regular fa-images"></i><b>ارسال عکس و ویدئو</b></div>
+          <div class="limo-premium-benefit"><i class="fa-solid fa-folder-open"></i><b>ارسال فایل‌های پشتیبانی‌شده</b></div>
+          <div class="limo-premium-benefit"><i class="fa-solid fa-microphone"></i><b>پیام‌های صوتی</b></div>
+          <div class="limo-premium-benefit"><i class="fa-solid fa-cloud-arrow-up"></i><b>سهمیهٔ بیشتر برای رسانه</b></div>
+          <div class="limo-premium-benefit"><i class="fa-solid fa-palette"></i><b>امکانات شخصی‌سازی فعال</b></div>
+          <div class="limo-premium-benefit"><i class="fa-solid fa-star"></i><b>دسترسی به قابلیت‌های پرمیوم</b></div>
+        </section>
+        <p class="limo-premium-benefits-note">امکانات قابل استفاده به قابلیت‌های فعال نسخهٔ فعلی لیموچت و محدودیت‌های فنی هر نوع رسانه بستگی دارد.</p>
+
+        <section class="limo-premium-plans-section">
+          <div class="limo-premium-section-title"><h3>طرح‌های اشتراک</h3><span></span></div>
+          <div id="premium-plan-list" class="limo-premium-plan-list"><div class="limo-premium-pricing-loading">در حال دریافت قیمت‌های به‌روز…</div></div>
+          <div class="limo-premium-expiry" id="premium-expiry-card" data-state="loading">
+            <div class="limo-premium-expiry-icon"><i class="fa-solid fa-calendar-days"></i><i class="fa-solid fa-clock"></i></div>
+            <div class="limo-premium-expiry-copy">
+              <b id="premium-status">در حال بررسی وضعیت اشتراک…</b>
+              <strong id="premium-expiry-date">در حال دریافت تاریخ انقضا</strong>
+              <small id="premium-expiry-remaining">اطلاعات از حساب شما خوانده می‌شود.</small>
+            </div>
+            <span class="limo-premium-expiry-check"><i class="fa-solid fa-check"></i></span>
+          </div>
+          <button type="button" class="limo-premium-buy" id="premium-buy-button" onclick="LimoV2.requestPremium()" disabled>خرید اشتراک پرمیوم <i class="fa-solid fa-crown"></i></button>
+          <div class="limo-premium-selected-summary" id="premium-selected-summary">قیمت پلن پس از دریافت از سرور نمایش داده می‌شود.</div>
+          <div class="limo-premium-secure-note"><i class="fa-solid fa-shield-halved"></i> درخواست شما از گفتگوی رسمی لیموچت ارسال می‌شود.</div>
+          <p class="limo-premium-payment-note">پرداخت خودکار در این صفحه فعال نیست. پس از ارسال درخواست، روش پرداخت با حساب رسمی <b dir="ltr">@premium</b> هماهنگ می‌شود؛ فعال‌سازی پس از تأیید مدیر انجام خواهد شد.</p>
+        </section>
+      </div>`);
+    void refreshPremiumPrices();
+    void refreshPremiumStatus();
+  }
+  async function refreshPremiumPrices(){
+    const buy=$('premium-buy-button');
+    const root=$('premium-plan-list');
+    try{
+      await loadPremiumPrices();
+      if(buy)buy.disabled=false;
+    }catch(error){
+      premiumPriceCache=null;
+      if(root)root.innerHTML='<div class="limo-premium-pricing-error">قیمت‌های اشتراک دریافت نشد. اتصال را بررسی و دوباره وارد این صفحه شو.</div>';
+      if(buy)buy.disabled=true;
+      const summary=$('premium-selected-summary');
+      if(summary)summary.textContent='تا زمان دریافت قیمت معتبر، درخواست خرید غیرفعال است.';
+      console.warn('Premium prices:',error);
+      toast('دریافت قیمت‌های اشتراک ناموفق بود.');
+    }
+  }
+  function selectPremiumPlan(planId){
+    if(!Object.prototype.hasOwnProperty.call(premiumPlanDefinitions,planId))return;
+    selectedPremiumPlan=planId;
+    document.querySelectorAll('[data-premium-plan]').forEach(card=>{
+      const selected=card.dataset.premiumPlan===planId;
+      card.classList.toggle('is-selected',selected);
+      card.setAttribute('aria-pressed',String(selected));
+    });
+    const plan=premiumPlanDefinitions[planId];
+    const summary=$('premium-selected-summary');
+    if(summary){
+      const amount=plan.price===null?'قیمت در دسترس نیست':premiumPriceText(plan.price)+' تومان';
+      summary.textContent='پلن انتخابی: '+plan.label+' · '+amount;
+    }
   }
   async function refreshPremiumStatus(){
-    const el=$('premium-status');if(!el)return;
-    try{const {data,error}=await db.from('profiles').select('is_premium,premium_expires_at').eq('id',user().uid).single();if(error)throw error;premiumStatusCache=!!data?.is_premium&&(!data.premium_expires_at||Date.parse(data.premium_expires_at)>Date.now());if(premiumStatusCache&&data.premium_expires_at){const expiry=new Date(data.premium_expires_at);const days=Math.max(0,Math.ceil((expiry-Date.now())/86400000));el.textContent=`اشتراک فعال · تاریخ انقضا: ${expiry.toLocaleDateString('fa-IR')} · ${days} روز باقی‌مانده`;}else if(premiumStatusCache){el.textContent='اشتراک فعال · بدون تاریخ انقضای ثبت‌شده';}else if(data?.is_premium&&data?.premium_expires_at){el.textContent=`اشتراک منقضی شده · تاریخ انقضا: ${new Date(data.premium_expires_at).toLocaleDateString('fa-IR')}`;}else{el.textContent='حساب رایگان · اشتراک فعال نیست';}el.style.color=premiumStatusCache?'var(--primary-dark)':'var(--muted)';}
-    catch(error){el.textContent='وضعیت اشتراک دریافت نشد';console.warn(error);}
+    const status=$('premium-status');
+    const date=$('premium-expiry-date');
+    const remaining=$('premium-expiry-remaining');
+    const badge=$('premium-status-badge');
+    const card=$('premium-expiry-card');
+    if(!status||!date||!remaining||!badge||!card)return;
+    try{
+      const {data,error}=await db.from('profiles').select('is_premium,premium_expires_at').eq('id',user().uid).single();
+      if(error)throw error;
+      const expiryValue=data?.premium_expires_at||null;
+      const expiryTime=expiryValue?Date.parse(expiryValue):NaN;
+      const hasExpiry=Number.isFinite(expiryTime);
+      const isExpired=!!data?.is_premium&&hasExpiry&&expiryTime<=Date.now();
+      premiumStatusCache=!!data?.is_premium&&(!hasExpiry||expiryTime>Date.now());
+
+      if(premiumStatusCache){
+        card.dataset.state='active';
+        status.textContent='اشتراک پرمیوم شما فعال است';
+        badge.innerHTML='<i class="fa-solid fa-circle-check"></i> اشتراک فعال';
+        if(hasExpiry){
+          const days=Math.max(0,Math.ceil((expiryTime-Date.now())/86400000));
+          date.textContent=new Date(expiryTime).toLocaleDateString('fa-IR',{year:'numeric',month:'long',day:'numeric'});
+          remaining.textContent=new Intl.NumberFormat('fa-IR').format(days)+' روز تا پایان اشتراک باقی مانده';
+        }else{
+          date.textContent='بدون تاریخ انقضای ثبت‌شده';
+          remaining.textContent='برای این اشتراک تاریخ پایان مشخص نشده است.';
+        }
+      }else if(isExpired){
+        card.dataset.state='expired';
+        status.textContent='اشتراک شما منقضی شده است';
+        badge.innerHTML='<i class="fa-solid fa-clock-rotate-left"></i> اشتراک منقضی‌شده';
+        date.textContent=new Date(expiryTime).toLocaleDateString('fa-IR',{year:'numeric',month:'long',day:'numeric'});
+        remaining.textContent='برای تمدید، یکی از طرح‌های بالا را انتخاب کن.';
+      }else{
+        card.dataset.state='free';
+        status.textContent='هنوز اشتراک پرمیوم فعالی نداری';
+        badge.innerHTML='<i class="fa-solid fa-sparkles"></i> حساب رایگان';
+        date.textContent='پس از فعال‌سازی اشتراک ثبت می‌شود';
+        remaining.textContent='با انتخاب یکی از طرح‌ها، درخواست خرید یا فعال‌سازی بفرست.';
+      }
+    }catch(error){
+      card.dataset.state='error';
+      status.textContent='وضعیت اشتراک دریافت نشد';
+      date.textContent='اتصال به اطلاعات حساب برقرار نشد';
+      remaining.textContent='برای دریافت وضعیت، اتصال اینترنت را بررسی و دوباره تلاش کن.';
+      badge.innerHTML='<i class="fa-solid fa-triangle-exclamation"></i> خطا در دریافت وضعیت';
+      console.warn('Premium status:',error);
+    }
   }
-  function premiumRequestText(){const me=user()||{};const plan=$('premium-plan')?.value||'۱ ماه';return `سلام، برای خرید یا فعال‌سازی اشتراک ویژه درخواست دارم.
-مدت اشتراک درخواستی: ${plan}
+
+  function premiumRequestText(){
+    const me=user()||{};
+    const plan=premiumPlanDefinitions[selectedPremiumPlan];
+    if(!premiumPriceCache||!plan||plan.price===null)throw new Error('قیمت معتبر این طرح دریافت نشده است.');
+    return `سلام، برای خرید یا تمدید اشتراک Limo Premium درخواست دارم.
+مدت اشتراک: ${plan.duration}
+طرح انتخابی: ${plan.label}
+مبلغ طرح: ${premiumPriceText(plan.price)} تومان
 آیدی لیموچت: @${me.username||'نامشخص'}
 نام نمایشی: ${me.displayName||'نامشخص'}
 شناسه حساب: ${me.uid||'نامشخص'}
-لطفاً قیمت، مدت اشتراک و روش پرداخت را اعلام کنید.
+لطفاً روش پرداخت و مراحل فعال‌سازی را اعلام کنید.
 
-لینک لیموچت: https://xdevelopre.github.io/limochat/`;}
+لینک لیموچت: https://xdevelopre.github.io/limochat/`;
+  }
   async function requestPremium(){
-    const request=premiumRequestText();
-    try {
+    const button=$('premium-buy-button');
+    if(button)button.disabled=true;
+    try{
+      // Refresh immediately before requesting so the amount sent matches current admin pricing.
+      await loadPremiumPrices();
+      const request=premiumRequestText();
       const {data:target,error}=await db.from('profiles').select('id,username,display_name,avatar_url').eq('username','premium').maybeSingle();
       if(error)throw error;
-      if(!target){toast('حساب رسمی @premium هنوز در لیموچت ثبت نشده است؛ درخواست ارسال نشد.');return;}
+      if(!target)throw new Error('حساب رسمی @premium هنوز در لیموچت ثبت نشده است.');
       await startPrivateChat(target.id,target.display_name||'Limo Premium',target.avatar_url||'');
       const input=$('message-input');
-      if(!input){toast('گفتگوی @premium باز شد؛ متن درخواست را کپی و ارسال کن.');await navigator.clipboard?.writeText(request);return;}
-      input.value=request;input.dispatchEvent(new Event('input',{bubbles:true}));
+      if(!input){
+        try{await navigator.clipboard.writeText(request);}catch{}
+        toast('گفتگوی @premium باز شد؛ متن درخواست شامل مبلغ پلن کپی شد.');
+        return;
+      }
+      input.value=request;
+      input.dispatchEvent(new Event('input',{bubbles:true}));
       await window.sendMessage();
-      toast('درخواست اشتراک ویژه در گفتگوی داخلی @premium ارسال شد.');
-    } catch(error){console.error('Premium in-app request:',error);toast('بازکردن گفتگوی @premium ناموفق بود: '+(error.message||'خطای سرور'));}
+      toast('درخواست اشتراک با مبلغ فعلی پلن به @premium ارسال شد.');
+    }catch(error){
+      console.error('Premium in-app request:',error);
+      toast('ارسال درخواست اشتراک ناموفق بود: '+(error.message||'خطای سرور'));
+    }finally{
+      if(button)button.disabled=!premiumPriceCache;
+    }
   }
-  async function copyPremiumRequest(){try{await navigator.clipboard.writeText(premiumRequestText());toast('متن درخواست اشتراک ویژه کپی شد.');}catch{toast(premiumRequestText());}}
+  async function copyPremiumRequest(){
+    try{const request=premiumRequestText();await navigator.clipboard.writeText(request);toast('متن درخواست با مبلغ انتخاب‌شده کپی شد.');}
+    catch(error){toast(error.message||'کپی متن درخواست ناموفق بود.');}
+  }
+
 
   function renderLanguage(){
     featureHeader('زبان و جهت نمایش');
@@ -1015,7 +1208,7 @@
     renderWorld,loadWorld,filterWorld,openCreateRoom,closeCreateRoom,createRoom,openRoom,sendRoomMessage,leaveRoom,createPoll,toggleRoomVoice,beginRoomExpiryHold,endRoomExpiryHold,cancelRoomExpiryHold,handleRoomSendClick,openRoomExpiryMenu,closeRoomExpiryMenu,setRoomMessageExpiry,
     renderSpace,createSpace,joinSpace,copySpaceInvite,addTask,addNote,renderAI,aiSummarize,aiTasks,aiLinks,aiSearch,aiReply,copyAI,
     renderMini,miniDice,miniCalculator,calcRun,miniText,textStats,miniPicker,pickOption,
-    renderSchedule,saveScheduled,renderPremium,renderLanguage,saveLanguage,renderProfileId,renderInstall,renderDiagnostics,runDiagnostics,copyText,startMainVoiceNote,applyBasicLocale,openUser,chooseRoomMedia,uploadRoomMedia,requestPremium,copyPremiumRequest,startPrivateChat,loadOlderRoomMessages,
+    renderSchedule,saveScheduled,renderPremium,selectPremiumPlan,renderLanguage,saveLanguage,renderProfileId,renderInstall,renderDiagnostics,runDiagnostics,copyText,startMainVoiceNote,applyBasicLocale,openUser,chooseRoomMedia,uploadRoomMedia,requestPremium,copyPremiumRequest,startPrivateChat,loadOlderRoomMessages,
     installApp,flushOutbox,loadRoomMessages
   };
 
