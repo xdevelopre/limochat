@@ -247,10 +247,14 @@ th{background:#f4f8ef}
 <button class="secondary" id="adminChatClearUserBtn">تغییر حساب</button>
 </div>
 <div id="adminChatSelectedDetails" class="admin-chat-selected-grid"></div>
-<div class="admin-chat-recovery" style="margin-top:12px;padding:12px;border:1px solid #e8efdf;border-radius:12px;background:#fff">
- <b>بازیابی رمز عبور حساب انتخاب‌شده</b>
- <p class="muted" style="font-size:12px;margin:6px 0 10px">ارسال لینک امن به نشانی ثبت‌شدهٔ حساب. مدیر رمز جدید را دریافت یا مشاهده نمی‌کند.</p>
- <button id="adminChatSendRecoveryBtn" class="secondary" type="button">ارسال لینک بازیابی رمز</button>
+<div class="admin-chat-recovery" style="margin-top:12px;padding:12px;border:1px solid #e8efdf;border-radius:12px;background:var(--card,#fff)">
+ <b>کد بازیابی بدون ایمیل</b>
+ <p class="muted" style="font-size:12px;margin:6px 0 10px">پس از احراز هویت صاحب حساب، کد یک‌بارمصرف ۱۰ دقیقه‌ای صادر کنید. کاربر خودش رمز دائمی را تعیین می‌کند.</p>
+ <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin:8px 0"><input id="adminRecoveryIdentityVerified" type="checkbox"> هویت صاحب حساب را بررسی کردم.</label>
+ <input id="adminRecoveryVerificationMethod" type="text" maxlength="180" placeholder="روش احراز هویت (مثلاً تماس با شمارهٔ ثبت‌شده)" style="width:100%;margin:6px 0;padding:10px;border-radius:9px;border:1px solid var(--border)">
+ <button id="adminChatSendRecoveryBtn" class="secondary" type="button">صدور کد ۱۰ دقیقه‌ای</button>
+ <div id="adminChatRecoveryCode" class="status hidden" dir="ltr" style="font-size:20px;letter-spacing:2px;text-align:center;font-weight:700"></div>
+ <button id="adminChatCopyRecoveryBtn" class="secondary hidden" type="button">کپی کد</button>
  <div id="adminChatRecoveryStatus" class="status">ابتدا حساب کاربری را انتخاب کنید.</div>
 </div>
 </div>
@@ -1121,21 +1125,34 @@ if(e.key==='Enter')$('password').focus();
 $('adminChatUserSearchBtn').onclick=loadAdminChatUsers;
 $('adminChatUserQuery').addEventListener('keydown',e=>{if(e.key==='Enter')loadAdminChatUsers();});
 $('adminChatClearUserBtn').onclick=clearAdminChatUser;
+let lastIssuedRecoveryCode='';
 $('adminChatSendRecoveryBtn').onclick=async()=>{
  const target=selectedAdminChatUser;
- if(!target?.username)return status('adminChatRecoveryStatus','حساب انتخاب‌شده شناسهٔ کاربری معتبر ندارد.','error');
- const label='@'+String(target.username).replace(/^@/,'');
- if(!confirm('لینک بازیابی رمز برای '+label+' به ایمیل ثبت‌شده ارسال شود؟'))return;
- const button=$('adminChatSendRecoveryBtn');
- button.disabled=true;
- status('adminChatRecoveryStatus','در حال ارسال درخواست بازیابی...');
+ if(!target?.user_id)return status('adminChatRecoveryStatus','شناسه حساب معتبر نیست.','error');
+ if(!$('adminRecoveryIdentityVerified').checked)return status('adminChatRecoveryStatus','ابتدا هویت صاحب حساب را بررسی و تأیید کنید.','error');
+ const method=$('adminRecoveryVerificationMethod').value.trim();
+ if(method.length<4)return status('adminChatRecoveryStatus','روش احراز هویت را ثبت کنید.','error');
+ if(!confirm('برای @'+String(target.username||'')+' کد یک‌بارمصرف ۱۰ دقیقه‌ای صادر شود؟'))return;
+ const button=$('adminChatSendRecoveryBtn');button.disabled=true;
+ $('adminChatRecoveryCode').classList.add('hidden');$('adminChatCopyRecoveryBtn').classList.add('hidden');lastIssuedRecoveryCode='';
+ status('adminChatRecoveryStatus','در حال صدور کد امن...');
  try{
-  const redirectTo=new URL('reset-password.html',location.href).toString();
-  const {error}=await db.auth.resetPasswordForEmail(emailFor(target.username),{redirectTo});
+  const {data,error}=await db.functions.invoke('limo-password-recovery',{body:{action:'issue',target_user_id:target.user_id,identity_verified:true,verification_method:method}});
   if(error)throw error;
-  status('adminChatRecoveryStatus','درخواست ارسال شد. اگر ایمیل این حساب تأییدشده و قابل‌دسترسی باشد، لینک بازیابی برای همان نشانی ارسال می‌شود.','success');
+  if(!data?.success||!data?.code)throw new Error(data?.error||'صدور کد ناموفق بود.');
+  lastIssuedRecoveryCode=data.code;
+  $('adminChatRecoveryCode').textContent=data.code;
+  $('adminChatRecoveryCode').classList.remove('hidden');
+  $('adminChatCopyRecoveryBtn').classList.remove('hidden');
+  const expiry=new Date(data.expires_at).toLocaleTimeString('fa-IR');
+  status('adminChatRecoveryStatus','کد فقط همین بار نمایش داده می‌شود و تا ساعت '+expiry+' اعتبار دارد. آن را فقط به صاحب حساب بدهید.','success');
  }catch(e){err('adminChatRecoveryStatus',e);}
  finally{button.disabled=false;}
+};
+$('adminChatCopyRecoveryBtn').onclick=async()=>{
+ if(!lastIssuedRecoveryCode)return;
+ try{await navigator.clipboard.writeText(lastIssuedRecoveryCode);status('adminChatRecoveryStatus','کد کپی شد؛ آن را فقط به صاحب حساب تحویل دهید.','success');}
+ catch{status('adminChatRecoveryStatus','کپی خودکار ممکن نیست؛ کد را دستی یادداشت کنید.','error');}
 };
 $('adminChatLoadRoomsBtn').onclick=loadAdminUserRooms;
 $('adminChatLoadGlobalBtn').onclick=()=>loadAdminUserGlobalMessages(false);
