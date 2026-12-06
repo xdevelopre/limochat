@@ -589,7 +589,7 @@
     else if(c.type==='private'&&c.id){targetType='private';targetId=c.id;}
     else {targetType='global';targetId='';}
     const defaultAt=new Date(Date.now()+3600000);defaultAt.setMinutes(defaultAt.getMinutes()-defaultAt.getTimezoneOffset());
-    setBody(`<div class="limo-v2-card"><h3>ارسال در آینده</h3><p class="limo-v2-muted">پیام زمان‌بندی‌شده فقط پس از فعال بودن زمان‌بند دیتابیس ارسال می‌شود. در صورت نبود pg_cron، بازشدن برنامه توسط یک کاربر واردشده می‌تواند پیام‌های سررسیدشده را پردازش کند.</p><input type="hidden" id="schedule-type" value="${targetType}"><input type="hidden" id="schedule-id" value="${targetId}"><div class="limo-v2-note">مقصد انتخاب‌شده: ${targetType==='global'?'گفتگوی عمومی':targetType==='room'?'اتاق جاری Limo World':targetType==='private'?'گفتگوی خصوصی جاری':'ابتدا یک گفتگو باز کن'}</div><textarea id="schedule-body" class="limo-v2-textarea" maxlength="10000" placeholder="متن پیام..."></textarea><label class="limo-v2-muted">تاریخ و ساعت محلی</label><input id="schedule-time" type="datetime-local" class="limo-v2-input" value="${defaultAt.toISOString().slice(0,16)}"><button class="limo-v2-btn" onclick="LimoV2.saveScheduled()">ثبت پیام زمان‌دار</button></div><div class="limo-v2-card"><h3>پیام‌های زمان‌بندی‌شده من</h3><div id="schedule-list">در حال بارگذاری...</div></div>`);
+    setBody(`<div class="limo-v2-card"><h3>ارسال در آینده</h3><p class="limo-v2-muted">پیام‌های زمان‌بندی‌شده توسط زمان‌بند امن سمت سرور و بدون نیاز به بازبودن برنامه ارسال می‌شوند.</p><input type="hidden" id="schedule-type" value="${targetType}"><input type="hidden" id="schedule-id" value="${targetId}"><div class="limo-v2-note">مقصد انتخاب‌شده: ${targetType==='global'?'گفتگوی عمومی':targetType==='room'?'اتاق جاری Limo World':targetType==='private'?'گفتگوی خصوصی جاری':'ابتدا یک گفتگو باز کن'}</div><textarea id="schedule-body" class="limo-v2-textarea" maxlength="10000" placeholder="متن پیام..."></textarea><label class="limo-v2-muted">تاریخ و ساعت محلی</label><input id="schedule-time" type="datetime-local" class="limo-v2-input" value="${defaultAt.toISOString().slice(0,16)}"><button class="limo-v2-btn" onclick="LimoV2.saveScheduled()">ثبت پیام زمان‌دار</button></div><div class="limo-v2-card"><h3>پیام‌های زمان‌بندی‌شده من</h3><div id="schedule-list">در حال بارگذاری...</div></div>`);
     loadScheduled();
   }
   async function saveScheduled(){
@@ -600,7 +600,6 @@
     if(error)return toast(`ثبت پیام زمان‌دار ناموفق بود: ${error.message}`);$('schedule-body').value='';toast('پیام برای ارسال زمان‌بندی شد.');loadScheduled();
   }
   async function loadScheduled(){const root=$('schedule-list');if(!root)return;const {data,error}=await db.from('limo_scheduled_messages').select('id,destination_type,body,scheduled_at,status,last_error').order('scheduled_at',{ascending:false}).limit(50);if(error){root.textContent=error.message;return;}root.replaceChildren();if(!data?.length){root.textContent='پیام زمان‌بندی‌شده‌ای وجود ندارد.';return;}data.forEach(row=>{const card=document.createElement('div');card.className='limo-v2-note';const text=document.createElement('div');text.textContent=`${row.body}\n${timeLocal(row.scheduled_at)} · ${row.status}`;card.append(text);if(row.status==='pending'){const cancel=document.createElement('button');cancel.className='limo-v2-btn danger';cancel.textContent='لغو';cancel.onclick=async()=>{const {error}=await db.from('limo_scheduled_messages').update({status:'cancelled'}).eq('id',row.id);if(error)toast(error.message);else loadScheduled();};card.append(cancel);}if(row.last_error){const e=document.createElement('small');e.textContent=row.last_error;card.append(e);}root.append(card);});}
-  async function dispatchScheduled(){if(!user())return;try{const {error}=await db.rpc('limo_dispatch_scheduled_messages');if(error)console.warn('Schedule dispatcher:',error.message);}catch(e){console.warn(e);}}
 
   // ------------------------- VOICE NOTES FOR PRIVATE/GLOBAL CHAT -------------------------
   async function startMainVoiceNote(){
@@ -1152,7 +1151,7 @@
     writeOutbox(remaining);if(!remaining.length&&queue.length)toast(`${queue.length} پیام آفلاین ارسال شد.`);
     const c=chat();if(c.id)core.refreshMessages?.(c.id);
   }
-  window.addEventListener('online',()=>{toast('اتصال اینترنت برقرار شد.');flushOutbox();dispatchScheduled();});
+  window.addEventListener('online',()=>{toast('اتصال اینترنت برقرار شد.');flushOutbox();});
   window.addEventListener('offline',()=>toast('اینترنت قطع شد؛ پیام‌های متنی قابل صف‌بندی هستند.'));
 
   // ------------------------- SETTINGS DIAGNOSTICS -------------------------
@@ -1234,7 +1233,7 @@
 
   // On sign-in, attempt due scheduled messages and queued text. This is not a push daemon:
   // the client must be open unless pg_cron is enabled in the Supabase project.
-  setTimeout(()=>{if(user()){dispatchScheduled();flushOutbox();}},1200);
+  setTimeout(()=>{if(user())flushOutbox();},1200);
   let userShortcutHandled=false;
   const openShortcut=async()=>{
     if(!user())return;
@@ -1265,5 +1264,5 @@
   };
   window.addEventListener('limo:session-ready',openShortcut);
   setTimeout(openShortcut,1800);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user()){dispatchScheduled();flushOutbox();}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user())flushOutbox();});
 })();
