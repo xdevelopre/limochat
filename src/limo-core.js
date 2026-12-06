@@ -2078,6 +2078,7 @@ async function fetchCurrentMessages(chatId, before = null) {
   const senderIds = [...new Set(visibleRows.filter(row => row.sender_name !== 'کاربر ناشناس').map(row => row.sender_id).filter(Boolean))];
   const profilesById = new Map();
   const officialBadgesById = new Map();
+  // Limo Chat 2.20.8: keep the primary message page independent of optional metadata.
   // Sender profiles, badges and pin markers are presentation metadata only.
   // A slow/blocked optional query must never turn a successful message-page read
   // into the visible "could not load messages" error.
