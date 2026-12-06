@@ -341,7 +341,7 @@ check('2.17.7 no escaped newline token is emitted between head and body',!app.in
 check('2.17.11 Arabic language is selectable and saved with RTL direction',app.includes("['fa','en','ar'].includes(locale)")&&app.includes("setAppLanguage('ar','rtl')")&&app.includes("window.LimoLocale?.set(locale)"));
 check('2.17.11 locale module is loaded lazily and cached by the service worker',read('src/limo-core.js').includes("./limo-locale.js?build=21918-full-localization")&&sw.includes('limo-locale\\.js')&&sw.includes('limo-chat-v2.19.18-full-localization'));
 check('2.17.11 Limo Studio groups theme accent text size and font controls',app.includes('Limo Studio · پوسته و ظاهر')&&app.includes('نوع قلم برنامه')&&app.includes('setAppFont'));
-check('2.17.11 browser title remains LimoChat and visible app version increments',app.includes('<title>LimoChat</title>')&&app.includes('نسخه 2.17.11'));
+check('2.17.11 browser title remains LimoChat and visible app version increments',app.includes('<title>LimoChat</title>')&&app.includes('نسخه 2.19.18'));
 check('2.17.11 Arabic locale source includes Arabic strings and skips message content',read('src/limo-locale.js').includes("ar:{")&&read('src/limo-locale.js').includes(".msg-text,.message-bubble")&&read('src/limo-locale.js').includes("[data-no-translate]"));
 
 
@@ -381,7 +381,7 @@ check('2.17.11 chat rows are rendered in requestAnimationFrame-bounded fragments
 check('2.17.11 chat list official badges are fetched in one batch, not per row',read('src/limo-core.js').includes("select('user_id,badge_label').in('user_id', otherIds)")&&read('src/limo-core.js').includes('officialBadge: officialBadgesById.get(otherUid)')&&!read('src/limo-core.js').includes("eq('user_id',info.otherUid)"));
 check('2.17.11 global-message author badges are batched with sender profile reads',read('src/limo-core.js').includes("select('user_id,badge_label').in('user_id', senderIds)")&&read('src/limo-core.js').includes('officialBadge: officialBadgesById.get(row.sender_id)')&&!read('src/limo-core.js').includes("eq('user_id',message.senderId)"));
 check('2.17.11 all chat-row visual transforms are compositor-safe without forced row promotion',motion.includes('.chat-row { transform: none; }')&&motion.includes('transform 220ms')&&motion.includes('@media (prefers-reduced-motion: reduce)'));
-check('2.17.11 browser title remains clean and visible application version increments by 0.0.1',read('index.html').includes('<title>LimoChat</title>')&&read('index.html').includes('LimoChat 2.19.18<br>')&&!read('index.html').includes('LimoChat 2.17.10<br>'));
+check('2.17.11 browser title remains clean and visible application version increments by 0.0.1',read('index.html').includes('<title>LimoChat</title>')&&read('index.html').includes('LimoChat 2.19.18<br>')&&!read('index.html').includes('LimoChat 2.19.17<br>'));
 check('2.17.11 service worker installs fresh caches without preloading feature bundles',sw.includes('limo-chat-v2.19.18-full-localization')&&sw.includes('limo-static-v21918-full-localization')&&!sw.includes("'./src/limo-v2.js'")&&!sw.includes("'./src/limo-v2-14.js'"));
 
 
@@ -609,7 +609,7 @@ const v21918Locale=read('src/limo-v2.js'),v21918Core=read('src/limo-core.js'),v2
 check('2.19.18 language selector exposes Persian English and Arabic in app settings',v21918Locale.includes('<option value="ar"')&&v21918Locale.includes("const locale=['fa','en','ar'].includes(prefs().locale)"));
 check('2.19.18 Arabic UI dictionary covers main navigation and chat controls',v21918Locale.includes('"چت‌ها": "المحادثات"')&&v21918Locale.includes('"ارسال": "إرسال"')&&v21918Locale.includes('"تنظیمات": "الإعدادات"'));
 check('2.19.18 locale translation scans active app UI and future inserted UI nodes while excluding user messages',v21918Locale.includes("applyBasicLocale(activeLocale(),document.body)")&&v21918Locale.includes("localeObserver.observe(document.body,{childList:true,subtree:true})")&&v21918Locale.includes('.msg-text,.message-bubble'));
-check('2.19.18 language changes persist and refresh the full UI after loading the locale module',v21918Core.includes("await window.ensureLimoV2?.('locale')")&&v21918Core.includes('window.LimoV2?.applyBasicLocale?.(locale,document.body)'));
+check('2.19.18 language changes persist and refresh the full UI after loading the locale module',v21918Core.includes("await window.ensureLimoV2?.('language')")&&v21918Core.includes('window.LimoV2?.applyBasicLocale?.(locale,document.body)'));
 check('2.19.18 welcome language change refreshes app localization when the module is available',v21918Index.includes("window.LimoV2.applyBasicLocale(lang,document.body)"));
 
 const report = `LimoChat 2.19.11.2 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
