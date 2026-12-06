@@ -2998,7 +2998,7 @@ function botReply(text) {
 // تماس صوتی WebRTC؛ اطلاعات برقراری تماس در سرور برنامه نگهداری می‌شود.
 function otherParticipant() { return currentChatParticipants.find(uid => uid !== currentUserData.uid); }
 let callMode = 'audio';
-let callStartedAt=0,callClockTimer=null;
+let callStartedAt=0,callClockTimer=null,callRingTimeout=null;
 function showCallScreen(name, status, incoming = false, video = false) {
   callMode = video ? 'video' : 'audio';
   $('call-name').textContent = name || 'کاربر';
@@ -3029,6 +3029,7 @@ function cleanupCall(updateServer = true) {
   const stage = $('call-video-stage'); if (stage) stage.hidden = true;
   const camera = $('toggle-camera-button'); if (camera) camera.hidden = true;
   if(callClockTimer)clearInterval(callClockTimer);callClockTimer=null;callStartedAt=0;
+  if(callRingTimeout)clearTimeout(callRingTimeout);callRingTimeout=null;
   $('call-overlay').classList.remove('show');
   callRow = null; callRole = null; callMode = 'audio'; callMuted = false; pendingIncoming = null; seenIceCandidates = new Set(); pendingIceCandidates = [];
 }
@@ -3075,6 +3076,7 @@ async function flushPendingIceCandidates() {
 }
 async function applyCallDocumentUpdate(data) {
   if(!data||!callRow||data.id!==callRow.id)return;
+  callRow={...callRow,...data};
   if(callRole==='caller'&&data.answer&&callPc&&!callPc.remoteDescription){
     try{await callPc.setRemoteDescription(new RTCSessionDescription(data.answer));await flushPendingIceCandidates();$('call-status').textContent='در حال اتصال...';}
     catch(error){console.error('Applying call answer:',error);$('call-status').textContent='دریافت پاسخ تماس ناموفق بود.';}
@@ -3124,6 +3126,7 @@ async function startLimoCall(mode = 'audio') {
     if (updateError) throw updateError;
     createAvatar($('call-avatar'), currentChatAvatar || currentChatName);
     showCallScreen(currentChatName, 'در حال تماس...', false, callMode === 'video');
+    callRingTimeout=setTimeout(()=>{if(callRow?.id===call.id&&callRow.status==='ringing')void window.endCall();},90000);
     watchCallDocument();
   } catch (error) {
     console.error(error); cleanupCall();
@@ -3144,22 +3147,46 @@ function watchIncomingCalls() {
   const receiveCall = row => {
     if (!row) return;
     if (row.status !== 'ringing') {
-      if (pendingIncoming?.id === row.id) { pendingIncoming = null; cleanupCall(false); }
+      if (pendingIncoming?.id === row.id || callRow?.id === row.id) cleanupCall(false);
       return;
     }
+    const createdAt=Date.parse(row.created_at||'');
+    const age=Number.isFinite(createdAt)?Date.now()-createdAt:Infinity;
+    // Never resurrect an abandoned ringing record after account switching or reconnect.
+    if(age>90000){
+      void supabase.from('calls').update({status:'ended',ended_at:new Date().toISOString()}).eq('id',row.id).eq('status','ringing')
+        .then(({error})=>{if(error)console.warn('Expire stale incoming call:',error.message);});
+      if(pendingIncoming?.id===row.id)cleanupCall(false);
+      return;
+    }
+    if(callRow&&callRow.id!==row.id)return;
+    if(pendingIncoming&&pendingIncoming.id!==row.id)return;
     // The INSERT arrives before the caller finishes creating and storing its SDP offer.
     // Keep the pending call record fresh when the follow-up UPDATE delivers that offer.
     if (pendingIncoming?.id === row.id) { pendingIncoming = row; return; }
     pendingIncoming = row;
     createAvatar($('call-avatar'), row.caller_name || 'ل');
     showCallScreen(row.caller_name || 'تماس ورودی', row.offer ? 'تماس ورودی' : 'در حال آماده‌سازی تماس…', true, row.call_type === 'video');
+    if(callRingTimeout)clearTimeout(callRingTimeout);
+    callRingTimeout=setTimeout(()=>{
+      if(pendingIncoming?.id!==row.id)return;
+      void supabase.from('calls').update({status:'ended',ended_at:new Date().toISOString()}).eq('id',row.id).eq('status','ringing')
+        .then(({error})=>{if(error)console.warn('Incoming call timeout:',error.message);});
+      cleanupCall(false);
+      showToast('مهلت پاسخ به تماس تمام شد.');
+    },Math.max(0,90000-age));
   };
   incomingCallChannel = supabase.channel(uniqueTopic('incoming-calls-' + currentUserData.uid))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'calls', filter: `callee_id=eq.${currentUserData.uid}` }, payload => receiveCall(payload.new))
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'calls', filter: `callee_id=eq.${currentUserData.uid}` }, payload => receiveCall(payload.new))
     .subscribe(status => {
       if (status === 'SUBSCRIBED') {
-        supabase.from('calls').select('*').eq('callee_id', currentUserData.uid).eq('status','ringing')
+        const cutoff=new Date(Date.now()-90000).toISOString();
+        void supabase.from('calls').update({status:'ended',ended_at:new Date().toISOString()})
+          .or(`caller_id.eq.${currentUserData.uid},callee_id.eq.${currentUserData.uid}`)
+          .eq('status','ringing').lt('created_at',cutoff)
+          .then(({error})=>{if(error)console.warn('Stale call cleanup:',error.message);});
+        supabase.from('calls').select('*').eq('callee_id', currentUserData.uid).eq('status','ringing').gte('created_at',cutoff)
           .then(({ data, error }) => { if (error) console.warn('Incoming call recovery:', error.message); else (data || []).forEach(receiveCall); });
       }
     });
@@ -3207,12 +3234,24 @@ window.acceptIncomingCall = async () => {
   } finally { incomingCallAccepting = false; }
 };
 window.declineIncomingCall = async () => {
-  if (pendingIncoming) await supabase.from('calls').update({ status: 'declined', ended_at: new Date().toISOString() }).eq('id', pendingIncoming.id);
-  cleanupCall(false);
+  const declining=pendingIncoming;
+  try{
+    if(declining?.id){
+      const {error}=await supabase.from('calls').update({status:'declined',ended_at:new Date().toISOString()}).eq('id',declining.id).eq('status','ringing');
+      if(error)throw error;
+    }
+  }catch(error){console.warn('Decline call update failed:',error);showToast('لغو تماس در سرور ثبت نشد؛ پاک‌سازی خودکار انجام می‌شود.');}
+  finally{cleanupCall(false);}
 };
 window.endCall = async () => {
-  if (callRow) await supabase.from('calls').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', callRow.id);
-  cleanupCall(false);
+  const ending=callRow;
+  try{
+    if(ending?.id){
+      const {error}=await supabase.from('calls').update({status:'ended',ended_at:new Date().toISOString()}).eq('id',ending.id).in('status',['ringing','active']);
+      if(error)throw error;
+    }
+  }catch(error){console.warn('End call update failed:',error);showToast('پایان تماس در سرور ثبت نشد؛ پاک‌سازی خودکار انجام می‌شود.');}
+  finally{cleanupCall(false);}
 };
 window.toggleMute = () => {
   if (!localStream) return; callMuted = !callMuted; localStream.getAudioTracks().forEach(track => { track.enabled = !callMuted; });
