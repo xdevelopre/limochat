@@ -588,5 +588,13 @@ check('2.19.15 pre-auth language selection updates login labels and document dir
 check('2.19.15 switching between sign-in and registration preserves the selected language',authCore.includes("$('auth-title').dataset.mode = isLoginMode ? 'login' : 'register'")&&authCore.includes('window.applyAuthLocale?.()'));
 check('2.19.15 auth layout scrolls safely and keeps language selector visible below the form',authIndex.includes('.auth-screen{justify-content:flex-start;overflow-y:auto')&&authIndex.includes('.auth-language{width:min(390px,100%)'));
 check('2.19.15 app and service worker caches are refreshed for auth language UI',authIndex.includes('limo-core.js?build=21915-auth-language')&&read('sw.js').includes('limo-chat-v2.19.15-auth-language')&&read('sw.js').includes('limo-static-v21915-auth-language'));
+
+const welcomeIndex=read('index.html');
+check('2.19.16 welcome screen is full viewport and no longer uses the old compact welcome card',welcomeIndex.includes('.welcome-screen{--welcome-green:#91d832;position:absolute;inset:0;min-height:100%')&&!welcomeIndex.includes('.welcome-card{'));
+check('2.19.16 welcome screen has full-screen branded hero, decorative chat bubbles and primary account actions',welcomeIndex.includes('class="welcome-art"')&&welcomeIndex.includes('welcome-chat-bubble one')&&welcomeIndex.includes('id="welcome-login"')&&welcomeIndex.includes('id="welcome-register"'));
+check('2.19.16 language picker is in the welcome screen footer and removed from the login form',welcomeIndex.includes('class="welcome-bottom"')&&welcomeIndex.includes('id="auth-language-select"')&&!welcomeIndex.includes('class="auth-language"'));
+check('2.19.16 welcome page copy is localized in Persian English and Arabic',welcomeIndex.includes("welcomeTitle:'Welcome to Limo Chat'")&&welcomeIndex.includes("welcomeTitle:'مرحباً بك في Limo Chat'")&&welcomeIndex.includes('welcomeSubtitle:'));
+check('2.19.16 welcome screen respects reduced motion and compact mobile heights',welcomeIndex.includes('@media(prefers-reduced-motion:reduce){.welcome-logo')&&welcomeIndex.includes('@media(max-height:700px){.welcome-screen'));
+check('2.19.16 entry module and service worker caches are versioned for full-screen welcome',welcomeIndex.includes('limo-core.js?build=21916-fullscreen-welcome')&&read('sw.js').includes('limo-chat-v2.19.16-fullscreen-welcome')&&read('sw.js').includes('limo-static-v21916-fullscreen-welcome'));
 const report = `LimoChat 2.19.11.2 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
