@@ -92,7 +92,7 @@ check('2.16.6 settings profile identity and avatar controls are rendered',app.in
 check('v2.15 UI layer is not injected over the original v2.13 interface',!app.includes("await import('./src/limo-v2-15-ui.js"));
 check('v2.13 five-tab navigation remains in original document markup',app.includes("switchTab('main',this)")&&app.includes("switchTab('calls',this)")&&app.includes("switchTab('apps',this)")&&app.includes("switchTab('settings',this)")&&app.includes("switchTab('profile',this)") );
 check('v2.14 feature modules load on demand while the v2.15 UI override stays disabled',app.includes('await window.ensureLimoV2(key)')&&app.includes("workspace: { file: './limo-v2-14.js?build=21806-workspace'")&&!app.includes("await import('./src/limo-v2-15-ui.js"));
-check('module loader resolves sibling feature modules relative to the extracted core',app.includes("core: { file: './limo-v2.js?build=22004-fast-start'")&&app.includes('new URL(spec.file, import.meta.url)'));
+check('module loader resolves sibling feature modules relative to the extracted core',app.includes("core: { file: './limo-v2.js?build=22009-scheduled-cron'")&&app.includes('new URL(spec.file, import.meta.url)'));
 check('module loader uses one shared dynamic import per module, without duplicate preflight downloads',app.includes('const importTask = import(moduleUrl.href)')&&app.includes('limoModulePromises.has(name)')&&app.includes('limoModulePromises.delete(name)')&&!app.includes('const probe = await fetch(moduleUrl'));
 check('module loader gives a useful file protocol warning',app.includes("location.protocol === 'file:'")&&app.includes('HTTPS'));
 check('module file exists beside index.html',fs.existsSync(path.join(root,'src/limo-v2.js')));
@@ -224,7 +224,7 @@ check('All App Center and new roadmap routes are included in lazy loading',['app
 check('2.17.1 preserves v2.13 base HTML and CSS shell',app.includes('<title>LimoChat</title>')&&app.includes('.bottom-nav{position:absolute;bottom:0')&&app.includes('.settings-v205{background:var(--bg)')&&app.includes('id="screen-settings"'));
 check('2.16.6 preserves the five requested bottom tabs', ['چت‌ها','تماس‌ها','برنامه‌ها','تنظیمات','پروفایل'].every(x=>app.includes(x)));
 check('2.16.6 preserves bounded current session initialization',app.includes('async function applySession(session)')&&app.includes('sessionInitPromise'));
-check('2.16.6 loads the v2.14 feature add-on lazily with the restored v2.13 shell',app.includes('limo-v2.js?build=22004-fast-start')&&app.includes('limo-v2-14.js?build=21806-workspace'));
+check('2.16.6 loads the v2.14 feature add-on lazily with the restored v2.13 shell',app.includes('limo-v2.js?build=22009-scheduled-cron')&&app.includes('limo-v2-14.js?build=21806-workspace'));
 
 check('Limo 2.16.6 Apps tab contains only practical app destinations',app.includes("openSubMenu('games')")&&app.includes("openSubMenu('music')")&&app.includes("openSubMenu('market')")&&app.includes("openSubMenu('news')")&&!app.includes("data-category=\"comms\""));
 check('Limo Live is manual, privacy-disclosed translation handoff',addon.includes('function renderLimoLive()')&&addon.includes('translate.google.com')&&addon.includes('ترجمه خودکار پیام‌های چت نیست'));
@@ -478,7 +478,7 @@ check('2.19.6 versioned JavaScript modules use cache-first service-worker delive
 check('2.19.6 module execution remains ordered to preserve feature registration',read('src/limo-core.js').includes("await loadLimoModule('core')")&&read('src/limo-core.js').includes("await loadLimoModule('workspace')")&&read('src/limo-core.js').includes("await loadLimoModule('roadmap')"));
 check('2.19.8 locale module only translates active UI and observes inserted nodes without full-page scans',read('src/limo-locale.js').includes('node.nodeValue!==translated')&&read('src/limo-locale.js').includes("node.getAttribute(attr)!==translated")&&read('src/limo-locale.js').includes("observer.observe(document.body,{subtree:true,childList:true})")&&!read('src/limo-locale.js').includes('characterData:true')&&read('src/limo-locale.js').includes("document.querySelector('#submenu.active')"));
 check('2.19.8 locale module receives a fresh cache-busting build URL',read('src/limo-core.js').includes('limo-locale.js?build=21918-full-localization')&&read('index.html').includes('LimoChat 2.20.7'));
-check('2.19.8 feature module cache-buster loads the fixed bundle',read('src/limo-core.js').includes('./limo-v2.js?build=22004-fast-start'));
+check('2.19.8 feature module cache-buster loads the fixed bundle',read('src/limo-core.js').includes('./limo-v2.js?build=22009-scheduled-cron'));
 check('2.19.8 voice hold is not stopped by pointer leaving the button',!read('index.html').includes('onpointerleave="cancelComposerPointer()"')&&read('index.html').includes('onpointercancel="cancelComposerPointer()"'));
 check('2.19.8 chat profile opens after ensuring the feature module is loaded',read('src/limo-core.js').includes("await window.ensureLimoV2('core')")&&read('src/limo-core.js').includes('await api.openUser(uid)'));
 check('2.19.8 call signaling catches up on answers missed before Realtime subscription',read('src/limo-core.js').includes("if(status==='SUBSCRIBED')")&&read('src/limo-core.js').includes('applyCallDocumentUpdate(data)')&&read('src/limo-core.js').includes('!callPc.remoteDescription'));
@@ -657,7 +657,7 @@ check('2.20 achievements derive from activity metrics and are not user-editable'
 check('2.20 identity card has QR generation and public profile deep-link handling',lifeModule.includes("import('https://esm.sh/qrcode@1.5.4?bundle')")&&lifeModule.includes("searchParams.set('limoid'")&&lifeModule.includes('openScannedProfile'));
 check('2.20 AI Companion and Rooms reuse existing LimoV2 features',lifeModule.includes('window.LimoV2?.renderAI?.()')&&lifeModule.includes('window.LimoV2?.renderWorld?.()')&&lifeModule.includes('window.LimoV2?.renderSpace?.()')&&lifeModule.includes('not connected to a generative cloud model'));
 check('2.20 Life data tables enable RLS and deny anonymous access',lifeSql.includes('enable row level security')&&lifeSql.includes('revoke all on public.limo_life_moments from anon,public')&&lifeSql.includes('revoke all on public.limo_life_interests from anon,public'));
-check('2.20 service worker pre-caches the Life module and versions its runtime cache',read('sw.js').includes("'./src/limo-life.js'")&&read('sw.js').includes('limo-chat-v2.20.9-scheduled-cron')&&read('sw.js').includes('limo-life\\.js'));
+check('2.20 service worker pre-caches the Life module and versions its runtime cache',read('sw.js').includes("'./src/limo-life.js?build=22004-fast-start'")&&read('sw.js').includes('limo-chat-v2.20.9-scheduled-cron')&&read('sw.js').includes('limo-life\\.js'));
 
 
 check('2.20 app version is synchronized across HTML and the PWA manifest',read('index.html').includes('name="limo-version" content="2.20.9"')&&read('index.html').includes('LimoChat 2.20.9<br>')&&read('manifest.json').includes('Limo Chat 2.20.9'));
@@ -685,7 +685,7 @@ check('2.20.3 clearing the boot watchdog also reveals welcome instead of leaving
 check('2.20.7 font is no longer high-priority preloaded and uses swap rendering',!read('index.html').includes('rel="preload" href="./assets/fonts/Vazirmatn[wght].ttf"')&&read('index.html').includes('font-display:swap'));
 check('2.20.7 service worker registers after first paint rather than waiting for window.load',read('index.html').includes('requestIdleCallback(register, { timeout: 1800 })')&&!read('src/limo-core.js').includes("window.addEventListener('load', () => navigator.serviceWorker.register"));
 check('2.20.7 service worker app-shell install bounds each request and tolerates optional asset failures',read('sw.js').includes('new AbortController()')&&read('sw.js').includes('timeoutMs = absoluteUrl.includes(\'limo-core.js\') ? 7000 : 3000')&&read('sw.js').includes('setTimeout(() => controller.abort(), timeoutMs)')&&read('sw.js').includes('Promise.all(APP_SHELL.map')&&read('sw.js').includes('new URL(path, self.registration.scope).href'));
-check('2.20.7 service worker keeps essential app pages and Limo Life in the shell cache',read('sw.js').includes("'./index.html'")&&read('sw.js').includes("'./offline.html'")&&read('sw.js').includes("'./src/limo-life.js'"));
+check('2.20.7 service worker keeps essential app pages and Limo Life in the shell cache',read('sw.js').includes("'./index.html'")&&read('sw.js').includes("'./offline.html'")&&read('sw.js').includes("'./src/limo-life.js?build=22004-fast-start'"));
 check('2.20.7 service worker serves cached SDK and icon CDN assets cache-first',read('sw.js').includes("if (cached) return cached;")&&read('sw.js').includes("'cdn.jsdelivr.net'")&&read('sw.js').includes("'unpkg.com'")&&read('sw.js').includes("'esm.sh'"));
 
 
