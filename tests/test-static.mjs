@@ -549,7 +549,7 @@ check('2.19.11.2 switching selected users clears old public data and cancels in-
 check('2.19.11 room list requests have an independent race guard',adminChatsHtml.includes('adminChatRoomRequestId=0')&&adminChatsHtml.includes('const requestId=++adminChatRoomRequestId'));
 
 
-const v21913FreeMediaSql=read('supabase/migrations/20261206081500_limo_v2_19_13_free_attachment_support.sql');
+const v21913FreeMediaSql=read('supabase/migrations/20261206081537_limo_v2_19_13_free_attachment_support.sql');
 check('2.19.13 legacy media gate accepts safe Free file types while enforcing Free and Premium size tiers',v21913FreeMediaSql.includes("('image','audio','video','file')")&&v21913FreeMediaSql.includes('v_max_attachment:=case when v_is_premium then 41943040 else 1048576 end')&&v21913FreeMediaSql.includes("v_extension not in ('pdf','zip','rar')")&&v21913FreeMediaSql.includes('premium_expires_at>now()'));
 const v21913Index=read('index.html');
 const v21913Core=read('src/limo-core.js');
