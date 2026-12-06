@@ -1,7 +1,7 @@
-const CACHE_NAME = 'limo-chat-v2.20.6-resilient-start';
+const CACHE_NAME = 'limo-chat-v2.20.7-message-reliability';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22006-resilient-start';
+const CORE_ENTRY = './src/limo-core.js?build=22007-message-reliability';
 const CORE_URL = new URL(CORE_ENTRY, self.registration.scope).href;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
