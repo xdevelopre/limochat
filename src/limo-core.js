@@ -365,17 +365,30 @@ window.toggleAuthMode = () => {
 };
 window.autoResizeMessageInput = element => {
   if (!element) return;
-  element.style.height = 'auto';
   const maxHeight = 112;
-  element.style.height = Math.min(Math.max(element.scrollHeight, 44), maxHeight) + 'px';
+  element.style.height = 'auto';
+  const nextHeight = Math.min(Math.max(element.scrollHeight, 44), maxHeight);
+  element.style.height = nextHeight + 'px';
+  element.style.overflowY = element.scrollHeight > maxHeight ? 'auto' : 'hidden';
   if (!element.value) element.scrollTop = 0;
 };
 window.resetMessageComposer = element => {
   if (!element) return;
   element.value = '';
-  window.autoResizeMessageInput(element);
+  // Reset immediately; then measure again after the browser recalculates
+  // the textarea's font/layout so a previously long message cannot leave
+  // an empty, oversized composer behind.
+  element.style.height = '44px';
+  element.style.overflowY = 'hidden';
   element.scrollTop = 0;
   window.updateComposerActionButton?.();
+  const resize = () => {
+    if (!element.isConnected || element.value) return;
+    element.style.height = '44px';
+    window.autoResizeMessageInput(element);
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(resize);
+  else setTimeout(resize, 0);
 };
 window.LimoV2Ready = null;
 
@@ -1965,24 +1978,43 @@ window.openChatRoom = async (id, name, avatar, participants = [], type = null) =
   currentChatId = id; currentChatType = type || (id === 'global' ? 'global' : id === 'bot' ? 'bot' : 'private'); window.__limoNotificationChatKey = id; void markChatRead(id);
   currentChatName = name || 'گفتگو'; currentChatAvatar = avatar || 'ل'; currentChatParticipants = participants;
   window.applyChatWallpaper?.();
-  if (currentChatType === 'private' && !currentChatParticipants.length) {
-    try {
-      const { data, error } = await supabase.from('chat_members').select('user_id').eq('chat_id', id);
-      if (error) throw error;
-      currentChatParticipants = (data || []).map(row => row.user_id);
-    } catch (error) {
-      console.warn('Chat participants could not be refreshed; opening chat with available metadata:', error);
-      showToast('اطلاعات اعضا موقتاً دریافت نشد؛ گفتگو باز می‌شود.');
-    }
-  }
   createAvatar($('room-avatar'), currentChatAvatar); $('room-name').textContent = currentChatName;
   $('room-status').textContent = currentChatType === 'bot' ? 'دستیار داخل برنامه' : currentChatType === 'global' ? 'گفتگوی عمومی' : 'گفتگوی خصوصی';
-  if(currentChatType==='private'){const other=currentChatParticipants.find(uid=>uid!==currentUserData.uid);if(other){supabase.rpc('limo_get_presence',{p_target_user:other}).then(({data,error})=>{if(error){console.warn('Presence lookup:',error.message);return;}if(currentChatId!==id)return;if(!data){$('room-status').textContent='وضعیت آخرین بازدید در دسترس نیست';return;}const age=Date.now()-Date.parse(data);$('room-status').textContent=age<120000?'آنلاین':('آخرین بازدید '+new Date(data).toLocaleString(userPrefs.locale==='en'?'en-US':'fa-IR',{dateStyle:'short',timeStyle:'short'}));}).catch(e=>console.warn('Presence lookup:',e));}}
-  const callButton=$('call-button');callButton.style.display=currentChatType==='private'?'grid':'none';callButton.disabled=currentChatType!=='private'||currentChatParticipants.length!==2;callButton.title=callButton.disabled?'تماس فقط در گفتگوی خصوصی دونفره فعال است':'شروع تماس صوتی';callButton.setAttribute('aria-label',callButton.title);
+  const callButton=$('call-button');
+  const updateCallButton=()=>{if(!callButton)return;callButton.style.display=currentChatType==='private'?'grid':'none';callButton.disabled=currentChatType!=='private'||currentChatParticipants.length!==2;callButton.title=callButton.disabled?'تماس فقط در گفتگوی خصوصی دونفره فعال است':'شروع تماس صوتی';callButton.setAttribute('aria-label',callButton.title);};
+  updateCallButton();
   replyTarget = null; $('reply-preview').classList.remove('show');
+  // Show the conversation immediately. Participant, presence and optional
+  // metadata reads run in the background instead of blocking navigation.
   window.navigateTo('chat-room');
   if (currentChatType === 'bot') { resetMessageView(); botRenderedCount = 0; await loadBotMessages(); return; }
   loadMessages(id);
+  const refreshPresence = () => {
+    if (currentChatId !== id || currentChatType !== 'private') return;
+    const other=currentChatParticipants.find(uid=>uid!==currentUserData.uid);
+    if(!other)return;
+    void supabase.rpc('limo_get_presence',{p_target_user:other}).then(({data,error})=>{
+      if(error){console.warn('Presence lookup:',error.message);return;}
+      if(currentChatId!==id)return;
+      if(!data){$('room-status').textContent='وضعیت آخرین بازدید در دسترس نیست';return;}
+      const age=Date.now()-Date.parse(data);
+      $('room-status').textContent=age<120000?'آنلاین':('آخرین بازدید '+new Date(data).toLocaleString(userPrefs.locale==='en'?'en-US':'fa-IR',{dateStyle:'short',timeStyle:'short'}));
+    }).catch(error=>console.warn('Presence lookup:',error));
+  };
+  if (currentChatType === 'private' && !currentChatParticipants.length) {
+    void supabase.from('chat_members').select('user_id').eq('chat_id', id).then(({data,error})=>{
+      if(error)throw error;
+      if(currentChatId!==id)return;
+      currentChatParticipants=(data||[]).map(row=>row.user_id);
+      updateCallButton();
+      refreshPresence();
+    }).catch(error=>{
+      console.warn('Chat participants could not be refreshed:',error);
+      if(currentChatId===id)showToast('اطلاعات اعضا موقتاً در دسترس نیست؛ گفتگو همچنان فعال است.');
+    });
+  } else {
+    refreshPresence();
+  }
 };
 window.closeChatRoom = () => {
   if(reportSelectionMode)window.cancelReportSelection();
@@ -2010,7 +2042,7 @@ async function readCachedMessagePage(owner, cacheKey) {
 async function fetchCurrentMessages(chatId, before = null) {
   const table = currentChatType === 'global' ? 'global_messages' : 'messages';
   const owner = currentUserData?.uid;
-  const cacheKey = 'v2.19.10:' + String(currentChatType || 'private') + ':' + String(chatId) + (before ? ':older:' + before.id : '');
+  const cacheKey = 'v2.20.8:' + String(currentChatType || 'private') + ':' + String(chatId) + (before ? ':older:' + before.id : '');
   if (!navigator.onLine && owner && window.LimoOffline && !before) {
     const cached = await readCachedMessagePage(owner, cacheKey);
     if (cached) return cached;
@@ -2045,22 +2077,43 @@ async function fetchCurrentMessages(chatId, before = null) {
   const senderIds = [...new Set(visibleRows.filter(row => row.sender_name !== 'کاربر ناشناس').map(row => row.sender_id).filter(Boolean))];
   const profilesById = new Map();
   const officialBadgesById = new Map();
-  const profileRequest = senderIds.length ? Promise.all([
-    supabase.from('profiles').select('id,username,display_name,avatar_url').in('id', senderIds),
-    supabase.from('limo_official_accounts').select('user_id,badge_label').in('user_id', senderIds)
-  ]) : Promise.resolve([{ data: [], error: null }, { data: [], error: null }]);
-  const pinsRequest = table === 'messages' && owner
-    ? supabase.from('limo_message_pins').select('message_id').eq('user_id', owner).eq('chat_id', chatId)
-    : Promise.resolve({ data: [], error: null });
-  const [[profileResult, officialResult], pinsResult] = await Promise.all([profileRequest, pinsRequest]);
-  if (profileResult.error) console.warn('Public sender profiles unavailable:', profileResult.error.message);
-  (profileResult.data || []).forEach(profile => profilesById.set(profile.id, profile));
-  if (!officialResult.error) (officialResult.data || []).forEach(row => {
+  // Sender profiles, badges and pin markers are presentation metadata only.
+  // A slow/blocked optional query must never turn a successful message-page read
+  // into the visible "could not load messages" error.
+  const enrichmentTasks = [
+    senderIds.length
+      ? supabase.from('profiles').select('id,username,display_name,avatar_url').in('id', senderIds)
+      : Promise.resolve({ data: [], error: null }),
+    senderIds.length
+      ? supabase.from('limo_official_accounts').select('user_id,badge_label').in('user_id', senderIds)
+      : Promise.resolve({ data: [], error: null }),
+    table === 'messages' && owner
+      ? supabase.from('limo_message_pins').select('message_id').eq('user_id', owner).eq('chat_id', chatId)
+      : Promise.resolve({ data: [], error: null })
+  ];
+  const enrichmentPromise = Promise.allSettled(enrichmentTasks);
+  let enrichmentTimer;
+  const enrichmentResults = await Promise.race([
+    enrichmentPromise,
+    new Promise(resolve => { enrichmentTimer = setTimeout(() => resolve(null), 1800); })
+  ]);
+  clearTimeout(enrichmentTimer);
+  const [profileState, officialState, pinsState] = enrichmentResults || [];
+  const profileResult = profileState?.status === 'fulfilled' ? profileState.value : null;
+  const officialResult = officialState?.status === 'fulfilled' ? officialState.value : null;
+  const pinsResult = pinsState?.status === 'fulfilled' ? pinsState.value : null;
+  if (!enrichmentResults) console.info('Optional message metadata skipped to keep message loading responsive.');
+  if (profileState?.status === 'rejected') console.warn('Sender profile metadata request failed:', profileState.reason);
+  if (profileResult?.error) console.warn('Public sender profiles unavailable:', profileResult.error.message);
+  (profileResult?.data || []).forEach(profile => profilesById.set(profile.id, profile));
+  if (officialState?.status === 'rejected') console.warn('Official badge metadata request failed:', officialState.reason);
+  if (!officialResult?.error) (officialResult?.data || []).forEach(row => {
     if (row.badge_label) officialBadgesById.set(row.user_id, row.badge_label);
   });
   const pinnedMessageIds = new Set();
-  if (pinsResult.error) console.warn('Pinned message metadata unavailable:', pinsResult.error.message);
-  else (pinsResult.data || []).forEach(row => pinnedMessageIds.add(row.message_id));
+  if (pinsState?.status === 'rejected') console.warn('Pinned message metadata request failed:', pinsState.reason);
+  if (pinsResult?.error) console.warn('Pinned message metadata unavailable:', pinsResult.error.message);
+  else (pinsResult?.data || []).forEach(row => pinnedMessageIds.add(row.message_id));
   const messages = visibleRows.slice().reverse().map(row => ({
     ...mapMessage(row, profilesById.get(row.sender_id)),
     officialBadge: officialBadgesById.get(row.sender_id) || '',
