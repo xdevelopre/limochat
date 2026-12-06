@@ -2098,6 +2098,22 @@ function setMessagesPlaceholder(text) {
   if (!box) { box = document.createElement('div'); box.className = 'empty-state'; root.appendChild(box); }
   box.textContent = text;
 }
+function setMessagesErrorPlaceholder(text, chatId) {
+  setMessagesPlaceholder(text);
+  const box = $('messages')?.querySelector(':scope > .empty-state');
+  if (!box) return;
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'btn outline';
+  retry.textContent = 'تلاش دوباره';
+  retry.style.marginTop = '12px';
+  retry.addEventListener('click', () => {
+    retry.disabled = true;
+    retry.textContent = 'در حال تلاش…';
+    void loadMessages(chatId);
+  }, { once: true });
+  box.appendChild(retry);
+}
 function signedMediaLifetimeSeconds(expiresAt) {
   if (!expiresAt) return 60;
   const remaining = Date.parse(expiresAt) - Date.now();
@@ -2202,7 +2218,7 @@ async function loadMessages(chatId) {
     if (currentChatType === 'private' && userPrefs.readReceipts) supabase.rpc('mark_chat_messages_read', { target_chat: chatId }).then(({ error }) => { if (error) console.warn('Read receipts:', error.message); });
   } catch (error) {
     console.error('Messages:', error);
-    setMessagesPlaceholder('دریافت پیام‌ها انجام نشد. لطفاً دوباره تلاش کنید.');
+    setMessagesErrorPlaceholder('دریافت پیام‌ها انجام نشد. اتصال را بررسی و دوباره تلاش کنید.', chatId);
   }
 }
 async function renderMessagesFromServer(chatId) {
@@ -2234,7 +2250,7 @@ async function renderMessagesFromServer(chatId) {
     applyMessages(rows);
   } catch (error) {
     console.error(error);
-    if (messagesInitialRender && epoch === messageViewEpoch) setMessagesPlaceholder('دریافت پیام‌ها انجام نشد. لطفاً دوباره تلاش کنید.');
+    if (messagesInitialRender && epoch === messageViewEpoch) setMessagesErrorPlaceholder('دریافت پیام‌ها انجام نشد. اتصال را بررسی و دوباره تلاش کنید.', chatId);
     else showToast('به‌روزرسانی پیام‌ها ناموفق بود');
   }
 }
