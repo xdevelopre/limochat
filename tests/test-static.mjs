@@ -594,10 +594,8 @@ check('2.19.16 welcome screen is full viewport and no longer uses the old compac
 check('2.19.16 welcome screen has full-screen branded hero, decorative chat bubbles and primary account actions',welcomeIndex.includes('class="welcome-art"')&&welcomeIndex.includes('welcome-chat-bubble one')&&welcomeIndex.includes('id="welcome-login"')&&welcomeIndex.includes('id="welcome-register"'));
 check('2.19.16 language picker is in the welcome screen footer and removed from the login form',welcomeIndex.includes('class="welcome-bottom"')&&welcomeIndex.includes('id="auth-language-select"')&&!welcomeIndex.includes('class="auth-language"'));
 check('2.19.16 welcome page copy is localized in Persian English and Arabic',welcomeIndex.includes("welcomeTitle:'Welcome to Limo Chat'")&&welcomeIndex.includes("welcomeTitle:'مرحباً بك في Limo Chat'")&&welcomeIndex.includes('welcomeSubtitle:'));
-check('2.19.16 welcome screen respects reduced motion and compact mobile heights',welcomeIndex.includes('@media(prefers-reduced-motion:reduce){.welcome-logo,.welcome-art:before,.welcome-art:after,.welcome-chat-bubble')&&welcomeIndex.includes('@media(max-height:700px){.welcome-screen'));
+check('2.19.16 welcome screen respects reduced motion and compact mobile heights',welcomeIndex.includes('@media(prefers-reduced-motion:reduce){.welcome-logo,.welcome-art:before,.welcome-art:after,.welcome-chat-bubble')&&welcomeIndex.includes('@media(max-height:700px){.welcome-chat-bubble'));
 check('2.19.16 entry module and service worker caches are versioned for full-screen welcome',welcomeIndex.includes('limo-core.js?build=21917-message-recovery')&&read('sw.js').includes('limo-chat-v2.19.17-message-recovery')&&read('sw.js').includes('limo-static-v21917-message-recovery'));
-const report = `LimoChat 2.19.11.2 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
-fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
 
 
 const v21917Core=read('src/limo-core.js'),v21917Index=read('index.html');
@@ -605,3 +603,6 @@ check('2.19.17 sends confirmed message rows into the active UI immediately after
 check('2.19.17 duplicate message recovery fetches the complete row before rendering',v21917Core.includes(".eq('client_message_id', payload.client_message_id).maybeSingle()")&&v21917Core.includes('insertedRow = duplicate'));
 check('2.19.17 send action reports missing chat context instead of silently dropping text',v21917Core.includes('گفتگوی فعالی برای ارسال پیام انتخاب نشده است.'));
 check('2.19.17 welcome actions are constrained on mobile and orbiting chat shapes animate around the logo',v21917Index.includes('.welcome-actions{width:min(100%,340px)')&&v21917Index.includes('@keyframes welcomeOrbit')&&v21917Index.includes('animation:welcomeOrbit'));
+
+const report = `LimoChat 2.19.11.2 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
+fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
