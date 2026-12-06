@@ -1615,6 +1615,7 @@ window.openChatRoom = async (id, name, avatar, participants = [], type = null) =
     if(!restored)showToast('بازگردانی گفتگو در فهرست ذخیره نشد.');
     lastChatListSig='';
   }
+  if(reportSelectionMode)window.cancelReportSelection();
   currentChatId = id; currentChatType = type || (id === 'global' ? 'global' : id === 'bot' ? 'bot' : 'private'); window.__limoNotificationChatKey = id; void markChatRead(id);
   currentChatName = name || 'گفتگو'; currentChatAvatar = avatar || 'ل'; currentChatParticipants = participants;
   window.applyChatWallpaper?.();
@@ -1632,6 +1633,7 @@ window.openChatRoom = async (id, name, avatar, participants = [], type = null) =
   loadMessages(id);
 };
 window.closeChatRoom = () => {
+  if(reportSelectionMode)window.cancelReportSelection();
   clearTimeout(messageRefreshTimer);
   if (messageChannel) removeChannel(messageChannel); messageChannel = null;
   currentChatId = null; window.__limoNotificationChatKey = null; replyTarget = null; messageViewEpoch++; lastChatListSig=''; renderChatList(chatListCache); window.navigateTo('main');
@@ -1905,7 +1907,7 @@ function buildMessageEl(message, animate) {
     img.addEventListener('error', () => frame.classList.add('loaded'));
     frame.appendChild(img); bubble.appendChild(frame);
     loadSignedImage(img, message.imagePath, message.expiresAt);
-    frame.addEventListener('click', event => { event.stopPropagation(); if (img.src) window.open(img.src, '_blank', 'noopener'); });
+    frame.addEventListener('click', event => { event.stopPropagation(); if(reportSelectionMode){toggleSelectedReportMessage(message);return;} if (img.src) window.open(img.src, '_blank', 'noopener'); });
   }
   if (message.attachmentPath && message.attachmentType === 'audio') {
     const audioWrap = document.createElement('div'); audioWrap.className = 'limo-audio-wrap';
