@@ -188,7 +188,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.20.7', buildId: '22007-message-reliability' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.20.8', buildId: '22008-resilient-messaging' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -1970,8 +1970,9 @@ window.openChatRoom = async (id, name, avatar, participants = [], type = null) =
     hiddenChats.delete(chatKey);
     saveSet(hiddenKey(),hiddenChats);
     const pins=getSet(pinKey());
-    const restored=await saveChatState(chatKey,pins.has(chatKey),false,archivedChatKeys.has(chatKey));
-    if(!restored)showToast('بازگردانی گفتگو در فهرست ذخیره نشد.');
+    void saveChatState(chatKey,pins.has(chatKey),false,archivedChatKeys.has(chatKey)).then(restored=>{
+      if(!restored && currentChatId===id)showToast('بازگردانی گفتگو در فهرست ذخیره نشد.');
+    }).catch(error=>console.warn('Hidden chat restore state:',error));
     lastChatListSig='';
   }
   if(reportSelectionMode)window.cancelReportSelection();
