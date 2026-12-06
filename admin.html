@@ -249,11 +249,11 @@ th{background:#f4f8ef}
 </div>
 <div id="adminChatSelectedDetails" class="admin-chat-selected-grid"></div>
 <div class="admin-chat-recovery" style="margin-top:12px;padding:12px;border:1px solid #e8efdf;border-radius:12px;background:var(--card,#fff)">
- <b>کد بازیابی بدون ایمیل</b>
- <p class="muted" style="font-size:12px;margin:6px 0 10px">پس از احراز هویت صاحب حساب، کد یک‌بارمصرف ۱۰ دقیقه‌ای صادر کنید. کاربر خودش رمز دائمی را تعیین می‌کند.</p>
+ <b>کد ورود یک‌باره بدون تغییر رمز</b>
+ <p class="muted" style="font-size:12px;margin:6px 0 10px">پس از احراز هویت صاحب حساب، کد ورود یک‌بارمصرف ۱۰ دقیقه‌ای صادر کنید. این کد فقط یک نشست واقعی Supabase برای صاحب حساب ایجاد می‌کند و رمز اصلی را تغییر نمی‌دهد.</p>
  <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin:8px 0"><input id="adminRecoveryIdentityVerified" type="checkbox"> هویت صاحب حساب را بررسی کردم.</label>
  <input id="adminRecoveryVerificationMethod" type="text" maxlength="180" placeholder="روش احراز هویت (مثلاً تماس با شمارهٔ ثبت‌شده)" style="width:100%;margin:6px 0;padding:10px;border-radius:9px;border:1px solid var(--border)">
- <button id="adminChatSendRecoveryBtn" class="secondary" type="button">صدور کد ۱۰ دقیقه‌ای</button>
+ <button id="adminChatSendRecoveryBtn" class="secondary" type="button">صدور کد ورود ۱۰ دقیقه‌ای</button>
  <div id="adminChatRecoveryCode" class="status hidden" dir="ltr" style="font-size:20px;letter-spacing:2px;text-align:center;font-weight:700"></div>
  <button id="adminChatCopyRecoveryBtn" class="secondary hidden" type="button">کپی کد</button>
  <div id="adminChatRecoveryStatus" class="status">ابتدا حساب کاربری را انتخاب کنید.</div>
@@ -1227,7 +1227,7 @@ $('adminChatSendRecoveryBtn').onclick=async()=>{
   $('adminChatRecoveryCode').classList.remove('hidden');
   $('adminChatCopyRecoveryBtn').classList.remove('hidden');
   const expiry=new Date(data.expires_at).toLocaleTimeString('fa-IR');
-  status('adminChatRecoveryStatus','کد فقط همین بار نمایش داده می‌شود و تا ساعت '+expiry+' اعتبار دارد. آن را فقط به صاحب حساب بدهید.','success');
+  status('adminChatRecoveryStatus','کد ورود فقط یک‌بار قابل استفاده است و تا ساعت '+expiry+' اعتبار دارد. آن را فقط به صاحب حساب بدهید.','success');
  }catch(e){err('adminChatRecoveryStatus',e);}
  finally{button.disabled=false;}
 };
