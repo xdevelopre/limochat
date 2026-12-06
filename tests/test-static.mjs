@@ -43,6 +43,7 @@ check('2.19.21 purchase requests refresh server pricing and include the selected
 check('2.19.21 premium page exposes selectable plan cards and live account expiry state',premiumClient.includes('data-premium-plan')&&premiumClient.includes('premium-expiry-date')&&premiumClient.includes('premium-expiry-remaining'));
 check('2.19.21 app core, premium module and service worker use a fresh release cache',read('index.html').includes('22008-resilient-messaging')&&read('src/limo-core.js').includes('22008-resilient-messaging')&&read('sw.js').includes('limo-chat-v2.20.8-resilient-messaging'));
 
+check('2.20.8 Limo Life is cached using the exact versioned module URL',read('sw.js').includes("'./src/limo-life.js?build=22004-fast-start'")&&!read('sw.js').includes("'./src/limo-life.js',"));
 nodeCheck(read('src/limo-core.js'),'LimoChat 2.19.18 extracted core module syntax');
 nodeCheck(read('src/limo-logger.js'),'Limo client logger module syntax');
 nodeCheck(read('src/limo-admin-logs.js'),'Limo admin logs module syntax');
