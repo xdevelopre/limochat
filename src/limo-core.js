@@ -64,7 +64,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.19.21', buildId: '21921-premium-page' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.20.0', buildId: '22000-limo-life' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -273,11 +273,12 @@ window.LimoPerformanceDiagnostics = {
   snapshot: () => ({modules:limoModuleLoadHistory.map(item=>({...item})),longTasks:limoLongTaskHistory.map(item=>({...item})),longTaskSupported:limoLongTaskSupported})
 };
 const limoModuleDefinitions = {
-  core: { file: './limo-v2.js?build=21921-premium-page', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
+  core: { file: './limo-v2.js?build=22000-limo-life', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
   workspace: { file: './limo-v2-14.js?build=21806-workspace', global: 'LimoV214', label: 'فضای کاری' },
   roadmap: { file: './limo-v2-17-5.js?build=21806-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
   appcenter: { file: './limo-app-center.js?build=21806-appcenter', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
-  locale: { file: './limo-locale.js?build=21918-full-localization', global: 'LimoLocale', label: 'زبان برنامه' }
+  locale: { file: './limo-locale.js?build=21918-full-localization', global: 'LimoLocale', label: 'زبان برنامه' },
+  life: { file: './limo-life.js?build=22000-limo-life', global: 'LimoLife', label: 'Limo Life' }
 };
 function loadLimoModule(name) {
   const spec = limoModuleDefinitions[name];
@@ -317,6 +318,7 @@ const limoWorkspaceFeatures = new Set([
 ]);
 const limoRoadmapFeatures = new Set(['calendar','saved','video','support','worldplus','stickers']);
 const limoAppCenterFeatures = new Set(['appcenter','apps','games','market','music','news','video']);
+const limoLifeFeatures = new Set(['life']);
 function preloadLimoModule(name) {
   const spec = limoModuleDefinitions[name];
   if (!spec || window[spec.global] || limoModulePromises.has(name)) return;
@@ -333,6 +335,7 @@ function preloadLimoModuleChain(feature) {
     if (limoWorkspaceFeatures.has(feature) || limoRoadmapFeatures.has(feature) || limoAppCenterFeatures.has(feature)) names.push('workspace');
     if (limoRoadmapFeatures.has(feature) || limoAppCenterFeatures.has(feature)) names.push('roadmap');
     if (limoAppCenterFeatures.has(feature)) names.push('appcenter');
+    if (limoLifeFeatures.has(feature)) names.push('life');
     if (feature === 'language' || (userPrefs.locale && userPrefs.locale !== 'fa')) names.push('locale');
   }
   [...new Set(names)].forEach(preloadLimoModule);
@@ -357,6 +360,9 @@ window.ensureLimoV2 = async (feature = 'stickers') => {
   if (limoAppCenterFeatures.has(feature)) {
     await loadLimoModule('appcenter');
   }
+  if (limoLifeFeatures.has(feature)) {
+    await loadLimoModule('life');
+  }
   if (feature === 'language' || (userPrefs.locale && userPrefs.locale !== 'fa')) {
     const locale = await loadLimoModule('locale');
     window.LimoV2?.applyBasicLocale?.(userPrefs.locale || 'fa',document.body);
@@ -372,7 +378,7 @@ window.openSubMenu = async key => {
   if (!currentUserData) return openAuth();
   const featureKeys=['world','ai','space','mini','schedule','calendar','saved','video','support','premium','language','limoid','install','diagnostics',
     'appcenter','shell','secure','contacts','worldplus','games','music','market','search','news','posters',
-    'live','decision','voice','inbox','offline','studio','reputation','privacy','sessions'];
+    'live','decision','voice','inbox','offline','studio','reputation','privacy','sessions','life'];
   const epoch = ++submenuLoadEpoch;
   const panel = $('submenu'), title = $('submenu-title'), body = $('submenu-body');
   panel.classList.add('active');
@@ -3847,6 +3853,9 @@ window.LimoCore = {
 // workspace is ready. modulepreload fetches bundles concurrently; execution
 // remains ordered by ensureLimoV2 so renderSubMenu wrappers stay deterministic.
 window.addEventListener('limo:session-ready', () => {
+  if (new URLSearchParams(location.search).has('limoid')) {
+    void window.ensureLimoV2('life').catch(error => console.warn('Limo ID deep-link:',error));
+  }
   let warmed = false;
   const warmModules = () => {
     if (warmed || document.visibilityState === 'hidden') return;

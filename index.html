@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="limo-version" content="2.19.18">
+<meta name="limo-version" content="2.20.0">
 <meta name="theme-color" content="#a7ef45">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" id="limo-favicon" href="./favicon.svg" type="image/svg+xml">
@@ -727,6 +727,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
       <div class="apps-categories" role="tablist"><button class="active" data-app-filter="all" onclick="setLimoAppCategory('all',this)">همه</button><button data-app-filter="entertainment" onclick="setLimoAppCategory('entertainment',this)">سرگرمی</button><button data-app-filter="shopping" onclick="setLimoAppCategory('shopping',this)">فروشگاه</button><button data-app-filter="utility" onclick="setLimoAppCategory('utility',this)">ابزارها</button></div>
       <div class="apps-section-title"><div><h3>برنامه‌های کاربردی</h3><small>سرگرمی، خرید و ابزارهای روزمره</small></div><span>لیمو چت</span></div>
       <div class="apps-catalog" id="apps-catalog">
+        <button class="app-store-card" data-category="utility" data-search="Limo Life زندگی دیجیتال لحظه علایق دستاوردها" onclick="openSubMenu('life')"><span class="app-store-icon tone-green"><i class="fa-solid fa-leaf"></i></span><span class="app-store-info"><b>Limo Life</b><small>فضای شخصی، نبض روزانه، لحظه‌ها و دستاوردها</small><em>ابزار · همگام با حساب</em></span></button>
         <button class="app-store-card" data-category="entertainment" data-search="بازی games dice number" onclick="openSubMenu('games')"><span class="app-store-icon tone-purple"><i class="fa-solid fa-gamepad"></i></span><span class="app-store-info"><b>بازی‌های لیمو</b><small>بازی تاس و حدس عدد</small><em>سرگرمی · داخلی</em></span></button>
         <button class="app-store-card" data-category="entertainment" data-search="موسیقی music audio player" onclick="openSubMenu('music')"><span class="app-store-icon tone-indigo"><i class="fa-solid fa-music"></i></span><span class="app-store-info"><b>موزیک</b><small>پخش فایل‌های صوتی دستگاه</small><em>سرگرمی · محلی</em></span></button>
         <button class="app-store-card" data-category="shopping" data-search="فروشگاه بازارچه market shop product" onclick="openSubMenu('market')"><span class="app-store-icon tone-orange"><i class="fa-solid fa-shop"></i></span><span class="app-store-info"><b>فروشگاه لیمو</b><small>آگهی محصولات و ارتباط با فروشنده</small><em>فروشگاه · بدون پرداخت آنلاین</em></span></button>
@@ -885,7 +886,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 })();
 </script>
 <script src="./src/offline.js"></script>
-<script type="module" src="./src/limo-core.js?build=21921-premium-page"></script>
+<script type="module" src="./src/limo-core.js?build=22000-limo-life"></script>
 
 
 
