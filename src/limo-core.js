@@ -1,11 +1,113 @@
 import { installLimoLogger } from './limo-logger.js?build=21812-logger';
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+// Load the browser SDK from multiple CDN formats concurrently.
+// A blocked/slow esm.sh request must not prevent login or the welcome screen.
+const SUPABASE_SDK_VERSION = '2.120.0';
+function withBootTimeout(promise, timeoutMs, label) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error(label + ' timed out'));
+    }, timeoutMs);
+    Promise.resolve(promise).then(value => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    }, error => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(error);
+    });
+  });
+}
+function loadSupabaseUmd(url) {
+  if (window.supabase && typeof window.supabase.createClient === 'function') {
+    return Promise.resolve(window.supabase);
+  }
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    let settled = false;
+    const finish = (error, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      script.onload = null;
+      script.onerror = null;
+      if (error) {
+        script.remove();
+        reject(error);
+      } else {
+        resolve(value);
+      }
+    };
+    const timer = setTimeout(() => finish(new Error('Supabase CDN script timed out: ' + url)), 9000);
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    script.src = url;
+    script.onload = () => {
+      const sdk = window.supabase;
+      if (sdk && typeof sdk.createClient === 'function') finish(null, sdk);
+      else finish(new Error('Supabase UMD did not expose createClient: ' + url));
+    };
+    script.onerror = () => finish(new Error('Supabase CDN script failed: ' + url));
+    document.head.append(script);
+  });
+}
+function firstSuccessful(tasks) {
+  return new Promise((resolve, reject) => {
+    let remaining = tasks.length;
+    const errors = [];
+    tasks.forEach(task => {
+      Promise.resolve().then(task).then(resolve, error => {
+        errors.push(error);
+        remaining--;
+        if (!remaining) reject(new Error('Supabase SDK could not load from available CDNs: ' + errors.map(x => x?.message || String(x)).join(' | ')));
+      });
+    });
+  });
+}
+const supabaseSdk = await firstSuccessful([
+  () => withBootTimeout(
+    import('https://esm.sh/@supabase/supabase-js@' + SUPABASE_SDK_VERSION + '?bundle&target=es2020'),
+    9000,
+    'esm.sh'
+  ).then(module => module?.createClient ? module : Promise.reject(new Error('esm.sh bundle has no createClient export'))),
+  () => withBootTimeout(
+    loadSupabaseUmd('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@' + SUPABASE_SDK_VERSION),
+    9000,
+    'jsDelivr'
+  ),
+  () => withBootTimeout(
+    loadSupabaseUmd('https://unpkg.com/@supabase/supabase-js@' + SUPABASE_SDK_VERSION),
+    9000,
+    'unpkg'
+  )
+]);
+const createClient = supabaseSdk.createClient || supabaseSdk.default?.createClient;
+if (typeof createClient !== 'function') throw new Error('Supabase SDK loaded without createClient');
 
 // کلید publishable در مرورگر قابل استفاده است؛ هرگز service_role key را اینجا قرار ندهید.
 const SUPABASE_URL = 'https://zvgpqakgaudtrxjgsrfk.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_lSw6y-X7uR-H8QBxelToNQ_0RzQ9P2P';
+function supabaseFetchWithTimeout(input, init = {}) {
+  if (typeof AbortController !== 'function') return fetch(input, init);
+  const controller = new AbortController();
+  const externalSignal = init.signal;
+  const abortFromCaller = () => controller.abort();
+  if (externalSignal?.aborted) controller.abort();
+  else externalSignal?.addEventListener?.('abort', abortFromCaller, { once: true });
+  const timer = setTimeout(() => controller.abort(), 12000);
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => {
+    clearTimeout(timer);
+    externalSignal?.removeEventListener?.('abort', abortFromCaller);
+  });
+}
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  global: { fetch: supabaseFetchWithTimeout }
 });
 
 let isLoginMode = true;
@@ -64,7 +166,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.20.0', buildId: '22000-limo-life' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.20.1', buildId: '22001-fast-boot' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -273,12 +375,12 @@ window.LimoPerformanceDiagnostics = {
   snapshot: () => ({modules:limoModuleLoadHistory.map(item=>({...item})),longTasks:limoLongTaskHistory.map(item=>({...item})),longTaskSupported:limoLongTaskSupported})
 };
 const limoModuleDefinitions = {
-  core: { file: './limo-v2.js?build=22000-limo-life', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
+  core: { file: './limo-v2.js?build=22001-fast-boot', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
   workspace: { file: './limo-v2-14.js?build=21806-workspace', global: 'LimoV214', label: 'فضای کاری' },
   roadmap: { file: './limo-v2-17-5.js?build=21806-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
   appcenter: { file: './limo-app-center.js?build=21806-appcenter', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
   locale: { file: './limo-locale.js?build=21918-full-localization', global: 'LimoLocale', label: 'زبان برنامه' },
-  life: { file: './limo-life.js?build=22000-limo-life', global: 'LimoLife', label: 'Limo Life' }
+  life: { file: './limo-life.js?build=22001-fast-boot', global: 'LimoLife', label: 'Limo Life' }
 };
 function loadLimoModule(name) {
   const spec = limoModuleDefinitions[name];
@@ -879,7 +981,7 @@ function finishBootstrap(session) {
       console.error('Initial session restore timed out; returning to authentication screen.');
       showToast('بارگذاری حساب بیش از حد طول کشید؛ اتصال اینترنت را بررسی و دوباره تلاش کنید.');
       openAuth();
-    }, 5500);
+    }, 9500);
     Promise.resolve().then(() => applySession(session)).then(ready => {
       if (settled) return;
       settled = true;
@@ -902,7 +1004,7 @@ bootstrapTimer = setTimeout(() => {
     showToast('بازیابی نشست انجام نشد؛ دوباره وارد شوید.');
     openAuth();
   }
-}, 5500);
+}, 9500);
 
 let sessionInitUid = null;
 let sessionInitPromise = null;
@@ -3832,7 +3934,8 @@ async function loadLimoBrandLogo() {
     if (asset?.publicUrl) { document.querySelectorAll('[data-limo-brand-logo]').forEach(image => { image.src = asset.publicUrl; }); const favicon = document.getElementById('limo-favicon'); if (favicon) { favicon.href = asset.publicUrl; favicon.type = path.toLowerCase().endsWith('.png') ? 'image/png' : path.toLowerCase().endsWith('.webp') ? 'image/webp' : 'image/jpeg'; } }
   } catch (error) { console.info('Custom brand logo unavailable; using built-in logo.', error?.message || error); }
 }
-void loadLimoBrandLogo();
+// Brand settings are optional; defer their network read until after first paint.
+setTimeout(() => { void loadLimoBrandLogo(); }, 1800);
 
 window.LimoCore = {
   supabase,
@@ -3871,4 +3974,6 @@ window.addEventListener('limo:session-ready', () => {
   if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(warmModules, { timeout: 900 });
   else window.setTimeout(warmModules, 250);
 });
+window.__limoBootReady = true;
 window.__limoClearBootGuard?.();
+window.dispatchEvent(new Event('limo:boot-ready'));
