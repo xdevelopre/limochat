@@ -799,7 +799,7 @@
         if(hasExpiry){
           const days=Math.max(0,Math.ceil((expiryTime-Date.now())/86400000));
           date.textContent=new Date(expiryTime).toLocaleDateString('fa-IR',{year:'numeric',month:'long',day:'numeric'});
-          remaining.textContent=new Intl.NumberFormat('fa-IR').format(days)+' روز تا پایان اشتراک باقی مانده';
+          remaining.textContent=new Intl.NumberFormat('fa-IR').format(days)+' روز باقی‌مانده تا پایان اشتراک';
         }else{
           date.textContent='بدون تاریخ انقضای ثبت‌شده';
           remaining.textContent='برای این اشتراک تاریخ پایان مشخص نشده است.';
