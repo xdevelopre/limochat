@@ -2026,9 +2026,11 @@ window.closeChatRoom = () => {
 function isTransientMessageFetchError(error) {
   const name = String(error?.name || '').toLowerCase();
   const message = String(error?.message || error?.cause?.message || error || '').toLowerCase();
+  const status = Number(error?.status || error?.statusCode || error?.cause?.status || 0);
   if (!navigator.onLine) return true;
-  if (name === 'typeerror' || name === 'aborterror' || name === 'timeoutError'.toLowerCase()) return true;
-  return /failed to fetch|load failed|network|connection|timeout|timed out|aborted|fetch failed|networkerror|request was aborted|signal is aborted/.test(message);
+  if (status === 408 || status === 425 || status === 429 || status >= 500) return true;
+  if (name === 'typeerror' || name === 'aborterror' || name === 'timeouterror') return true;
+  return /failed to fetch|load failed|network|connection|timeout|timed out|aborted|fetch failed|networkerror|request was aborted|signal is aborted|gateway error|server error/.test(message);
 }
 async function readCachedMessagePage(owner, cacheKey) {
   if (!owner || !window.LimoOffline) return null;
