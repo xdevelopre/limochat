@@ -524,9 +524,14 @@ check('2.19.11 service worker cache is bumped for the new admin Chats page',read
 
 const passwordRecoveryHtml=read('admin.html');
 const passwordRecoveryPage=read('reset-password.html');
-check('2.19.11.3 selected-account admin action sends a Supabase recovery email to the account address',passwordRecoveryHtml.includes('adminChatSendRecoveryBtn')&&passwordRecoveryHtml.includes("resetPasswordForEmail(emailFor(target.username)")&&passwordRecoveryHtml.includes('reset-password.html'));
-check('2.19.11.3 recovery page only updates the password after a PASSWORD_RECOVERY session',passwordRecoveryPage.includes("event==='PASSWORD_RECOVERY'")&&passwordRecoveryPage.includes('if(!recoveryReady)')&&passwordRecoveryPage.includes('db.auth.updateUser({password})'));
-check('2.19.11.3 recovery flow does not expose or set a password from the admin panel',passwordRecoveryHtml.includes('مدیر رمز جدید را دریافت یا مشاهده نمی‌کند')&&!passwordRecoveryHtml.includes('updateUser({password'));
+const passwordRecoveryFunction=read('supabase/functions/limo-password-recovery/index.ts');
+const passwordRecoverySql=read('supabase/migrations/20261206120000_limo_password_recovery_codes.sql');
+const passwordSettings=read('src/limo-core.js');
+check('2.19.12 admin recovery issues a code only after explicit identity verification',passwordRecoveryHtml.includes('adminRecoveryIdentityVerified')&&passwordRecoveryHtml.includes('adminRecoveryVerificationMethod')&&passwordRecoveryHtml.includes("action:'issue'"));
+check('2.19.12 recovery codes are single-use, hashed and expire after ten minutes',passwordRecoveryFunction.includes('now.getTime()+600000')&&passwordRecoveryFunction.includes('code_hash')&&passwordRecoveryFunction.includes('used_at')&&passwordRecoverySql.includes('attempts integer'));
+check('2.19.12 recovery endpoint validates admins and changes password only after code redemption',passwordRecoveryFunction.includes('limo_admins')&&passwordRecoveryFunction.includes('action==="redeem"')&&passwordRecoveryFunction.includes('updateUserById(profile.id,{password})'));
+check('2.19.12 no-email recovery page requires username, code and matching new password',passwordRecoveryPage.includes('recoveryCode')&&passwordRecoveryPage.includes("action:'redeem'")&&passwordRecoveryPage.includes('password!==confirmPassword'));
+check('2.19.12 account settings require current password for normal password changes',passwordSettings.includes('برای تغییر رمز، ابتدا رمز فعلی را وارد کنید')&&passwordSettings.includes('newPass.length < 8'));
 
 const adminPrivateReadersOffSql=read('supabase/migrations/20261205173000_limo_v2_19_11_disable_private_admin_readers.sql');
 check('2.19.11.2 legacy private-chat admin RPCs are revoked from authenticated clients without deleting data',adminPrivateReadersOffSql.includes('revoke execute on function public.limo_admin_get_user_chats(uuid, text) from authenticated')&&adminPrivateReadersOffSql.includes('revoke execute on function public.limo_admin_get_chat_messages(uuid, uuid, text, timestamptz, uuid, integer) from authenticated')&&!/drop\\s+table|delete\\s+from/i.test(adminPrivateReadersOffSql));
