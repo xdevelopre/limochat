@@ -638,6 +638,67 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 .device-sessions-empty,.device-session-note{margin:0;padding:13px;border-radius:13px;background:var(--bg);border:1px dashed var(--border);color:var(--muted);font-size:11px;line-height:1.9}
 .device-session-note{margin-top:10px}
 @media(max-width:420px){.device-session-toggle{gap:10px;padding:14px 11px}.device-session-icon{width:50px;height:50px;flex-basis:50px;font-size:22px}.device-session-name{font-size:14px}.device-session-detail-grid{grid-template-columns:1fr}}
+
+/* Limo Chat 2.19.21 — premium subscription page */
+.limo-premium-page{max-width:780px;margin:0 auto;padding:4px 0 calc(32px + env(safe-area-inset-bottom));color:var(--text)}
+.limo-premium-hero{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(112px,.85fr);align-items:center;gap:12px;min-height:210px;padding:24px 18px;margin:0 0 15px;border:1px solid color-mix(in srgb,var(--primary) 22%,var(--border));border-radius:28px;background:radial-gradient(circle at 8% 18%,color-mix(in srgb,var(--primary) 18%,transparent),transparent 36%),linear-gradient(125deg,var(--panel-solid),color-mix(in srgb,var(--primary) 10%,var(--bg)));box-shadow:0 12px 30px rgba(45,90,18,.06)}
+.limo-premium-hero:before,.limo-premium-hero:after{content:"";position:absolute;z-index:-1;border-radius:50%;pointer-events:none}
+.limo-premium-hero:before{width:205px;height:205px;left:-88px;bottom:-130px;background:color-mix(in srgb,var(--primary) 10%,transparent)}
+.limo-premium-hero:after{width:130px;height:130px;right:-72px;top:-86px;border:22px solid color-mix(in srgb,var(--primary) 9%,transparent)}
+.limo-premium-hero-copy{position:relative;z-index:2;min-width:0}
+.limo-premium-eyebrow{display:flex;align-items:center;gap:7px;color:var(--primary-dark);font-size:11px;font-weight:900;margin-bottom:8px}
+.limo-premium-eyebrow span{width:7px;height:7px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 4px var(--primary-soft)}
+.limo-premium-hero h1{font-size:clamp(23px,5vw,36px);line-height:1.2;letter-spacing:-.7px;margin:0;color:var(--text);font-weight:950;white-space:nowrap}
+.limo-premium-hero h1 i{color:var(--primary-dark);font-size:.78em;margin-inline-start:3px}
+.limo-premium-hero h2{font-size:clamp(13px,3vw,17px);margin:10px 0 5px;font-weight:900}
+.limo-premium-hero p{font-size:11px;line-height:1.9;color:var(--muted);margin:0;max-width:430px}
+.limo-premium-hero-mark{width:clamp(100px,25vw,155px);aspect-ratio:1;justify-self:center;position:relative;border-radius:29%;padding:7px;background:color-mix(in srgb,var(--primary) 12%,transparent);box-shadow:0 10px 28px color-mix(in srgb,var(--primary) 16%,transparent)}
+.limo-premium-hero-mark img{display:block;width:100%;height:100%;object-fit:cover;border-radius:25%;filter:drop-shadow(0 7px 12px rgba(0,0,0,.08))}
+.limo-premium-orbit{position:absolute;z-index:0;border:1px solid color-mix(in srgb,var(--primary) 17%,transparent);border-radius:42%;pointer-events:none}
+.limo-premium-orbit.orbit-one{width:190px;height:190px;left:-55px;top:7px;transform:rotate(22deg)}
+.limo-premium-orbit.orbit-two{width:150px;height:150px;left:-22px;top:28px;transform:rotate(-18deg)}
+.limo-premium-hero-status{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:6px 10px;border-radius:999px;background:var(--primary-soft);color:var(--primary-dark);font-size:10px;font-weight:800;max-width:100%}
+.limo-premium-benefits-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:0 0 8px;padding:12px 13px;border:1px solid var(--border);border-radius:23px;background:var(--panel-solid);box-shadow:0 10px 28px rgba(0,0,0,.045)}
+.limo-premium-benefit{display:flex;align-items:center;gap:10px;min-width:0;min-height:57px;padding:9px 10px}
+.limo-premium-benefit:nth-child(odd){border-inline-start:1px solid var(--border)}
+.limo-premium-benefit i{width:30px;flex:0 0 30px;text-align:center;color:var(--primary-dark);font-size:22px}
+.limo-premium-benefit b{font-size:11px;line-height:1.7;font-weight:800}
+.limo-premium-benefits-note{font-size:10px;line-height:1.8;color:var(--muted);margin:0 4px 22px}
+.limo-premium-section-title{display:flex;align-items:center;gap:12px;margin:18px 4px 14px}
+.limo-premium-section-title h3{margin:0;font-size:17px;font-weight:950;white-space:nowrap}
+.limo-premium-section-title span{width:54px;height:3px;border-radius:4px;background:var(--primary)}
+.limo-premium-plan-list{display:grid;gap:10px}
+.limo-premium-plan{position:relative;display:flex;direction:rtl;align-items:center;gap:12px;width:100%;min-height:92px;padding:18px 14px 14px;border:1px solid var(--border);border-radius:23px;background:var(--panel-solid);color:var(--text);text-align:right;box-shadow:0 5px 16px rgba(0,0,0,.025);cursor:pointer;transition:border-color .18s,background .18s,box-shadow .18s,transform .18s}
+.limo-premium-plan.is-selected{border:2px solid var(--primary);padding:17px 13px 13px;background:linear-gradient(110deg,color-mix(in srgb,var(--primary) 10%,var(--panel-solid)),var(--panel-solid));box-shadow:0 8px 22px color-mix(in srgb,var(--primary) 11%,transparent)}
+.limo-premium-plan-price{min-width:0;flex:1;display:grid;justify-items:center;gap:3px}
+.limo-premium-plan-price b{font-size:clamp(16px,4vw,23px);font-weight:950;white-space:nowrap}
+.limo-premium-plan-price small,.limo-premium-plan-copy small{color:var(--muted);font-size:11px;font-weight:700}
+.limo-premium-plan-divider{height:48px;width:1px;background:var(--border)}
+.limo-premium-plan-copy{min-width:0;flex:1;display:grid;justify-items:center;gap:4px}
+.limo-premium-plan-copy b{font-size:clamp(16px,4vw,22px);font-weight:950}
+.limo-premium-plan-radio{width:34px;height:34px;flex:0 0 34px;border:2px solid #c9cdd0;border-radius:50%;display:grid;place-items:center;color:transparent;font-size:15px}
+.limo-premium-plan.is-selected .limo-premium-plan-radio{border-color:var(--primary);background:var(--primary);color:white;box-shadow:0 3px 9px color-mix(in srgb,var(--primary) 30%,transparent)}
+.limo-premium-popular{position:absolute;top:-12px;inset-inline-start:16px;padding:5px 12px;border-radius:99px;background:var(--primary-dark);color:#fff;font-size:10px;font-weight:900;box-shadow:0 4px 12px color-mix(in srgb,var(--primary) 25%,transparent)}
+.limo-premium-expiry{display:flex;align-items:center;gap:13px;margin:18px 0;padding:16px 13px;border-radius:24px;border:1px solid color-mix(in srgb,var(--primary) 12%,var(--border));background:linear-gradient(110deg,color-mix(in srgb,var(--primary) 12%,var(--panel-solid)),var(--panel-solid));box-shadow:0 8px 25px rgba(40,70,20,.055)}
+.limo-premium-expiry-icon{position:relative;width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;color:var(--primary-dark);font-size:38px}
+.limo-premium-expiry-icon i+ i{position:absolute;right:-2px;bottom:1px;padding:4px;border-radius:50%;background:var(--panel-solid);font-size:18px}
+.limo-premium-expiry-copy{min-width:0;flex:1;display:grid;gap:5px}
+.limo-premium-expiry-copy b{font-size:12px;line-height:1.7}
+.limo-premium-expiry-copy strong{font-size:12px;color:var(--primary-dark);line-height:1.7}
+.limo-premium-expiry-copy small{font-size:10px;color:var(--muted);line-height:1.7}
+.limo-premium-expiry-check{width:35px;height:35px;flex:0 0 35px;display:grid;place-items:center;border-radius:50%;background:var(--primary);color:#fff}
+.limo-premium-expiry[data-state=expired] .limo-premium-expiry-check,.limo-premium-expiry[data-state=error] .limo-premium-expiry-check{background:var(--danger)}
+.limo-premium-buy{width:100%;min-height:61px;display:flex;justify-content:center;align-items:center;gap:12px;border:0;border-radius:999px;background:linear-gradient(100deg,#43bd00,#72d90e);color:#fff;font-size:18px;font-weight:950;box-shadow:0 12px 25px rgba(63,177,0,.2)}
+.limo-premium-buy:disabled{opacity:.55;cursor:not-allowed}
+.limo-premium-buy i{font-size:22px}
+.limo-premium-selected-summary{text-align:center;color:var(--muted);font-size:11px;line-height:1.9;margin-top:9px}
+.limo-premium-secure-note{display:flex;justify-content:center;align-items:center;gap:7px;margin:16px 0 6px;color:var(--muted);font-size:11px;font-weight:700}
+.limo-premium-secure-note i{color:var(--primary-dark)}
+.limo-premium-payment-note{text-align:center;color:var(--muted);font-size:10px;line-height:1.9;margin:6px 5px}
+.limo-premium-pricing-loading,.limo-premium-pricing-error{padding:18px;text-align:center;border:1px dashed var(--border);border-radius:15px;background:var(--panel-solid);color:var(--muted);font-size:12px;line-height:1.8}
+.limo-premium-pricing-error{color:var(--danger)}
+@media(max-width:430px){.limo-premium-hero{min-height:190px;padding:18px 13px;grid-template-columns:minmax(0,1.3fr) minmax(88px,.8fr);gap:8px}.limo-premium-hero h1{font-size:clamp(20px,5.3vw,27px)}.limo-premium-hero-mark{width:clamp(88px,24vw,118px)}.limo-premium-plan{gap:7px;padding-inline:9px}.limo-premium-plan.is-selected{padding-inline:8px}.limo-premium-plan-radio{width:30px;height:30px;flex-basis:30px}.limo-premium-benefit{padding-inline:6px;gap:7px}.limo-premium-benefit i{width:25px;flex-basis:25px;font-size:19px}.limo-premium-benefit b{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.limo-premium-plan{transition:none}}
 </style>
 <link rel="stylesheet" href="./src/limo-motion.css">
 </head>
@@ -824,7 +885,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 })();
 </script>
 <script src="./src/offline.js"></script>
-<script type="module" src="./src/limo-core.js?build=21920-device-sessions"></script>
+<script type="module" src="./src/limo-core.js?build=21921-premium-page"></script>
 
 
 
