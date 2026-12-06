@@ -687,11 +687,11 @@ html[data-theme="carbon"]{
 (function () {
   var guardTimer = window.setTimeout(function () {
     var splash = document.getElementById('screen-splash');
-    var auth = document.getElementById('screen-auth');
-    if (!splash || !auth || !splash.classList.contains('active')) return;
+    var welcome = document.getElementById('screen-welcome');
+    if (!splash || !welcome || !splash.classList.contains('active')) return;
     splash.classList.remove('active');
-    auth.classList.add('active');
-    var card = auth.querySelector('.auth-card');
+    welcome.classList.add('active');
+    var card = welcome.querySelector('.welcome-card');
     if (!card || document.getElementById('limo-boot-recovery')) return;
     var notice = document.createElement('div');
     notice.id = 'limo-boot-recovery';
