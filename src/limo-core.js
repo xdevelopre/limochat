@@ -344,7 +344,7 @@ window.ensureLimoV2 = async (feature = 'stickers') => {
   if (feature === 'locale') {
     await loadLimoModule('core');
     const locale = await loadLimoModule('locale');
-    locale.set(userPrefs.locale || 'fa');
+    window.LimoV2?.applyBasicLocale?.(userPrefs.locale || 'fa',document.body);
     return window.LimoV2 || locale;
   }
   await loadLimoModule('core');
@@ -359,7 +359,7 @@ window.ensureLimoV2 = async (feature = 'stickers') => {
   }
   if (feature === 'language' || (userPrefs.locale && userPrefs.locale !== 'fa')) {
     const locale = await loadLimoModule('locale');
-    locale.set(userPrefs.locale || 'fa');
+    window.LimoV2?.applyBasicLocale?.(userPrefs.locale || 'fa',document.body);
   }
   return window.LimoV2;
 };
@@ -2661,7 +2661,6 @@ window.setAppLanguage = async (locale,direction) => {
     await cacheCurrentPrefs();
     try { await window.ensureLimoV2?.('language'); } catch (error) { console.warn('Locale feature module:',error); }
     window.LimoV2?.applyBasicLocale?.(locale,document.body);
-    window.LimoLocale?.set(locale);
     if(currentChatId){messageNodes.clear();applyMessages([...loadedMessages.values()].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))));}
     showToast(locale==='en'?'Language updated.':locale==='ar'?'تم تحديث اللغة.':'زبان برنامه ذخیره شد.');
   } catch(error) { showToast('ذخیره زبان انجام نشد: '+error.message); }
