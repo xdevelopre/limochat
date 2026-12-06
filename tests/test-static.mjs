@@ -613,7 +613,7 @@ const authSectionMarkup=authSectionStart>=0&&authSectionEnd>authSectionStart?aut
 check('2.19.15 login fallback is a real welcome-screen recovery panel, separate from the credential form',authIndex.includes('limo-boot-recovery')&&authIndex.includes('window.retryLimoBoot')&&!authSectionMarkup.includes('limo-boot-recovery')&&!authIndex.includes('راه‌اندازی سامانه ورود بیش از حد طول کشید'));
 check('2.19.15 login screen has a persistent pre-auth Persian English Arabic language selector',authIndex.includes('id="auth-language-select"')&&authIndex.includes('value="fa"')&&authIndex.includes('value="en"')&&authIndex.includes('value="ar"')&&authIndex.includes('limo_pre_auth_locale'));
 check('2.19.15 pre-auth language selection updates login labels and document direction',authIndex.includes('window.applyAuthLocale=function()')&&authIndex.includes("document.documentElement.dir=lang==='en'?'ltr':'rtl'")&&authIndex.includes("if(window.LimoV2?.applyBasicLocale)window.LimoV2.applyBasicLocale(lang,document.body)"));
-check('2.19.15 switching between sign-in and registration preserves the selected language',authCore.includes("$('auth-title').dataset.mode = isLoginMode ? 'login' : 'register'")&&authCore.includes('window.applyAuthLocale?.()'));
+check('2.19.15 switching between sign-in and registration preserves the selected language',authCore2209.includes("$('auth-title').dataset.mode = isLoginMode ? 'login' : 'register'")&&authCore2209.includes('window.applyAuthLocale?.()'));
 check('2.19.15 auth layout scrolls safely and keeps language selector visible below the form',authIndex.includes('.auth-screen{justify-content:flex-start;overflow-y:auto')&&authIndex.includes('.auth-language{width:min(390px,100%)'));
 check('2.19.15 app and service worker caches are refreshed for auth language UI',authIndex.includes('limo-core.js?build=22009-scheduled-cron')&&read('sw.js').includes('limo-chat-v2.20.9-scheduled-cron')&&read('sw.js').includes('limo-static-v1'));
 
@@ -724,11 +724,11 @@ check('2.20.8 message cache namespace is refreshed for the new retrieval behavio
 const scheduledClient = read('src/limo-v2.js');
 check('2.20.9 scheduled-message dispatch never calls the service-role-only RPC from a browser',!scheduledClient.includes('limo_dispatch_scheduled_messages')&&!scheduledClient.includes('dispatchScheduled'));
 check('2.20.9 scheduled-message UI explains server-side delivery without requiring the app to stay open',scheduledClient.includes('زمان‌بند امن سمت سرور و بدون نیاز به بازبودن برنامه'));
-const authCore = read('src/limo-core.js');
-check('2.20.9 login and registration failures are recorded without storing credentials',authCore.includes("category: isLoginMode ? 'login_failed' : 'signup_failed'")&&authCore.includes("provider: 'email_password'")&&!authCore.includes("LimoLogger?.capture(password"));
-check('2.20.9 network and timeout auth failures have a dedicated user-facing message',authCore.includes('networkFailure')&&authCore.includes('ارتباط با سرور ورود برقرار نشد')&&authCore.includes('پاسخ سرور ثبت‌نام دریافت نشد'));
-check('2.20.9 rate-limited and server-side auth errors are classified separately',authCore.includes('status === 429')&&authCore.includes('status >= 500'));
-check('2.20.9 release version and cache IDs agree across HTML, manifest, core and service worker',read('index.html').includes('content="2.20.9"')&&read('manifest.json').includes('Limo Chat 2.20.9')&&authCore.includes("appVersion: '2.20.9'")&&read('sw.js').includes('limo-chat-v2.20.9-scheduled-cron'));
+const authCore2209 = read('src/limo-core.js');
+check('2.20.9 login and registration failures are recorded without storing credentials',authCore2209.includes("category: isLoginMode ? 'login_failed' : 'signup_failed'")&&authCore2209.includes("provider: 'email_password'")&&!authCore2209.includes("LimoLogger?.capture(password"));
+check('2.20.9 network and timeout auth failures have a dedicated user-facing message',authCore2209.includes('networkFailure')&&authCore2209.includes('ارتباط با سرور ورود برقرار نشد')&&authCore2209.includes('پاسخ سرور ثبت‌نام دریافت نشد'));
+check('2.20.9 rate-limited and server-side auth errors are classified separately',authCore2209.includes('status === 429')&&authCore2209.includes('status >= 500'));
+check('2.20.9 release version and cache IDs agree across HTML, manifest, core and service worker',read('index.html').includes('content="2.20.9"')&&read('manifest.json').includes('Limo Chat 2.20.9')&&authCore2209.includes("appVersion: '2.20.9'")&&read('sw.js').includes('limo-chat-v2.20.9-scheduled-cron'));
 
 const report = `LimoChat 2.20.9 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
