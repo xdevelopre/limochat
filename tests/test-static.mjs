@@ -612,5 +612,10 @@ check('2.19.18 locale translation scans active app UI and future inserted UI nod
 check('2.19.18 language changes persist and refresh the full UI after loading the locale module',v21918Core.includes("await window.ensureLimoV2?.('language')")&&v21918Core.includes('window.LimoV2?.applyBasicLocale?.(locale,document.body)'));
 check('2.19.18 welcome language change refreshes app localization when the module is available',v21918Index.includes("window.LimoV2.applyBasicLocale(lang,document.body)"));
 
+const composerMarkup=read('index.html');
+check('2.19.19 chat composer exposes a separate paperclip button opposite the send/voice control',composerMarkup.includes('id="composer-attach-button"')&&composerMarkup.includes('fa-paperclip')&&composerMarkup.includes('composer-attach-btn'));
+check('2.19.19 paperclip opens the existing generic file picker and stays hidden during voice recording',composerMarkup.includes("getElementById('generic-file-input').click()")&&composerMarkup.includes('.input-area.is-recording .composer-attach-btn{display:none}'));
+check('2.19.19 service worker cache is versioned for the paperclip composer update',read('sw.js').includes('limo-chat-v2.19.19-paperclip')&&read('sw.js').includes('limo-static-v21919-paperclip'));
+
 const report = `LimoChat 2.19.11.2 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
