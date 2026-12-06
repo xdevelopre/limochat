@@ -2477,6 +2477,54 @@ window.sendPreparedImage = async () => {
   finally { messageSendInProgress = false; button.disabled = false; button.textContent = 'ارسال تصویر'; }
 };
 
+window.chooseFile = async event => {
+  const input=event?.target,file=input?.files?.[0];if(input)input.value='';if(!file)return;
+  if(!currentUserData||!currentChatId||!['private','global'].includes(currentChatType))return showToast('ارسال فایل فقط در گفتگوی خصوصی یا عمومی فعال است.');
+  const ext=(String(file.name||'').split('.').pop()||'').toLowerCase();
+  const allowed=['pdf','mp3','png','jpg','jpeg','webp','zip','rar'];
+  if(!allowed.includes(ext))return showToast('فرمت مجاز: PDF، MP3، PNG، JPG، WebP، ZIP و RAR.');
+  const mimeByExt={pdf:'application/pdf',mp3:'audio/mpeg',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',zip:'application/zip',rar:'application/vnd.rar'};
+  const contentType=mimeByExt[ext];
+  const image=['png','jpg','jpeg','webp'].includes(ext);
+  const audio=ext==='mp3';
+  let premium=false;
+  try{
+    const {data:plan,error}=await supabase.from('profiles').select('is_premium,premium_expires_at,is_suspended').eq('id',currentUserData.uid).single();
+    if(error)throw error;
+    if(plan?.is_suspended)return showToast('حساب شما امکان ارسال فایل ندارد.');
+    premium=Boolean(plan?.is_premium&&(!plan.premium_expires_at||Date.parse(plan.premium_expires_at)>Date.now()));
+  }catch(error){console.warn('File entitlement:',error);return showToast('بررسی سطح حساب ناموفق بود؛ دوباره تلاش کنید.');}
+  const limit=image?(premium?5:1)*1024*1024:(premium?40:1)*1024*1024;
+  if(!Number.isFinite(file.size)||file.size<1||file.size>limit)return showToast((image?'تصویر':'فایل')+' باید حداکثر '+(limit/1024/1024)+' مگابایت باشد.');
+  if(messageSendInProgress||!canSendMessageLocally())return;
+  messageSendInProgress=true;let uploadedPath=null,inserted=false;
+  const button=document.querySelector('.send-btn');if(button)button.disabled=true;
+  try{
+    const folder=currentChatType==='global'?'global':currentChatId;
+    const path=folder+'/'+currentUserData.uid+'/'+crypto.randomUUID()+'.'+ext;uploadedPath=path;
+    const {error:uploadError}=await supabase.storage.from('chat-media').upload(path,file,{contentType,upsert:false});
+    if(uploadError)throw uploadError;
+    const payload={sender_id:currentUserData.uid,sender_name:userPrefs.anonymous?'کاربر ناشناس':currentUserData.displayName,text:'',status:'sent',client_message_id:crypto.randomUUID()};
+    if(image){payload.image_path=path;payload.image_name=file.name||('image.'+ext);payload.image_size=file.size;}
+    else{payload.attachment_path=path;payload.attachment_type=audio?'audio':'file';payload.attachment_name=file.name||('file.'+ext);payload.attachment_size=file.size;}
+    const ttl=Number($('limo-expiry-select')?.value||0);payload.expires_in_seconds=ttl;
+    if(currentChatType==='private')payload.chat_id=currentChatId;
+    if(replyTarget)payload.reply_to={id:replyTarget.id,text:replyTarget.text||(image?'تصویر':audio?'فایل صوتی':'فایل پیوست')};
+    const {data:row,error}=await supabase.from(messageTable()).insert(payload).select('id').single();if(error)throw error;
+    inserted=true;noteMessageSentLocally();void sendPushForMessage(row?.id,messageTable());window.clearReply();
+    if(currentChatType==='private'){
+      const preview=image?'تصویر':audio?'فایل صوتی':('فایل '+String(file.name||'').slice(0,65));
+      await supabase.from('chats').update({last_message:'📎 '+preview,updated_at:new Date().toISOString()}).eq('id',currentChatId);
+    }
+    showToast(currentChatType==='global'&&image?'تصویر ارسال شد و تا بررسی مدیران عمومی نمی‌شود.':'فایل ارسال شد.');
+    void renderMessagesFromServer(currentChatId);
+  }catch(error){
+    if(uploadedPath&&!inserted)await supabase.storage.from('chat-media').remove([uploadedPath]).catch(()=>{});
+    console.error('File message failed:',error);window.LimoLogger?.capture?.(error,{category:'file_upload',module:'message-composer'});
+    showToast(friendlyMessageError(error));
+  }finally{messageSendInProgress=false;if(button)button.disabled=false;}
+};
+
 window.chooseVideo = async event => {
   const file = event.target.files?.[0]; event.target.value = ''; if (!file) return;
   if (!String(file.type || '').startsWith('video/')) return showToast('فایل انتخاب‌شده ویدئو نیست.');
@@ -2823,17 +2871,69 @@ window.unblockUser = async uid => {
   if (error) return showToast('رفع مسدودی ناموفق بود: ' + error.message);
   blockedUsers = blockedUsers.filter(value => value !== uid); window.renderBlockedList(); await loadChatList(); showToast('مسدودی برداشته شد');
 };
-async function submitReport(report) {
-  const reason = String(report.reason || 'گزارش کاربر').slice(0,500);
-  const record = { reporter_id: currentUserData.uid, reporter_username: currentUserData.username, type: report.type, target_uid: report.targetUid || null, target_name: report.targetName || null, message_id: report.messageId || null, chat_id: report.chatId && report.chatId !== 'global' ? report.chatId : null, reason, content: (report.content || '').slice(0,500), destination: '@Report', status: 'new' };
-  const { error } = await supabase.from('reports').insert(record);
-  if (error) { console.error(error); showToast('ثبت گزارش در دیتابیس ناموفق بود: ' + error.message); return; }
-  showToast('گزارش ثبت شد');
-  const text = `گزارش Limo Chat\nنوع: ${report.type}\nگزارش‌دهنده: @${currentUserData.username}\nکاربر هدف: ${report.targetName || report.targetUid || 'نامشخص'}\nدلیل: ${reason}\nمحتوا: ${(report.content || '').slice(0,500)}\nشناسه گفتگو: ${report.chatId || '-'}`;
-  const telegramUrl = 'https://t.me/share/url?url=' + encodeURIComponent('https://xdevelopre.github.io/limochat/') + '&text=' + encodeURIComponent(text);
-  window.open(telegramUrl, '_blank', 'noopener');
+let reportSelectionMode = false;
+let reportSelectionChatId = null;
+let reportSelectionScope = null;
+const reportSelectedMessages = new Map();
+function refreshReportSelectionToolbar() {
+  const toolbar=$('report-selection-toolbar');if(!toolbar)return;
+  toolbar.hidden=!reportSelectionMode;
+  const count=reportSelectedMessages.size;
+  $('report-selection-count').textContent=count.toLocaleString('fa-IR')+' از ۵ پیام انتخاب شده';
+  $('report-selection-submit').disabled=count<1;
+  $('report-selection-submit').textContent='گزارش ('+count.toLocaleString('fa-IR')+')';
+  document.querySelectorAll('#messages .message[data-message-id]').forEach(node=>node.classList.toggle('report-selected',reportSelectedMessages.has(node.dataset.messageId)));
 }
-window.reportUser = async (uid, name) => { const reason = prompt(`دلیل گزارش ${name || 'کاربر'} چیست؟`, 'رفتار نامناسب'); if (!reason) return; await submitReport({ type: 'user', targetUid: uid, targetName: name, reason, chatId: currentChatId || '' }); };
+function toggleSelectedReportMessage(message) {
+  if(!reportSelectionMode||!message?.id)return;
+  if(message.senderId===currentUserData.uid){showToast('پیام‌های خودتان قابل گزارش نیستند.');return;}
+  if(reportSelectedMessages.has(String(message.id))) reportSelectedMessages.delete(String(message.id));
+  else {
+    if(reportSelectedMessages.size>=5){showToast('حداکثر ۵ پیام برای هر گزارش قابل انتخاب است.');return;}
+    const first=reportSelectedMessages.values().next().value;
+    if(first&&first.senderId!==message.senderId){showToast('برای هر گزارش فقط پیام‌های یک کاربر را انتخاب کنید.');return;}
+    reportSelectedMessages.set(String(message.id),message);
+  }
+  refreshReportSelectionToolbar();
+}
+window.startReportSelection = message => {
+  if(!message||message.senderId===currentUserData.uid)return showToast('برای گزارش، پیام یک کاربر دیگر را انتخاب کنید.');
+  reportSelectedMessages.clear();reportSelectionMode=true;
+  reportSelectionChatId=currentChatId;
+  reportSelectionScope=currentChatType==='global'?'global':'private';
+  toggleSelectedReportMessage(message);
+  refreshReportSelectionToolbar();
+  showToast('برای افزودن پیام‌های دیگر، روی حداکثر ۴ پیام دیگر از همین کاربر بزنید.');
+};
+window.cancelReportSelection = () => {
+  reportSelectionMode=false;reportSelectionChatId=null;reportSelectionScope=null;reportSelectedMessages.clear();refreshReportSelectionToolbar();
+};
+window.submitReportSelection = async () => {
+  if(!reportSelectionMode||reportSelectedMessages.size<1||reportSelectedMessages.size>5)return;
+  if(String(reportSelectionChatId)!==String(currentChatId)){window.cancelReportSelection();return showToast('گفتگو تغییر کرده است؛ گزارش را دوباره آغاز کنید.');}
+  const selected=[...reportSelectedMessages.values()];
+  const reason=prompt('دلیل گزارش این پیام‌ها را بنویسید (حداکثر ۵۰۰ نویسه):','محتوای نامناسب');
+  if(reason===null||!reason.trim())return;
+  if(reason.trim().length>500)return showToast('دلیل گزارش نباید بیش از ۵۰۰ نویسه باشد.');
+  const report={type:'message',targetUid:selected[0].senderId,targetName:selected[0].senderName,messageIds:selected.map(item=>item.id),sourceScope:reportSelectionScope,chatId:reportSelectionScope==='global'?null:reportSelectionChatId,reason:reason.trim()};
+  const success=await submitReport(report);
+  if(success)window.cancelReportSelection();
+};
+async function submitReport(report) {
+  const messageIds=Array.isArray(report.messageIds)?report.messageIds:[];
+  if(report.type!=='message'||messageIds.length<1||messageIds.length>5){showToast('برای گزارش باید ۱ تا ۵ پیام انتخاب شود.');return false;}
+  const reason=String(report.reason||'').trim().slice(0,500);
+  const record={reporter_id:currentUserData.uid,reporter_username:currentUserData.username,type:'message',target_uid:report.targetUid,target_name:report.targetName||null,message_id:messageIds[0],message_ids:messageIds,source_scope:report.sourceScope==='global'?'global':'private',chat_id:report.sourceScope==='global'?null:report.chatId,reason,content:'',destination:'@Report',status:'new'};
+  const {error}=await supabase.from('reports').insert(record);
+  if(error){console.error('Report submission:',error);showToast(friendlyMessageError(error));return false;}
+  showToast('گزارش '+messageIds.length.toLocaleString('fa-IR')+' پیام ثبت شد.');
+  const text='گزارش پیام در Limo Chat\\nگزارش‌دهنده: @'+currentUserData.username+'\\nکاربر هدف: '+(report.targetName||report.targetUid)+'\\nتعداد پیام: '+messageIds.length+'\\nشناسه‌ها: '+messageIds.join(', ')+'\\nدلیل: '+reason;
+  const telegramUrl='https://t.me/share/url?url='+encodeURIComponent('https://xdevelopre.github.io/limochat/')+'&text='+encodeURIComponent(text);
+  window.open(telegramUrl,'_blank','noopener');
+  return true;
+}
+window.reportMessage = message => window.startReportSelection(message);
+window.reportUser = () => showToast('برای گزارش کاربر، ابتدا پیام او را انتخاب کنید.');
 window.showStorageInfo = async () => {
   let cache = 'برآورد مرورگر در دسترس نیست';
   try { if (navigator.storage?.estimate) { const estimate = await navigator.storage.estimate(); cache = `استفاده‌شده: ${formatBytes(estimate.usage || 0)} / سهمیه: ${formatBytes(estimate.quota || 0)}`; } } catch {}
