@@ -579,5 +579,14 @@ check('2.19.14 accepted calls are not closed by the incoming-call subscription a
 check('2.19.14 call end and decline report failed server status updates and always clean local media',callCore.includes('End call update failed:')&&callCore.includes('Decline call update failed:')&&callCore.includes('finally{cleanupCall(false);}'));
 check('2.19.14 call cleanup clears ring timers and stops camera and microphone tracks',callCore.includes('if(callRingTimeout)clearTimeout(callRingTimeout)')&&callCore.includes('localStream.getTracks().forEach(track => track.stop())'));
 check('2.19.14 core cache and service worker cache are invalidated for call recovery fix',read('index.html').includes('limo-core.js?build=21914-call-state-recovery')&&read('sw.js').includes('limo-chat-v2.19.14-call-state-recovery')&&read('sw.js').includes('limo-static-v21914-call-state-recovery'));
+
+const authIndex=read('index.html');
+const authCore=read('src/limo-core.js');
+check('2.19.15 login page no longer injects the boot recovery error or retry button',!authIndex.includes('limo-boot-recovery')&&!authIndex.includes('راه‌اندازی سامانه ورود بیش از حد طول کشید')&&!authIndex.includes('تلاش دوباره'));
+check('2.19.15 login screen has a persistent pre-auth Persian English Arabic language selector',authIndex.includes('id="auth-language-select"')&&authIndex.includes('value="fa"')&&authIndex.includes('value="en"')&&authIndex.includes('value="ar"')&&authIndex.includes('limo_pre_auth_locale'));
+check('2.19.15 pre-auth language selection updates login labels and document direction',authIndex.includes('window.applyAuthLocale=function()')&&authIndex.includes("document.documentElement.dir=lang==='en'?'ltr':'rtl'")&&authIndex.includes("window.LimoLocale.set(lang)"));
+check('2.19.15 switching between sign-in and registration preserves the selected language',authCore.includes("$('auth-title').dataset.mode = isLoginMode ? 'login' : 'register'")&&authCore.includes('window.applyAuthLocale?.()'));
+check('2.19.15 auth layout scrolls safely and keeps language selector visible below the form',authIndex.includes('.auth-screen{justify-content:flex-start;overflow-y:auto')&&authIndex.includes('.auth-language{width:min(390px,100%)'));
+check('2.19.15 app and service worker caches are refreshed for auth language UI',authIndex.includes('limo-core.js?build=21915-auth-language')&&authIndex.includes('limo-chat-v2.19.15-auth-language')&&authIndex.includes('limo-static-v21915-auth-language'));
 const report = `LimoChat 2.19.11.2 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
