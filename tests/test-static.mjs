@@ -58,7 +58,7 @@ const offlineHtml=read('offline.html');const offlineInline=offlineHtml.split('<s
 fileCheck('supabase/functions/limo-session-manager/index.ts','limo-session-manager.ts syntax');
 fileCheck('supabase/functions/limo-push/index.ts','limo-push.ts syntax');
 fileCheck('supabase/functions/limo-session-manager/index.ts','limo-session-manager.ts syntax');
-try{JSON.parse(read('undefined'));check('manifest parses',true);}catch(e){check('manifest parses',false,e.message);}
+try{JSON.parse(read('manifest.json'));check('manifest parses',true);}catch(e){check('manifest parses',false,e.message);}
 const diagnosticsSql=read('supabase/migrations/20261205135800_limo_client_diagnostics_logs.sql');
 check('diagnostics migration creates a private owner-write admin-read table',diagnosticsSql.includes('enable row level security')&&diagnosticsSql.includes('limo_client_logs_insert_own')&&diagnosticsSql.includes('limo_client_logs_admin_read')&&diagnosticsSql.includes('limo_is_admin()'));
 check('diagnostics migration never grants public or anonymous log access',!diagnosticsSql.includes('to anon')&&!diagnosticsSql.includes('grant select on public.limo_client_logs to anon'));
@@ -509,7 +509,7 @@ check('2.19.10 chat updates are limited to message previews',integrityMigration.
 check('2.19.10 helper RPCs reject queries about other users',integrityMigration.includes('target_user is not distinct from auth.uid()')&&integrityMigration.includes('auth.uid() in (p_user_a, p_user_b)'));
 check('2.19.10 pin table is owner-readable and toggled through a membership-checked RPC',integrityMigration.includes('limo_message_pins_select_own')&&integrityMigration.includes('CHAT_MEMBERSHIP_REQUIRED')&&integrityMigration.includes('limo_toggle_message_pin'));
 check('2.19.10 caches are invalidated for the app and previous static cache keys are removed',read('sw.js').includes('limo-chat-v2.20.8-resilient-messaging')&&read('sw.js').includes('limo-static-v1')&&read('sw.js').includes("key.startsWith('limo-static-')")&&read('sw.js').includes('key !== STATIC_CACHE'));
-check('2.19.10 app metadata and manifest agree',read('index.html').includes('name="limo-version" content="2.20.8"')&&read('undefined').includes('Limo Chat 2.20.8'));
+check('2.19.10 app metadata and manifest agree',read('index.html').includes('name="limo-version" content="2.20.8"')&&read('manifest.json').includes('Limo Chat 2.20.8'));
 check('2.17.3 bulk session revocation migration is present in the repository',read('supabase/migrations/20261203110000_limo_v2_17_3_revoke_other_sessions.sql').includes('CURRENT_SESSION_NOT_ACTIVE')&&read('supabase/migrations/20261203110000_limo_v2_17_3_revoke_other_sessions.sql').includes('grant execute on function public.limo_revoke_other_device_sessions(uuid) to authenticated'));
 
 
@@ -659,7 +659,7 @@ check('2.20 Life data tables enable RLS and deny anonymous access',lifeSql.inclu
 check('2.20 service worker pre-caches the Life module and versions its runtime cache',read('sw.js').includes("'./src/limo-life.js'")&&read('sw.js').includes('limo-chat-v2.20.8-resilient-messaging')&&read('sw.js').includes('limo-life\\.js'));
 
 
-check('2.20 app version is synchronized across HTML and the PWA manifest',read('index.html').includes('name="limo-version" content="2.20.8"')&&read('index.html').includes('LimoChat 2.20.8<br>')&&read('undefined').includes('Limo Chat 2.20.8'));
+check('2.20 app version is synchronized across HTML and the PWA manifest',read('index.html').includes('name="limo-version" content="2.20.8"')&&read('index.html').includes('LimoChat 2.20.8<br>')&&read('manifest.json').includes('Limo Chat 2.20.8'));
 check('2.20 core routes QR deep links into the authenticated Life module',read('src/limo-core.js').includes("new URLSearchParams(location.search).has('limoid')")&&read('src/limo-core.js').includes("ensureLimoV2('life')"));
 check('2.20 Life module does not expose a fabricated location map or cloud AI claim',lifeModule.includes('not a geographic map')&&lifeModule.includes('not connected to a generative cloud model'));
 
@@ -695,7 +695,7 @@ check('2.20.7 an authenticated cached profile restores the workspace after a Sup
 check('2.20.7 failed chat-list requests fall back to the encrypted device cache',read('src/limo-core.js').includes('getCachedChatList(ownerId)')&&read('src/limo-core.js').includes('isNetworkBootstrapFailure(error)'));
 check('2.20.7 pinned CDN assets remain cached across application releases',read('sw.js').includes("const STATIC_CACHE = 'limo-static-v1'"));
 check('2.20.7 versioned JavaScript modules use a persistent cache and stale fallback when unreachable',read('sw.js').includes("const MODULE_CACHE = 'limo-modules-v1'")&&read('sw.js').includes('cache.match(request, { ignoreSearch: true })'));
-check('2.20.7 manifest description matches the app release',read('undefined').includes('نسخه ۲.۲۰.۸'));
+check('2.20.7 manifest description matches the app release',read('manifest.json').includes('نسخه ۲.۲۰.۸'));
 
 
 check('2.20.7 service worker resolves every app-shell path to an absolute URL before Request construction',read('sw.js').includes('new URL(path, self.registration.scope).href')&&!read('sw.js').includes('new Request(path,'));
