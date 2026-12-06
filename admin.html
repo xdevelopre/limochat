@@ -151,6 +151,7 @@ th{background:#f4f8ef}
 <button class="nav-item" data-page="usersSection"><span>♙</span> کاربران</button>
 <button class="nav-item" data-page="chatsSection"><span>▤</span> چت‌ها</button>
 <button class="nav-item" data-page="reportsSection"><span>⚑</span> گزارش‌ها</button>
+<button class="nav-item" data-page="moderationSection"><span>▣</span> بررسی رسانه‌ها</button>
 <button class="nav-item" data-page="logsSection"><span>⌁</span> لاگ‌های فنی</button>
 
 <div class="side-caption">امنیت و محتوا</div>
@@ -351,6 +352,15 @@ th{background:#f4f8ef}
 <tbody id="reportsTable"></tbody>
 </table>
 </div>
+</section>
+</section>
+
+<section class="page-section hidden" id="moderationSection">
+<div class="page-heading"><span>امنیت محتوا</span><h2>بررسی رسانه‌های Global Chat</h2><p>تصاویر و ویدئوهای تازه تا تصمیم مدیر از دید عموم مخفی هستند. این بخش صف بررسی دستی است و تشخیص هوشمند خودکار محسوب نمی‌شود.</p></div>
+<section class="card">
+<div class="toolbar"><button id="mediaModerationRefreshBtn">تازه‌سازی صف بررسی</button><span class="pill" id="mediaModerationCount">۰ مورد در انتظار</span></div>
+<div id="mediaModerationStatus" class="status">برای بررسی رسانه‌ها، صف را بارگذاری کنید.</div>
+<div id="mediaModerationQueue" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start"></div>
 </section>
 </section>
 
@@ -1025,6 +1035,77 @@ if(requestId===reportsLoadRequestId)err('reportsStatus',e);
 }
 }
 
+async function loadMediaModerationQueue(){
+ const root=$('mediaModerationQueue');
+ const button=$('mediaModerationRefreshBtn');
+ if(!root)return;
+ if(button)button.disabled=true;
+ status('mediaModerationStatus','در حال دریافت رسانه‌های در انتظار بررسی...');
+ try{
+  const {data,error}=await db.from('global_messages')
+   .select('id,sender_id,sender_name,text,image_path,image_name,image_size,attachment_path,attachment_type,attachment_name,attachment_size,created_at')
+   .eq('moderation_status','pending')
+   .order('created_at',{ascending:false}).limit(100);
+  if(error)throw error;
+  root.replaceChildren();
+  $('mediaModerationCount').textContent=(data||[]).length.toLocaleString('fa-IR')+' مورد در انتظار';
+  if(!data?.length){
+   root.textContent='رسانه‌ای در صف بررسی وجود ندارد.';
+   status('mediaModerationStatus','صف بررسی خالی است.','success');
+   return;
+  }
+  for(const row of data){
+   const card=document.createElement('article');card.className='admin-chat-item';
+   const head=document.createElement('div');head.className='admin-chat-item-head';
+   const title=document.createElement('b');title.textContent=row.sender_name||'کاربر';
+   const when=document.createElement('small');when.textContent=date(row.created_at);
+   head.append(title,when);card.append(head);
+   if(row.text){const body=document.createElement('p');body.textContent=row.text;card.append(body);}
+   const path=row.image_path||row.attachment_path||'';
+   const mediaType=row.image_path?'image':row.attachment_type;
+   if(path){
+    const preview=document.createElement(mediaType==='video'?'video':'img');
+    preview.style.display='block';preview.style.width='100%';preview.style.maxHeight='280px';preview.style.objectFit='contain';preview.style.borderRadius='12px';preview.style.background='#111';
+    if(mediaType==='video'){preview.controls=true;preview.playsInline=true;preview.preload='metadata';}
+    else preview.alt=row.image_name||row.attachment_name||'رسانه در انتظار بررسی';
+    const signed=await db.storage.from('chat-media').createSignedUrl(path,300);
+    if(signed.error)throw signed.error;
+    preview.src=signed.data.signedUrl;card.append(preview);
+   }
+   const detail=document.createElement('small');
+   detail.textContent=(row.image_name||row.attachment_name||'رسانه')+' · '+formatBytes(row.image_size||row.attachment_size||0);
+   card.append(detail);
+   const id=document.createElement('small');id.dir='ltr';id.textContent='Message ID: '+row.id;card.append(id);
+   const actions=document.createElement('div');actions.className='toolbar';
+   const approve=document.createElement('button');approve.textContent='تأیید و انتشار';
+   const reject=document.createElement('button');reject.className='danger';reject.textContent='رد محتوا';
+   const setDecision=async(action)=>{
+    approve.disabled=true;reject.disabled=true;
+    try{
+     const note=action==='rejected'?(prompt('دلیل رد رسانه (اختیاری):','محتوای نامناسب')||''):'';
+     const {data:updated,error:updateError}=await db.from('global_messages')
+      .update({moderation_status:action})
+      .eq('id',row.id).eq('moderation_status','pending').select('id').maybeSingle();
+     if(updateError)throw updateError;
+     if(!updated)throw Error('این رسانه قبلاً بررسی شده است؛ صف را تازه‌سازی کنید.');
+     const {error:auditError}=await db.from('limo_media_moderation_audit').insert({message_id:row.id,actor_user_id:admin.id,action,note:String(note).slice(0,500)});
+     if(auditError)throw auditError;
+     if(action==='rejected'&&path){
+      const {error:removeError}=await db.storage.from('chat-media').remove([path]);
+      if(removeError)throw removeError;
+     }
+     status('mediaModerationStatus',action==='approved'?'رسانه تأیید و برای عموم منتشر شد.':'رسانه رد شد و فایل آن حذف شد.','success');
+     await loadMediaModerationQueue();
+    }catch(e){err('mediaModerationStatus',e);approve.disabled=false;reject.disabled=false;}
+   };
+   approve.onclick=()=>setDecision('approved');
+   reject.onclick=()=>setDecision('rejected');
+   actions.append(approve,reject);card.append(actions);root.append(card);
+  }
+  status('mediaModerationStatus',(data||[]).length+' رسانه برای بررسی بارگذاری شد.','success');
+ }catch(e){err('mediaModerationStatus',e);}
+ finally{if(button)button.disabled=false;}
+}
 async function deleteByText(){
 const text=$('exactMessageText').value;
 
@@ -1097,7 +1178,7 @@ async function saveBrandLogo(){
  finally{button.disabled=false}
 }
 async function refreshAll(){
-await Promise.all([loadUsers(),loadReports(),loadAdminHealth()]);
+await Promise.all([loadUsers(),loadReports(),loadAdminHealth(),loadMediaModerationQueue()]);
 }
 
 document.querySelectorAll('.nav-item').forEach(btn=>{
@@ -1110,6 +1191,7 @@ x.classList.toggle('hidden',x.id!==btn.dataset.page);
 });
 if(btn.dataset.page==='logsSection') void window.limoLoadClientLogs?.();
 if(btn.dataset.page==='chatsSection') void loadAdminChatAccessLogs();
+if(btn.dataset.page==='moderationSection') void loadMediaModerationQueue();
 });
 });
 
@@ -1162,6 +1244,7 @@ $('adminChatMessagesOlderBtn').onclick=()=>loadAdminRoomMessages(selectedAdminCh
 $('adminChatAccessLogRefresh').onclick=loadAdminChatAccessLogs;
 
 $('refreshBtn').onclick=refreshAll;
+$('mediaModerationRefreshBtn').onclick=loadMediaModerationQueue;
 $('searchUsersBtn').onclick=loadUsers;
 $('loadReportsBtn').onclick=loadReports;
 $('reportFilter').onchange=loadReports;
