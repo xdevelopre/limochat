@@ -150,6 +150,8 @@ try {
               moduleResult.elapsedMs < 18000, moduleResult.elapsedMs + 'ms');
           }
         }
+      }
+
       await page.screenshot({ path: path.join(artifactDir, `${scenario.name}-startup.png`), fullPage: true }).catch(() => {});
       await page.locator('#welcome-login').click({ timeout: 15000 });
       await page.waitForFunction(() => document.querySelector('#screen-auth')?.classList.contains('active'), null, { timeout: 10000 });
