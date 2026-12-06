@@ -166,7 +166,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.20.1', buildId: '22001-fast-boot' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.20.2', buildId: '22002-fast-start' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -375,12 +375,12 @@ window.LimoPerformanceDiagnostics = {
   snapshot: () => ({modules:limoModuleLoadHistory.map(item=>({...item})),longTasks:limoLongTaskHistory.map(item=>({...item})),longTaskSupported:limoLongTaskSupported})
 };
 const limoModuleDefinitions = {
-  core: { file: './limo-v2.js?build=22001-fast-boot', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
+  core: { file: './limo-v2.js?build=22002-fast-start', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
   workspace: { file: './limo-v2-14.js?build=21806-workspace', global: 'LimoV214', label: 'فضای کاری' },
   roadmap: { file: './limo-v2-17-5.js?build=21806-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
   appcenter: { file: './limo-app-center.js?build=21806-appcenter', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
   locale: { file: './limo-locale.js?build=21918-full-localization', global: 'LimoLocale', label: 'زبان برنامه' },
-  life: { file: './limo-life.js?build=22001-fast-boot', global: 'LimoLife', label: 'Limo Life' }
+  life: { file: './limo-life.js?build=22002-fast-start', global: 'LimoLife', label: 'Limo Life' }
 };
 function loadLimoModule(name) {
   const spec = limoModuleDefinitions[name];
@@ -966,7 +966,7 @@ function removeChannel(channel) { if (channel) supabase.removeChannel(channel).c
 // راه‌اندازی اولیه: منوی پایین تا تأیید نشست کاربر مخفی می‌ماند.
 $('bottom-nav').classList.add('hidden');
 $('bottom-nav').setAttribute('aria-hidden', 'true');
-window.navigateTo('splash');
+// Keep the initial splash owned by index.html; do not restore it after the watchdog has revealed welcome.
 function finishBootstrap(session) {
   if (!bootstrapPending) return;
   bootstrapPending = false;
