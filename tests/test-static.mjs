@@ -416,21 +416,21 @@ check('2.19.4 App Center RSS requests cancel stale categories and stop waiting a
 check('2.19.4 Supabase diagnostic checks execute concurrently',read('src/limo-v2.js').includes('Promise.all(tests.map(async([name,call,format])'));
 
 
-const composerMarkup = read('index.html');
+const paperclipComposerMarkup = read('index.html');
 const composerCore = read('src/limo-core.js');
 const bundledFont = read('assets/fonts/Vazirmatn[wght].ttf');
 const fontLicense = read('assets/fonts/OFL.txt');
 const swFile = read('sw.js');
-check('2.19.4 composer uses a microphone instead of the Limo logo',composerMarkup.includes('fa-microphone composer-action-icon')&&!composerMarkup.includes('composer-brand-logo'));
-check('2.19.4 composer uses pointer hold for voice and dynamic send behavior',composerMarkup.includes('beginComposerPointer(event)')&&composerMarkup.includes('endComposerPointer(event)')&&composerMarkup.includes('updateComposerActionButton()')&&composerCore.includes('window.handleComposerActionClick'));
+check('2.19.4 composer uses a microphone instead of the Limo logo',paperclipComposerMarkup.includes('fa-microphone composer-action-icon')&&!paperclipComposerMarkup.includes('composer-brand-logo'));
+check('2.19.4 composer uses pointer hold for voice and dynamic send behavior',paperclipComposerMarkup.includes('beginComposerPointer(event)')&&paperclipComposerMarkup.includes('endComposerPointer(event)')&&paperclipComposerMarkup.includes('updateComposerActionButton()')&&composerCore.includes('window.handleComposerActionClick'));
 check('2.19.4 image, video and sticker actions remain accessible from logo menu',composerCore.includes("['fa-image','تصویر'")&&composerCore.includes("['fa-video','ویدئو'")&&composerCore.includes("['fa-face-smile','استیکر'"));
-check('2.19.4 account switching is hidden behind explicit reveal controls',composerMarkup.includes('toggleSavedAccounts()')&&composerMarkup.includes('id="saved-account-list" class="account-switch-list tg-account-switch-list" hidden')&&composerCore.includes('window.toggleSavedAccounts'));
+check('2.19.4 account switching is hidden behind explicit reveal controls',paperclipComposerMarkup.includes('toggleSavedAccounts()')&&paperclipComposerMarkup.includes('id="saved-account-list" class="account-switch-list tg-account-switch-list" hidden')&&composerCore.includes('window.toggleSavedAccounts'));
 check('2.19.4 submenu account list uses a unique id and is scoped to the open submenu',composerCore.includes('saved-account-list-submenu')&&composerCore.includes('#submenu.active #submenu-body #saved-account-list-submenu'));
-check('2.19.4 Vazirmatn is bundled locally with its OFL license',composerMarkup.includes("./assets/fonts/Vazirmatn[wght].ttf")&&bundledFont.length>100000&&fontLicense.includes('SIL OPEN FONT LICENSE'));
-check('2.19.4 wallpaper includes a custom Limo brand pattern',composerMarkup.includes("url('./wallpaper.svg')")&&read('wallpaper.svg').includes('<svg'));
+check('2.19.4 Vazirmatn is bundled locally with its OFL license',paperclipComposerMarkup.includes("./assets/fonts/Vazirmatn[wght].ttf")&&bundledFont.length>100000&&fontLicense.includes('SIL OPEN FONT LICENSE'));
+check('2.19.4 wallpaper includes a custom Limo brand pattern',paperclipComposerMarkup.includes("url('./wallpaper.svg')")&&read('wallpaper.svg').includes('<svg'));
 check('2.19.4 offline outbox registers Background Sync and SW notifies authenticated clients',composerCore.includes("registration.sync.register('limo-outbox')")&&swFile.includes("event.tag==='limo-outbox'")&&swFile.includes("LIMO_OUTBOX_SYNC"));
 check('2.19.4 service worker static host allowlist is valid JavaScript',swFile.includes("new Set(['cdnjs.cloudflare.com'])"));
-check('2.19.4 single composer button switches from microphone to send when text is entered',composerCore.includes("button.dataset.mode=hasText?'send':'voice'")&&composerCore.includes("hasText?'fa-arrow-up':'fa-microphone'")&&!composerMarkup.includes('id="message-send-button"'));
+check('2.19.4 single composer button switches from microphone to send when text is entered',composerCore.includes("button.dataset.mode=hasText?'send':'voice'")&&composerCore.includes("hasText?'fa-arrow-up':'fa-microphone'")&&!paperclipComposerMarkup.includes('id="message-send-button"'));
 check('2.19.4 short taps open attachments while a hold starts voice recording',composerCore.includes('window.beginComposerPointer')&&composerCore.includes('window.endComposerPointer')&&composerCore.includes('window.stopLimoVoiceNote?.()'));
 check('2.19.4 message synchronization retains Supabase Realtime listeners',composerCore.includes("table: 'messages'")&&composerCore.includes("table: 'global_messages'")&&composerCore.includes(".subscribe(status =>"));
 
@@ -612,9 +612,9 @@ check('2.19.18 locale translation scans active app UI and future inserted UI nod
 check('2.19.18 language changes persist and refresh the full UI after loading the locale module',v21918Core.includes("await window.ensureLimoV2?.('language')")&&v21918Core.includes('window.LimoV2?.applyBasicLocale?.(locale,document.body)'));
 check('2.19.18 welcome language change refreshes app localization when the module is available',v21918Index.includes("window.LimoV2.applyBasicLocale(lang,document.body)"));
 
-const composerMarkup=read('index.html');
-check('2.19.19 chat composer exposes a separate paperclip button opposite the send/voice control',composerMarkup.includes('id="composer-attach-button"')&&composerMarkup.includes('fa-paperclip')&&composerMarkup.includes('composer-attach-btn'));
-check('2.19.19 paperclip opens the existing generic file picker and stays hidden during voice recording',composerMarkup.includes("getElementById('generic-file-input').click()")&&composerMarkup.includes('.input-area.is-recording .composer-attach-btn{display:none}'));
+const paperclipComposerMarkup=read('index.html');
+check('2.19.19 chat composer exposes a separate paperclip button opposite the send/voice control',paperclipComposerMarkup.includes('id="composer-attach-button"')&&paperclipComposerMarkup.includes('fa-paperclip')&&paperclipComposerMarkup.includes('composer-attach-btn'));
+check('2.19.19 paperclip opens the existing generic file picker and stays hidden during voice recording',paperclipComposerMarkup.includes("getElementById('generic-file-input').click()")&&paperclipComposerMarkup.includes('.input-area.is-recording .composer-attach-btn{display:none}'));
 check('2.19.19 service worker cache is versioned for the paperclip composer update',read('sw.js').includes('limo-chat-v2.19.19-paperclip')&&read('sw.js').includes('limo-static-v21919-paperclip'));
 
 const report = `LimoChat 2.19.11.2 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
