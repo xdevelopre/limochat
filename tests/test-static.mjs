@@ -553,7 +553,7 @@ const v21913Index=read('index.html');
 const v21913Core=read('src/limo-core.js');
 const v21913News=read('src/limo-v2-14.js');
 const v21913Admin=read('admin.html');
-const v21913Sql=read('supabase/migrations/20261206121300_limo_v2_19_13_features.sql');
+const v21913Sql=read('supabase/migrations/20261206080757_limo_v2_19_13_features.sql');
 check('2.19.13 welcome page is shown before authentication and splash watchdog falls back to welcome',v21913Index.includes('id="screen-welcome"')&&v21913Core.includes("function openAuth() { window.navigateTo('welcome'); }")&&v21913Index.includes("getElementById('screen-welcome')"));
 check('2.19.13 login and registration entry points preserve selected auth mode',v21913Core.includes("window.openWelcomeAuth = mode =>")&&v21913Core.includes("window.toggleAuthMode()"));
 check('2.19.13 composer is multiline; Enter inserts newline and Ctrl/Meta+Enter sends',v21913Index.includes('<textarea class="message-input" id="message-input"')&&v21913Index.includes("event.key==='Enter'&&(event.ctrlKey||event.metaKey)")&&!v21913Index.includes("event.key==='Enter'&&!event.shiftKey"));
