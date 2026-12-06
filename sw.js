@@ -1,6 +1,9 @@
-const CACHE_NAME = 'limo-chat-v2.20.5-resilient-start';
+const CACHE_NAME = 'limo-chat-v2.20.6-resilient-start';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
+const CORE_ENTRY = './src/limo-core.js?build=22006-resilient-start';
+const CORE_URL = new URL(CORE_ENTRY, self.registration.scope).href;
+const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,6 +11,9 @@ const APP_SHELL = [
   './reset-password.html',
   './offline.html',
   './src/offline.js',
+  CORE_ENTRY,
+  './src/limo-logger.js?build=21812-logger',
+  './src/limo-v2.js?build=22004-fast-start',
   './src/limo-life.js',
   './src/limo-motion.css',
   './manifest.json',
@@ -24,23 +30,39 @@ const STATIC_HOSTS = new Set([
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    // Warm app-shell items concurrently. Each asset has a strict timeout and
-    // individual failure is tolerated: a missing optional asset cannot abort
-    // installation and leave the browser without the new worker.
+    const appCache = await caches.open(CACHE_NAME);
+    const moduleCache = await caches.open(MODULE_CACHE);
+
+    // Every path is resolved against registration.scope. Request() does not
+    // accept a bare relative URL in a service worker.
     await Promise.all(APP_SHELL.map(async path => {
+      const absoluteUrl = new URL(path, self.registration.scope).href;
+      const isVersionedJs = /\\.js(?:\\?|$)/.test(absoluteUrl) && absoluteUrl.includes('build=');
+      const targetCache = isVersionedJs ? moduleCache : appCache;
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 3000);
+      const timeoutMs = absoluteUrl.includes('limo-core.js') ? 7000 : 3000;
+      const timeout = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const request = new Request(path, { cache: 'reload', signal: controller.signal });
+        const request = new Request(absoluteUrl, { cache: 'reload', signal: controller.signal });
         const response = await fetch(request);
-        if (response.ok) await cache.put(request, response.clone());
+        if (response.ok) await targetCache.put(request, response.clone());
       } catch (_) {
-        // Runtime fetch handling will request it again when the user needs it.
+        // Optional assets are lazy-loaded later; critical assets are checked below.
       } finally {
         clearTimeout(timeout);
       }
     }));
+
+    // Do not activate a new worker or delete the previous working caches unless
+    // both the HTML shell and this release's core module were cached successfully.
+    const [cachedIndex, cachedCore] = await Promise.all([
+      appCache.match(INDEX_URL),
+      moduleCache.match(CORE_URL)
+    ]);
+    if (!cachedIndex || !cachedCore) {
+      await caches.delete(CACHE_NAME);
+      throw new Error('Critical Limo app shell files could not be cached; keeping the previous worker active.');
+    }
     await self.skipWaiting();
   })());
 });
@@ -89,7 +111,7 @@ self.addEventListener('fetch', event => {
   if (isNavigation) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
-      const cached = (await cache.match(request)) || (await cache.match('./index.html'));
+      const cached = (await cache.match(request)) || (await cache.match(INDEX_URL));
       if (cached) return cached;
       try {
         const response = await fetch(request);
@@ -133,7 +155,7 @@ self.addEventListener('fetch', event => {
         return response;
       } catch (_) {
         return (await caches.match(request, { ignoreSearch: true })) ||
-          (await caches.match('./index.html')) ||
+          (await caches.match(INDEX_URL)) ||
           new Response('Offline', { status: 503 });
       }
     })());
