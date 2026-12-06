@@ -660,5 +660,8 @@ check('2.20 app version is synchronized across HTML and the PWA manifest',read('
 check('2.20 core routes QR deep links into the authenticated Life module',read('src/limo-core.js').includes("new URLSearchParams(location.search).has('limoid')")&&read('src/limo-core.js').includes("ensureLimoV2('life')"));
 check('2.20 Life module does not expose a fabricated location map or cloud AI claim',lifeModule.includes('not a geographic map')&&lifeModule.includes('not connected to a generative cloud model'));
 
+const lifeLimitSql=read('supabase/migrations/20261206160832_limo_v2_20_life_interest_limit.sql');
+check('2.20 interest cap is enforced server-side with an invoker trigger and transaction lock',lifeLimitSql.includes('security invoker')&&lifeLimitSql.includes('pg_advisory_xact_lock')&&lifeLimitSql.includes('LIMO_LIFE_INTEREST_LIMIT')&&lifeLimitSql.includes('limo_life_interest_limit_before_insert'));
+check('2.20 interest-limit trigger binds inserts to auth.uid and has no definer privileges',lifeLimitSql.includes('new.user_id is distinct from auth.uid()')&&lifeLimitSql.includes('revoke all on function public.limo_life_enforce_interest_limit() from public, anon'));
 const report = `LimoChat 2.20.0 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
