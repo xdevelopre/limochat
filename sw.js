@@ -14,7 +14,7 @@ const APP_SHELL = [
   CORE_ENTRY,
   './src/limo-logger.js?build=21812-logger',
   './src/limo-v2.js?build=22004-fast-start',
-  './src/limo-life.js',
+  './src/limo-life.js?build=22004-fast-start',
   './src/limo-motion.css',
   './manifest.json',
   './favicon.svg',
