@@ -685,14 +685,14 @@
 
   function renderLanguage(){
     featureHeader('زبان و جهت نمایش');
-    const locale=prefs().locale==='en'?'en':'fa';
+    const locale=['fa','en','ar'].includes(prefs().locale)?prefs().locale:'fa';
     const direction=prefs().direction==='ltr'?'ltr':'rtl';
-    setBody(`<div class="limo-v2-card"><h3>Language / زبان برنامه</h3><label>زبان رابط</label><select id="limo-locale" class="limo-v2-select"><option value="fa" ${locale==='fa'?'selected':''}>فارسی</option><option value="en" ${locale==='en'?'selected':''}>English</option></select><label>جهت نمایش مستقل از زبان</label><select id="limo-direction" class="limo-v2-select"><option value="rtl" ${direction==='rtl'?'selected':''}>راست به چپ (RTL)</option><option value="ltr" ${direction==='ltr'?'selected':''}>چپ به راست (LTR)</option></select><button class="limo-v2-btn" onclick="LimoV2.saveLanguage()">ذخیره زبان و جهت</button><p class="limo-v2-muted">تغییر زبان روی برچسب‌های ترجمه‌شده و جهت سند اعمال می‌شود. بخش‌هایی که هنوز ترجمه نشده‌اند با زبان اصلی باقی می‌مانند.</p></div>`);
+    setBody(`<div class="limo-v2-card"><h3>Language / زبان برنامه</h3><label>زبان رابط</label><select id="limo-locale" class="limo-v2-select"><option value="fa" ${locale==='fa'?'selected':''}>فارسی</option><option value="en" ${locale==='en'?'selected':''}>English</option><option value="ar" ${locale==='ar'?'selected':''}>العربية</option></select><label>جهت نمایش مستقل از زبان</label><select id="limo-direction" class="limo-v2-select"><option value="rtl" ${direction==='rtl'?'selected':''}>راست به چپ (RTL)</option><option value="ltr" ${direction==='ltr'?'selected':''}>چپ به راست (LTR)</option></select><button class="limo-v2-btn" onclick="LimoV2.saveLanguage()">ذخیره زبان و جهت</button><p class="limo-v2-muted">تغییر زبان روی برچسب‌های ترجمه‌شده و جهت سند اعمال می‌شود. بخش‌هایی که هنوز ترجمه نشده‌اند با زبان اصلی باقی می‌مانند.</p></div>`);
   }
   async function saveLanguage(){
-    const locale=$('limo-locale')?.value==='en'?'en':'fa';
+    const locale=['fa','en','ar'].includes($('limo-locale')?.value)?$('limo-locale').value:'fa';
     const direction=$('limo-direction')?.value==='ltr'?'ltr':'rtl';
-    try{await core.setPref('locale',locale);await core.setPref('direction',direction);document.documentElement.lang=locale;document.documentElement.dir=direction;applyBasicLocale(locale);toast('زبان و جهت نمایش ذخیره شد.');}
+    try{await window.setAppLanguage(locale,direction);applyBasicLocale(locale,document.body);toast(locale==='en'?'Language updated.':locale==='ar'?'تم تحديث اللغة.':'زبان و جهت نمایش ذخیره شد.');}
     catch(error){toast('ذخیره تنظیمات زبان ناموفق بود: '+(error.message||''));}
   }
   const basicTranslations={
@@ -702,43 +702,222 @@
   Object.assign(basicTranslations, {
     'پیام جدید':'New message','جستجوی گفتگوها':'Search chats','جستجوی مخاطبین':'Search contacts','گفتگوهای بایگانی‌شده':'Archived chats','برای مشاهده لمس کنید':'Tap to view','بازگشت به گفتگوها':'Back to chats','گفتگوی بایگانی‌شده‌ای ندارید.':'No archived chats.','پیام خوانده‌نشده':'Unread message','پیام‌های خوانده‌نشده':'Unread messages','گفتگوی خصوصی جدید':'New private chat','جستجوی کاربر با آیدی لیمو':'Find a user by Limo ID','گروه جدید':'New group','ساخت گروه جدید':'Create a new group','ساخت کانال جدید':'Create a new channel','کانال جدید':'New channel','انتشار پیام برای اعضای کانال':'Publish messages to channel members','گفتگوی عمومی':'Global chat','ورود به گفتگوی عمومی':'Open global chat','یک راه برای شروع ارتباط انتخاب کنید':'Choose how to start a conversation','نام گروه':'Group name','نام کانال':'Channel name','نام قابل نمایش':'Display name','آیدی اعضا (اختیاری، با ویرگول جدا کنید)':'Member usernames (optional, comma-separated)','برای ساخت گروه فقط با حساب خودتان، فهرست اعضا را خالی بگذارید.':'Leave members empty to create a group with only your account.','برای ساخت کانال فقط با حساب خودتان، فهرست اعضا را خالی بگذارید.':'Leave members empty to create a channel with only your account.','ایجاد گروه':'Create group','ایجاد کانال':'Create channel','پیشنهاد لیمو':'Limo pick','جهان لیمو':'Limo World','اتاق‌های عمومی را پیدا کن، به گفتگوهای موضوعی بپیوند و جامعه خودت را بساز.':'Discover public rooms, join topic chats, and build your community.','کاوش و کشف':'Explore','برنامه‌های منتخب':'Featured apps','ابزارهای آماده در اکوسیستم لیمو':'Tools in the Limo ecosystem','جستجوی برنامه‌ها و ابزارها':'Search apps and tools','ارتباطات':'Communication','ابزارها':'Tools','حساب کاربری':'Account','پیشنهاد لیمو':'Limo pick','این فروشگاه، فهرست قابلیت‌های داخلی Limo Chat است؛ برنامه‌های بیرونی از این بخش نصب نمی‌شوند.':'This store lists built-in Limo Chat features; it does not install third-party apps.','مخاطبان':'Contacts','جستجوی آیدی و شروع گفتگوی خصوصی':'Find an ID and start a private chat','اتاق‌های عمومی، گروه‌ها و انجمن‌ها':'Public rooms, groups and communities','پیام‌های زمان‌دار':'Scheduled messages','ارسال زمان‌بندی‌شده و انقضای پیام':'Scheduled sending and message expiry','ابزارهای هوشمند داخل برنامه':'Built-in smart tools','فضاهای همکاری، یادداشت و وظایف':'Collaboration spaces, notes and tasks','مینی‌اپ‌ها و ابزارهای سبک':'Mini apps and lightweight tools','مشاهده امکانات و مدیریت درخواست اشتراک':'Explore benefits and manage subscription requests','فارسی، English و جهت RTL / LTR':'Persian, English and RTL / LTR','مدیریت نشست‌ها و دستگاه‌های متصل':'Manage sessions and connected devices','تم روشن، تیره و رنگ اصلی':'Light, dark and accent color','اعلان پیام، صدا و پیش‌نمایش':'Message alerts, sound and previews','بررسی اتصال و سرویس‌های برنامه':'Check connection and app services','حساب و حریم خصوصی':'Account & privacy','اطلاعات حساب، آیدی، رمز عبور و نمایه':'Account details, ID, password and profile','حریم خصوصی و امنیت':'Privacy & security','تنظیمات گفتگو':'Chat settings','پس‌زمینه، حالت شب، انیمیشن‌ها':'Background, night mode and animations','آخرین بازدید، دستگاه‌ها، کلیدهای عبور':'Last seen, devices and passkeys','صداها، تماس‌ها، نشانگرها':'Sounds, calls and badges','داده‌ها و ذخیره‌سازی':'Data & storage','تنظیمات دانلود رسانه':'Media download settings','پوشه‌های گفتگو':'Chat folders','مدیریت دسته‌بندی گفتگوها':'Manage chat categories','دستگاه‌های متصل':'Connected devices','مدیریت دستگاه‌های متصل‌شده':'Manage connected devices','ذخیره انرژی':'Power saving','کاهش مصرف انرژی در شارژ کم':'Reduce power usage on low battery','زبان':'Language','راهنمایی':'Help','پرسیدن سؤال':'Ask a question','پرسش‌های متداول تلگرام':'Frequently asked questions','قابلیت‌های تلگرام':'Telegram features','سیاست حریم خصوصی':'Privacy policy','اعلان پیام‌های جدید':'New message notifications','نمایش اعلان مرورگر در پس‌زمینه':'Show browser notifications in the background','پیش‌نمایش متن و فایل پیام':'Preview message text and attachments','صدای اعلان':'Notification sound','آزمایش اعلان':'Test notification','اعلان هنگام بسته بودن برنامه':'Notifications when the app is closed','فعال‌سازی اعلان Push':'Enable Push notifications','وضعیت: اعلان Push در این دستگاه مشترک نیست':'Status: this device is not subscribed to Push','وضعیت: این دستگاه برای دریافت اعلان Push ثبت شده است.':'Status: this device is registered for Push notifications.','پیام جدید دریافت شد':'New message received','اعلان‌های مرورگر فعال شد.':'Browser notifications enabled.','اعلان‌ها غیرفعال شد.':'Notifications disabled.','اجازه اعلان از تنظیمات مرورگر داده نشد.':'Notification permission was denied in browser settings.','این مرورگر از اعلان پشتیبانی نمی‌کند.':'This browser does not support notifications.','پیام جدید':'New message','پاسخ':'Reply','کپی':'Copy','مشاهده رشته':'View thread','کپی لینک':'Copy link','فوروارد':'Forward','گزارش':'Report','واکنش به پیام':'React to message','گزینه‌های پیام':'Message options','پیام منتقل‌شده':'Forwarded message','پیام سنجاق‌شده':'Pinned message','پیام صوتی':'Voice message','تصویر ارسال‌شده':'Photo sent','دریافت پیام‌ها انجام نشد. لطفاً دوباره تلاش کنید.':'Could not load messages. Please try again.','نمایش پیام‌های قدیمی‌تر':'Load older messages','پاسخ به:':'Replying to:','ویرایش پیام':'Edit message','حذف پیام':'Delete message','سنجاق / برداشتن سنجاق پیام':'Pin / unpin message','انتقال پیام به…':'Forward message to…','پیام متنی منتقل شد.':'Text message forwarded.','متن کپی شد':'Text copied','این پیام متن ندارد':'This message has no text','دسترسی کپی فعال نیست':'Clipboard access is unavailable','ارسال پیام انجام نشد. لطفاً دوباره تلاش کنید.':'Could not send message. Please try again.','دستگاه‌های متصل به حساب':'Devices connected to this account','تازه‌سازی نشست‌ها':'Refresh sessions','مدیریت کاربران مسدودشده':'Manage blocked users','نمایش و حریم خصوصی':'Display & privacy','وضعیت حضور آنلاین':'Online status','توضیح امنیت':'Security information','شناسه پایدار و لینک نمایه':'Permanent ID and profile link','پایان نشست فعلی':'End the current session','نام نمایشی نمی‌تواند خالی باشد':'Display name cannot be empty','کد رنگ معتبر نیست.':'Invalid color code.','رنگ برنامه ذخیره شد.':'App color saved.','بازگشت به رنگ پیش‌فرض':'Reset to default color','انتخاب پوسته':'Choose theme','مات Aero (پیشنهادی)':'Aero matte (recommended)','روشن':'Light','تیره':'Dark','رنگ اصلی':'Accent color','ذخیره زبان و جهت':'Save language and direction','زبان رابط':'Interface language','جهت نمایش مستقل از زبان':'Display direction independent of language','راست به چپ (RTL)':'Right to left (RTL)','چپ به راست (LTR)':'Left to right (LTR)','اطلاعات نمایه':'Profile information','تغییر آیدی':'Change username','تغییر رمز عبور':'Change password','رمز فعلی (در صورت داشتن رمز)':'Current password (if set)','رمز جدید':'New password','تکرار رمز جدید':'Repeat new password','ذخیره رمز عبور':'Save password','نام گروه را وارد کنید':'Enter a group name','نام کانال را وارد کنید':'Enter a channel name','همه گفتگوها':'All chats','گفتگوی خصوصی':'Private chat','کانال':'Channel','گروه':'Group','بازبینی و مدیریت گفتگو':'Review and manage chat','حذف گفتگو':'Delete conversation','انتقال به بایگانی':'Archive','خارج‌کردن از بایگانی':'Unarchive','سنجاق گفتگو':'Pin chat','برداشتن سنجاق گفتگو':'Unpin chat'
   });
+  const arabicTranslations={
+  "چت‌ها": "المحادثات",
+  "تماس‌ها": "المكالمات",
+  "برنامه‌ها": "التطبيقات",
+  "تنظیمات": "الإعدادات",
+  "همه": "الكل",
+  "خصوصی": "خاص",
+  "عمومی": "عام",
+  "دستیار": "المساعد",
+  "شروع گفتگو": "محادثة جديدة",
+  "جستجوی کاربر": "البحث عن المستخدمين",
+  "زبان برنامه": "لغة التطبيق",
+  "حساب و حریم خصوصی": "الحساب والخصوصية",
+  "حساب کاربری، آیدی و رمز عبور": "الحساب ومعرّف المستخدم وكلمة المرور",
+  "حریم خصوصی و چت ایمن": "الخصوصية والمحادثات الآمنة",
+  "کاربران مسدودشده": "المستخدمون المحظورون",
+  "جهان لیمو و اتاق‌های عمومی": "عالم Limo والغرف العامة",
+  "دستیار هوشمند Limo AI": "مساعد Limo AI الذكي",
+  "فضاهای همکاری Limo Space": "مساحات تعاون Limo Space",
+  "مینی‌اپ‌های لیمو": "تطبيقات Limo المصغّرة",
+  "پیام‌های زمان‌دار": "الرسائل المجدولة",
+  "اشتراک Limo Premium": "اشتراك Limo Premium",
+  "زبان و منطقه": "اللغة والمنطقة",
+  "تم مات Aero و ظاهر": "مظهر Aero والسمات",
+  "اعلان‌ها": "الإشعارات",
+  "جستجوی کاربران و دعوت دوستان": "البحث عن المستخدمين ودعوة الأصدقاء",
+  "داده‌ها و ذخیره‌سازی": "البيانات والتخزين",
+  "درباره لیمو چت": "حول Limo Chat",
+  "بررسی اتصال و عیب‌یابی": "فحص الاتصال واستكشاف الأخطاء",
+  "خروج از حساب": "تسجيل الخروج",
+  "حساب ندارید؟": "ليس لديك حساب؟",
+  "ورود": "تسجيل الدخول",
+  "ثبت‌نام کنید": "إنشاء حساب",
+  "نام نمایشی": "الاسم المعروض",
+  "بیوگرافی": "النبذة الشخصية",
+  "ذخیره نمایه": "حفظ الملف الشخصي",
+  "جستجو": "بحث",
+  "پیام": "رسالة",
+  "ارسال": "إرسال",
+  "بستن": "إغلاق",
+  "ذخیره": "حفظ",
+  "بازگشت": "رجوع",
+  "لغو": "إلغاء",
+  "تماس": "اتصال",
+  "حذف": "حذف",
+  "گزارش": "إبلاغ",
+  "پروفایل عمومی": "الملف الشخصي العام",
+  "شروع گفتگوی خصوصی": "بدء محادثة خاصة",
+  "مخاطبان": "جهات الاتصال",
+  "ساخت گروه": "إنشاء مجموعة",
+  "ساخت کانال": "إنشاء قناة",
+  "مدیریت کاربران": "إدارة المستخدمين",
+  "مدیریت گزارش‌ها": "إدارة البلاغات",
+  "پیام جدید": "رسالة جديدة",
+  "جستجوی گفتگوها": "البحث في المحادثات",
+  "جستجوی مخاطبین": "البحث عن جهات الاتصال",
+  "گفتگوهای بایگانی‌شده": "المحادثات المؤرشفة",
+  "برای مشاهده لمس کنید": "اضغط للعرض",
+  "بازگشت به گفتگوها": "العودة إلى المحادثات",
+  "گفتگوی بایگانی‌شده‌ای ندارید.": "لا توجد محادثات مؤرشفة.",
+  "پیام خوانده‌نشده": "رسالة غير مقروءة",
+  "پیام‌های خوانده‌نشده": "رسائل غير مقروءة",
+  "گفتگوی خصوصی جدید": "محادثة خاصة جديدة",
+  "جستجوی کاربر با آیدی لیمو": "البحث عن مستخدم بمعرّف Limo",
+  "گروه جدید": "مجموعة جديدة",
+  "ساخت گروه جدید": "إنشاء مجموعة جديدة",
+  "ساخت کانال جدید": "إنشاء قناة جديدة",
+  "کانال جدید": "قناة جديدة",
+  "انتشار پیام برای اعضای کانال": "نشر رسالة لأعضاء القناة",
+  "گفتگوی عمومی": "المحادثة العامة",
+  "ورود به گفتگوی عمومی": "فتح المحادثة العامة",
+  "یک راه برای شروع ارتباط انتخاب کنید": "اختر طريقة لبدء التواصل",
+  "نام گروه": "اسم المجموعة",
+  "نام کانال": "اسم القناة",
+  "نام قابل نمایش": "الاسم الظاهر",
+  "ایجاد گروه": "إنشاء مجموعة",
+  "ایجاد کانال": "إنشاء قناة",
+  "پیشنهاد لیمو": "اختيار Limo",
+  "جهان لیمو": "عالم Limo",
+  "کاوش و کشف": "استكشاف",
+  "برنامه‌های منتخب": "التطبيقات المميزة",
+  "ابزارهای آماده در اکوسیستم لیمو": "أدوات جاهزة ضمن منظومة Limo",
+  "جستجوی برنامه‌ها و ابزارها": "البحث عن التطبيقات والأدوات",
+  "ارتباطات": "التواصل",
+  "ابزارها": "الأدوات",
+  "حساب کاربری": "الحساب",
+  "اتاق‌های عمومی، گروه‌ها و انجمن‌ها": "الغرف العامة والمجموعات والمجتمعات",
+  "ارسال زمان‌بندی‌شده و انقضای پیام": "الإرسال المجدول وانتهاء صلاحية الرسائل",
+  "ابزارهای هوشمند داخل برنامه": "أدوات ذكية داخل التطبيق",
+  "فضاهای همکاری، یادداشت و وظایف": "مساحات التعاون والملاحظات والمهام",
+  "مینی‌اپ‌ها و ابزارهای سبک": "تطبيقات مصغّرة وأدوات خفيفة",
+  "مدیریت نشست‌ها و دستگاه‌های متصل": "إدارة الجلسات والأجهزة المتصلة",
+  "تم روشن، تیره و رنگ اصلی": "السمة الفاتحة والداكنة واللون الرئيسي",
+  "اعلان پیام، صدا و پیش‌نمایش": "تنبيهات الرسائل والصوت والمعاينة",
+  "بررسی اتصال و سرویس‌های برنامه": "فحص الاتصال وخدمات التطبيق",
+  "اطلاعات حساب، آیدی، رمز عبور و نمایه": "تفاصيل الحساب والمعرّف وكلمة المرور والملف الشخصي",
+  "حریم خصوصی و امنیت": "الخصوصية والأمان",
+  "تنظیمات گفتگو": "إعدادات المحادثة",
+  "پس‌زمینه، حالت شب، انیمیشن‌ها": "الخلفية والوضع الليلي والحركات",
+  "آخرین بازدید، دستگاه‌ها، کلیدهای عبور": "آخر ظهور والأجهزة ومفاتيح المرور",
+  "صداها، تماس‌ها، نشانگرها": "الأصوات والمكالمات والشارات",
+  "تنظیمات دانلود رسانه": "إعدادات تنزيل الوسائط",
+  "پوشه‌های گفتگو": "مجلدات المحادثات",
+  "مدیریت دسته‌بندی گفتگوها": "إدارة تصنيفات المحادثات",
+  "دستگاه‌های متصل": "الأجهزة المتصلة",
+  "مدیریت دستگاه‌های متصل‌شده": "إدارة الأجهزة المتصلة",
+  "ذخیره انرژی": "توفير الطاقة",
+  "کاهش مصرف انرژی در شارژ کم": "تقليل استهلاك الطاقة عند انخفاض الشحن",
+  "راهنمایی": "المساعدة",
+  "پرسیدن سؤال": "طرح سؤال",
+  "سیاست حریم خصوصی": "سياسة الخصوصية",
+  "اعلان پیام‌های جدید": "إشعارات الرسائل الجديدة",
+  "نمایش اعلان مرورگر در پس‌زمینه": "عرض إشعارات المتصفح في الخلفية",
+  "پیش‌نمایش متن و فایل پیام": "معاينة نص الرسالة ومرفقاتها",
+  "صدای اعلان": "صوت الإشعار",
+  "آزمایش اعلان": "اختبار الإشعار",
+  "اعلان هنگام بسته بودن برنامه": "الإشعارات عند إغلاق التطبيق",
+  "فعال‌سازی اعلان Push": "تفعيل إشعارات Push",
+  "پیام جدید دریافت شد": "وصلت رسالة جديدة",
+  "اعلان‌های مرورگر فعال شد.": "تم تفعيل إشعارات المتصفح.",
+  "اعلان‌ها غیرفعال شد.": "تم تعطيل الإشعارات.",
+  "پاسخ": "رد",
+  "کپی": "نسخ",
+  "مشاهده رشته": "عرض سلسلة المحادثة",
+  "کپی لینک": "نسخ الرابط",
+  "فوروارد": "إعادة توجيه",
+  "واکنش به پیام": "التفاعل مع الرسالة",
+  "گزینه‌های پیام": "خيارات الرسالة",
+  "پیام منتقل‌شده": "رسالة مُعاد توجيهها",
+  "پیام سنجاق‌شده": "رسالة مثبتة",
+  "پیام صوتی": "رسالة صوتية",
+  "تصویر ارسال‌شده": "تم إرسال صورة",
+  "نمایش پیام‌های قدیمی‌تر": "عرض الرسائل الأقدم",
+  "پاسخ به:": "رد على:",
+  "ویرایش پیام": "تعديل الرسالة",
+  "حذف پیام": "حذف الرسالة",
+  "سنجاق / برداشتن سنجاق پیام": "تثبيت / إلغاء تثبيت الرسالة",
+  "انتقال پیام به…": "إعادة توجيه الرسالة إلى…",
+  "پیام متنی منتقل شد.": "تمت إعادة توجيه الرسالة النصية.",
+  "متن کپی شد": "تم نسخ النص",
+  "این پیام متن ندارد": "لا تحتوي هذه الرسالة على نص",
+  "دستگاه‌های متصل به حساب": "الأجهزة المتصلة بالحساب",
+  "تازه‌سازی نشست‌ها": "تحديث الجلسات",
+  "مدیریت کاربران مسدودشده": "إدارة المستخدمين المحظورين",
+  "نمایش و حریم خصوصی": "العرض والخصوصية",
+  "وضعیت حضور آنلاین": "حالة الاتصال",
+  "توضیح امنیت": "معلومات الأمان",
+  "شناسه پایدار و لینک نمایه": "المعرّف الدائم ورابط الملف الشخصي",
+  "پایان نشست فعلی": "إنهاء الجلسة الحالية",
+  "نام نمایشی نمی‌تواند خالی باشد": "لا يمكن أن يكون الاسم المعروض فارغاً",
+  "کد رنگ معتبر نیست.": "رمز اللون غير صالح.",
+  "رنگ برنامه ذخیره شد.": "تم حفظ لون التطبيق.",
+  "بازگشت به رنگ پیش‌فرض": "استعادة اللون الافتراضي",
+  "انتخاب پوسته": "اختيار السمة",
+  "مات Aero (پیشنهادی)": "Aero Matte (موصى به)",
+  "روشن": "فاتح",
+  "تیره": "داكن",
+  "رنگ اصلی": "اللون الرئيسي",
+  "ذخیره زبان و جهت": "حفظ اللغة والاتجاه",
+  "زبان رابط": "لغة الواجهة",
+  "جهت نمایش مستقل از زبان": "اتجاه العرض بشكل مستقل عن اللغة",
+  "راست به چپ (RTL)": "من اليمين إلى اليسار (RTL)",
+  "چپ به راست (LTR)": "من اليسار إلى اليمين (LTR)",
+  "اطلاعات نمایه": "معلومات الملف الشخصي",
+  "تغییر آیدی": "تغيير اسم المستخدم",
+  "تغییر رمز عبور": "تغيير كلمة المرور",
+  "رمز فعلی (در صورت داشتن رمز)": "كلمة المرور الحالية (إن وُجدت)",
+  "رمز جدید": "كلمة المرور الجديدة",
+  "تکرار رمز جدید": "تأكيد كلمة المرور الجديدة",
+  "ذخیره رمز عبور": "حفظ كلمة المرور",
+  "نام گروه را وارد کنید": "أدخل اسم المجموعة",
+  "نام کانال را وارد کنید": "أدخل اسم القناة",
+  "همه گفتگوها": "كل المحادثات",
+  "گفتگوی خصوصی": "محادثة خاصة",
+  "کانال": "قناة",
+  "گروه": "مجموعة",
+  "بازبینی و مدیریت گفتگو": "مراجعة المحادثة وإدارتها",
+  "حذف گفتگو": "حذف المحادثة",
+  "انتقال به بایگانی": "أرشفة",
+  "خارج‌کردن از بایگانی": "إلغاء الأرشفة",
+  "سنجاق گفتگو": "تثبيت المحادثة",
+  "برداشتن سنجاق گفتگو": "إلغاء تثبيت المحادثة",
+  "آیدی اعضا (اختیاری، با ویرگول جدا کنید)": "معرّفات الأعضاء (اختياري، افصل بينها بفواصل)",
+  "برای ساخت گروه فقط با حساب خودتان، فهرست اعضا را خالی بگذارید.": "اترك قائمة الأعضاء فارغة لإنشاء مجموعة بحسابك فقط.",
+  "برای ساخت کانال فقط با حساب خودتان، فهرست اعضا را خالی بگذارید.": "اترك قائمة الأعضاء فارغة لإنشاء قناة بحسابك فقط.",
+  "این فروشگاه، فهرست قابلیت‌های داخلی Limo Chat است؛ برنامه‌های بیرونی از این بخش نصب نمی‌شوند.": "يعرض هذا المتجر ميزات Limo Chat المدمجة؛ ولا يثبت تطبيقات خارجية.",
+  "جستجوی آیدی و شروع گفتگوی خصوصی": "ابحث عن معرّف وابدأ محادثة خاصة",
+  "اتاق‌های عمومی را پیدا کن، به گفتگوهای موضوعی بپیوند و جامعه خودت را بساز.": "اكتشف الغرف العامة وانضم إلى المحادثات حسب الموضوع وأنشئ مجتمعك.",
+  "مشاهده امکانات و مدیریت درخواست اشتراک": "استكشف المزايا وأدر طلبات الاشتراك"
+};
   const localeOriginalText = new WeakMap();
   const localeOriginalAttrs = new WeakMap();
   function applyBasicLocale(locale,root=document.body){
     if(!root)return;
-    const english=locale==='en';
+    const dictionary=locale==='en'?basicTranslations:locale==='ar'?arabicTranslations:null;
     const translateText=node=>{
       if(!node||node.nodeType!==Node.TEXT_NODE)return;
-      if(english){
-        const raw=node.nodeValue,key=raw.trim(),translated=basicTranslations[key];
-        if(translated&&translated!==key){
-          if(!localeOriginalText.has(node))localeOriginalText.set(node,raw);
-          const next=raw.replace(key,translated);
-          if(node.nodeValue!==next)node.nodeValue=next;
-        }
-      }else if(localeOriginalText.has(node)){
-        const original=localeOriginalText.get(node);
-        if(node.nodeValue!==original)node.nodeValue=original;
-      }
+      if(node.parentElement?.closest('script,style,textarea,input,[contenteditable="true"],.msg-text,.message-bubble,.l14-secure-msg,.chat-preview,.user-content,[data-no-translate]'))return;
+      const raw=localeOriginalText.has(node)?localeOriginalText.get(node):node.nodeValue;
+      if(!localeOriginalText.has(node))localeOriginalText.set(node,raw);
+      if(!dictionary){if(node.nodeValue!==raw)node.nodeValue=raw;return;}
+      const key=raw.trim(),translated=dictionary[key];
+      if(translated){const next=raw.replace(key,translated);if(node.nodeValue!==next)node.nodeValue=next;}
+      else if(node.nodeValue!==raw)node.nodeValue=raw;
     };
     const translateAttributes=el=>{
       if(!el||el.nodeType!==Node.ELEMENT_NODE)return;
+      if(el.closest('script,style,textarea,input,[contenteditable="true"],.msg-text,.message-bubble,.l14-secure-msg,.chat-preview,.user-content,[data-no-translate]'))return;
       for(const attr of ['placeholder','aria-label','title']){
         if(!el.hasAttribute(attr))continue;
-        let saved=localeOriginalAttrs.get(el);
-        if(!saved){saved={};localeOriginalAttrs.set(el,saved);}
-        const current=el.getAttribute(attr);
-        if(english){
-          const original=attr in saved?saved[attr]:current;
-          const translated=basicTranslations[original];
-          if(translated&&translated!==original){
-            if(!(attr in saved))saved[attr]=original;
-            if(current!==translated)el.setAttribute(attr,translated);
-          }
-        }else if(attr in saved){
-          if(current!==saved[attr])el.setAttribute(attr,saved[attr]);
-          delete saved[attr];
-        }
+        let saved=localeOriginalAttrs.get(el);if(!saved){saved={};localeOriginalAttrs.set(el,saved);}
+        const raw=attr in saved?saved[attr]:el.getAttribute(attr);
+        if(!(attr in saved))saved[attr]=raw;
+        const translated=dictionary?.[raw];
+        const next=translated||raw;
+        if(el.getAttribute(attr)!==next)el.setAttribute(attr,next);
       }
     };
     if(root.nodeType===Node.TEXT_NODE){translateText(root);return;}
@@ -746,8 +925,9 @@
     if(root.nodeType===Node.ELEMENT_NODE)translateAttributes(root);
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
     while((node=walker.nextNode()))translateText(node);
-    if(root.querySelectorAll)root.querySelectorAll('input[placeholder],textarea[placeholder],button[aria-label],[title]').forEach(translateAttributes);
+    if(root.querySelectorAll)root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(translateAttributes);
   }
+
 
   function renderProfileId(){
     const me=user();if(!me)return;const publicId=`limo_${me.uid.replace(/-/g,'').slice(0,12)}`;const profileUrl=core.getBaseUrl()+`?user=${encodeURIComponent(me.username)}`;
@@ -848,9 +1028,9 @@
   window.startLimoVoiceNote=startMainVoiceNote;
   window.stopLimoVoiceNote=async()=>{if(mainRecorder?.state==='recording'){const wait=Math.max(0,500-(Date.now()-mainRecordingStartedAt));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));if(mainRecorder?.state==='recording')mainRecorder.stop();}$('voice-record-button')?.classList.remove('recording');window.setComposerRecordingUI?.(false);};
 
-  const activeLocale=()=>prefs().locale==='en'?'en':'fa';
+  const activeLocale=()=>['fa','en','ar'].includes(prefs().locale)?prefs().locale:'fa';
   document.documentElement.lang=activeLocale();document.documentElement.dir=prefs().direction==='ltr'?'ltr':'rtl';
-  applyBasicLocale(activeLocale());
+  applyBasicLocale(activeLocale(),document.body);
   // Translate only newly inserted nodes. Watching characterData caused every
   // translation to re-trigger a full-page scan and made chat/media interactions sluggish.
   const localeObserver=new MutationObserver(records=>{
