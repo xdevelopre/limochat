@@ -612,7 +612,6 @@ check('2.19.18 locale translation scans active app UI and future inserted UI nod
 check('2.19.18 language changes persist and refresh the full UI after loading the locale module',v21918Core.includes("await window.ensureLimoV2?.('language')")&&v21918Core.includes('window.LimoV2?.applyBasicLocale?.(locale,document.body)'));
 check('2.19.18 welcome language change refreshes app localization when the module is available',v21918Index.includes("window.LimoV2.applyBasicLocale(lang,document.body)"));
 
-const paperclipComposerMarkup=read('index.html');
 check('2.19.19 chat composer exposes a separate paperclip button opposite the send/voice control',paperclipComposerMarkup.includes('id="composer-attach-button"')&&paperclipComposerMarkup.includes('fa-paperclip')&&paperclipComposerMarkup.includes('composer-attach-btn'));
 check('2.19.19 paperclip opens the existing generic file picker and stays hidden during voice recording',paperclipComposerMarkup.includes("getElementById('generic-file-input').click()")&&paperclipComposerMarkup.includes('.input-area.is-recording .composer-attach-btn{display:none}'));
 check('2.19.19 service worker cache is versioned for the paperclip composer update',read('sw.js').includes('limo-chat-v2.19.19-paperclip')&&read('sw.js').includes('limo-static-v21919-paperclip'));
