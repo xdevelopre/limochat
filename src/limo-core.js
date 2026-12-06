@@ -3147,7 +3147,7 @@ function watchIncomingCalls() {
   const receiveCall = row => {
     if (!row) return;
     if (row.status !== 'ringing') {
-      if (pendingIncoming?.id === row.id || callRow?.id === row.id) cleanupCall(false);
+      if (['ended','declined'].includes(row.status) && (pendingIncoming?.id === row.id || callRow?.id === row.id)) cleanupCall(false);
       return;
     }
     const createdAt=Date.parse(row.created_at||'');
