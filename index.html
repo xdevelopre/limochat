@@ -22,7 +22,7 @@ body{margin:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--tex
 button,input,textarea{font:inherit}
 button{cursor:pointer}
 #app{position:relative;width:100%;max-width:520px;height:100dvh;overflow:hidden;background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);display:flex;flex-direction:column;box-shadow:var(--shadow)}
-/* LimoChat 2.19.10: app canvas always occupies the complete browser viewport */
+/* LimoChat 2.19.18: app canvas always occupies the complete browser viewport */
 html,body{width:100%;min-width:0;max-width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}
 body{display:flex;align-items:stretch;justify-content:stretch}
 #app{width:100%;max-width:none;min-width:0;height:100dvh;height:100svh;min-height:100%;border:0;border-radius:0;box-shadow:none}
@@ -754,7 +754,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
     var welcomeMap={ 'welcome-title':d.welcomeTitle,'welcome-subtitle':d.welcomeSubtitle,'welcome-point-one':d.pointOne,'welcome-point-two':d.pointTwo,'welcome-point-three':d.pointThree,'welcome-login':d.welcomeLogin,'welcome-register':d.welcomeRegister,'welcome-legal':d.legal };
     Object.keys(welcomeMap).forEach(function(id){var el=document.getElementById(id);if(el)el.textContent=welcomeMap[id];});
     document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';
-    if(window.LimoLocale)window.LimoLocale.set(lang);
+    if(window.LimoLocale)window.LimoLocale.set(lang);\n    if(window.LimoV2?.applyBasicLocale)window.LimoV2.applyBasicLocale(lang,document.body);
   };
   window.setAuthLanguage=function(lang){
     if(!['fa','en','ar'].includes(lang))lang='fa';
@@ -786,7 +786,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 })();
 </script>
 <script src="./src/offline.js"></script>
-<script type="module" src="./src/limo-core.js?build=21917-message-recovery"></script>
+<script type="module" src="./src/limo-core.js?build=21918-full-localization"></script>
 
 
 
