@@ -1,0 +1,44 @@
+name: Limo Chat browser smoke tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'src/**'
+      - 'sw.js'
+      - 'manifest.json'
+      - 'tests/browser-smoke.mjs'
+      - '.github/workflows/browser-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium and OS dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Test deployed GitHub Pages in desktop and mobile Chromium
+        env:
+          LIMO_TEST_URL: https://xdevelopre.github.io/limochat/
+        run: node tests/browser-smoke.mjs
+      - name: Upload browser screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: limo-chat-browser-smoke
+          path: browser-test-artifacts/
+          if-no-files-found: warn
+          retention-days: 7
