@@ -23,14 +23,14 @@ check('2.17.3 bulk revocation requires a registered active current session',sess
 check('2.17.3 bulk revocation is restricted to the authenticated owner and preserves current device',sessionsSql.includes('auth.uid()')&&sessionsSql.includes('id <> p_current_session_id')&&sessionsSql.includes('to authenticated'));
 const sessionCore=read('src/limo-core.js');
 const sessionHtml=read('index.html');
-const sessionEdge=read('supabase/functions/limo-session-manager/index.ts');
+const sessionManagerEdge=read('supabase/functions/limo-session-manager/index.ts');
 check('2.19.20 device list only returns unrevoked sessions with recent heartbeats',sessionCore.includes(".is('revoked_at',null)")&&sessionCore.includes(".gte('last_seen_at',activeSince)")&&sessionCore.includes("Date.now()-(30*60*1000)"));
 check('2.19.20 device cards expose IP, full session ID, OS and browser on click',sessionCore.includes('IP آدرس')&&sessionCore.includes('شناسه نشست')&&sessionCore.includes('سیستم‌عامل')&&sessionCore.includes('مرورگر / برنامه')&&sessionCore.includes("aria-expanded"));
 check('2.19.20 current device is separated from other active sessions and supports bulk revocation',sessionCore.includes('این دستگاه')&&sessionCore.includes('نشست‌های فعال')&&sessionCore.includes('limo_revoke_other_device_sessions')&&sessionCore.includes('پایان دادن به تمامی نشست‌های دیگر'));
 check('2.19.20 explicit and idle logout mark the current device session as ended',sessionCore.includes('async function revokeCurrentDeviceSession')&&sessionCore.includes('await revokeCurrentDeviceSession();'));
 check('2.19.20 session screen styling adapts to the app theme tokens',sessionHtml.includes('.device-session-card')&&sessionHtml.includes('var(--panel)')&&sessionHtml.includes('var(--primary-soft)')&&sessionHtml.includes('21920-device-sessions'));
-check('2.19.20 session IP is obtained from the trusted Cloudflare client-IP header only',sessionEdge.includes('cf-connecting-ip')&&!sessionEdge.includes('x-forwarded-for')&&sessionEdge.includes('ip_address:ip'));
-check('2.19.20 Edge Function authenticates the user and registers only their owned device session',sessionEdge.includes('auth.getUser()')&&sessionEdge.includes('limo_register_device_session')&&sessionEdge.includes('.eq("user_id",user.id)'));
+check('2.19.20 session IP is obtained from the trusted Cloudflare client-IP header only',sessionManagerEdge.includes('cf-connecting-ip')&&!sessionManagerEdge.includes('x-forwarded-for')&&sessionManagerEdge.includes('ip_address:ip'));
+check('2.19.20 Edge Function authenticates the user and registers only their owned device session',sessionManagerEdge.includes('auth.getUser()')&&sessionManagerEdge.includes('limo_register_device_session')&&sessionManagerEdge.includes('.eq("user_id",user.id)'));
 check('2.19.20 service worker cache is refreshed for device session UI and IP capture',read('sw.js').includes('limo-chat-v2.19.20-device-sessions')&&read('sw.js').includes('limo-static-v21920-device-sessions'));
 
 nodeCheck(read('src/limo-core.js'),'LimoChat 2.19.18 extracted core module syntax');
