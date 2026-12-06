@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const baseURL = process.env.LIMO_TEST_URL || 'https://xdevelopre.github.io/limochat/';
 const artifactDir = path.resolve('browser-test-artifacts');
+const expectedRelease = '2.20.9';
 fs.mkdirSync(artifactDir, { recursive: true });
 
 const scenarios = [
@@ -58,8 +59,18 @@ try {
     };
 
     try {
-      const response = await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      let response = null;
+      let publishedVersion = '';
+      const releaseDeadline = Date.now() + 180000;
+      do {
+        response = await page.goto(baseURL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        publishedVersion = await page.locator('meta[name="limo-version"]').getAttribute('content').catch(() => '');
+        if (publishedVersion === expectedRelease) break;
+        await page.waitForTimeout(5000);
+      } while (Date.now() < releaseDeadline);
       check('GitHub Pages responds with HTTP 200', !!response && response.status() === 200, response ? String(response.status()) : 'no navigation response');
+      check('GitHub Pages has deployed the release under test', publishedVersion === expectedRelease, publishedVersion || 'release meta missing');
+      if (publishedVersion !== expectedRelease) throw new Error('Expected release ' + expectedRelease + ', but Pages still serves ' + (publishedVersion || 'unknown'));
 
       await page.waitForFunction(() => window.__limoBootReady === true, null, { timeout: 40000 }).catch(() => {});
       const boot = await page.evaluate(() => ({
@@ -72,12 +83,34 @@ try {
       }));
       check('application core and Supabase Auth finish booting', boot.ready && boot.core && boot.auth, JSON.stringify(boot));
       check('welcome screen is reachable after startup', boot.welcomeActive, JSON.stringify(boot));
-      check('release meta is present', /^2\.20\./.test(boot.version), boot.version);
+      check('release meta is present', boot.version === expectedRelease, boot.version);
 
       const appWidth = await page.locator('#app').evaluate(el => Math.round(el.getBoundingClientRect().width));
       check('app canvas fits the tested viewport', appWidth <= scenario.viewport.width + 1, `app width ${appWidth}, viewport ${scenario.viewport.width}`);
 
       if (boot.ready && boot.core) {
+        const backend = await page.evaluate(async () => {
+          const client = window.LimoCore?.supabase;
+          if (!client?.supabaseUrl || !client?.supabaseKey) return { error: 'Supabase client metadata missing' };
+          const headers = { apikey: client.supabaseKey };
+          const request = async path => {
+            const response = await fetch(client.supabaseUrl + path, {
+              method: 'GET', headers, cache: 'no-store', signal: AbortSignal.timeout(10000)
+            });
+            return response.status;
+          };
+          try {
+            const [authStatus, restStatus] = await Promise.all([
+              request('/auth/v1/health'),
+              request('/rest/v1/')
+            ]);
+            return { authStatus, restStatus };
+          } catch (error) {
+            return { error: error?.message || String(error) };
+          }
+        });
+        check('Supabase Auth endpoint is reachable from the browser', backend.authStatus === 200, JSON.stringify(backend));
+        check('Supabase PostgREST endpoint is reachable from the browser', backend.restStatus === 200, JSON.stringify(backend));
         const moduleResult = await page.evaluate(async () => {
           const started = performance.now();
           const api = await window.ensureLimoV2('life');
