@@ -487,7 +487,7 @@ check('2.19.10 chat updates are limited to message previews',integrityMigration.
 check('2.19.10 helper RPCs reject queries about other users',integrityMigration.includes('target_user is not distinct from auth.uid()')&&integrityMigration.includes('auth.uid() in (p_user_a, p_user_b)'));
 check('2.19.10 pin table is owner-readable and toggled through a membership-checked RPC',integrityMigration.includes('limo_message_pins_select_own')&&integrityMigration.includes('CHAT_MEMBERSHIP_REQUIRED')&&integrityMigration.includes('limo_toggle_message_pin'));
 check('2.19.10 caches are invalidated for the app and previous static cache keys are removed',read('sw.js').includes('limo-chat-v2.19.15-auth-language')&&read('sw.js').includes('limo-static-v21915-auth-language')&&read('sw.js').includes("k.startsWith('limo-static-')&&k!==STATIC_CACHE"));
-check('2.19.10 app metadata and manifest agree',read('index.html').includes('name="limo-version" content="2.19.13"')&&read('manifest.json').includes('Limo Chat 2.19.13'));
+check('2.19.10 app metadata and manifest agree',read('index.html').includes('name="limo-version" content="2.19.15"')&&read('manifest.json').includes('Limo Chat 2.19.15'));
 check('2.17.3 bulk session revocation migration is present in the repository',read('supabase/migrations/20261203110000_limo_v2_17_3_revoke_other_sessions.sql').includes('CURRENT_SESSION_NOT_ACTIVE')&&read('supabase/migrations/20261203110000_limo_v2_17_3_revoke_other_sessions.sql').includes('grant execute on function public.limo_revoke_other_device_sessions(uuid) to authenticated'));
 
 
