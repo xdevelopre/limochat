@@ -64,7 +64,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.19.17', buildId: '21917-message-recovery' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.19.20', buildId: '21920-device-sessions' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -941,11 +941,44 @@ const sessionDeviceId = () => {
   }
   return limoDeviceSessionId;
 };
+function parseLimoDeviceInfo(userAgent) {
+  const ua=String(userAgent||'');
+  let browser='مرورگر ناشناس';
+  if(/Eitaa/i.test(ua)) browser='Eitaa';
+  else if(/SamsungBrowser\//i.test(ua)) browser='Samsung Internet';
+  else if(/EdgA?\//i.test(ua)) browser='Microsoft Edge';
+  else if(/OPR\//i.test(ua)||/Opera/i.test(ua)) browser='Opera';
+  else if(/FxiOS\//i.test(ua)||/Firefox\//i.test(ua)) browser='Firefox';
+  else if(/CriOS\//i.test(ua)||/Chrome\//i.test(ua)) browser='Google Chrome';
+  else if(/Safari\//i.test(ua)) browser='Safari';
+  else if(/wv\)/i.test(ua)) browser='Android WebView';
+
+  let os='سیستم‌عامل نامشخص';
+  let osVersion='';
+  if(/Android\s([\d.]+)/i.test(ua)){os='Android';osVersion=ua.match(/Android\s([\d.]+)/i)?.[1]||'';}
+  else if(/iPhone|iPad|iPod/i.test(ua)){os=/iPad/i.test(ua)?'iPadOS':'iOS';}
+  else if(/Windows NT/i.test(ua)){os='Windows';const v=ua.match(/Windows NT\s([\d.]+)/i)?.[1];osVersion=({'10.0':'10 / 11','6.3':'8.1','6.2':'8','6.1':'7'}[v]||v||'');}
+  else if(/Mac OS X/i.test(ua)){os='macOS';osVersion=ua.match(/Mac OS X\s([\d_]+)/i)?.[1]?.replaceAll('_','.')||'';}
+  else if(/CrOS/i.test(ua)){os='ChromeOS';}
+  else if(/Linux/i.test(ua)){os='Linux';}
+
+  let model='';
+  if(os==='Android'){
+    const match=ua.match(/Android\s+[\d.]+;\s*([^;)]+?)(?:\s+Build\/|;|\))/i);
+    const candidate=String(match?.[1]||'').replace(/\bwv\b/ig,'').replace(/\s+/g,' ').trim();
+    if(candidate && !/^(?:K|arm64|aarch64|x86_64|unknown|linux)$/i.test(candidate)) model=candidate;
+  } else if(/iPhone/i.test(ua)) model='iPhone';
+  else if(/iPad/i.test(ua)) model='iPad';
+  else if(os==='Windows') model='Windows PC';
+  else if(os==='macOS') model='Mac';
+  else if(os==='Linux') model='Linux device';
+
+  const deviceName=model||((os==='Android')?'دستگاه Android':(os==='iOS'||os==='iPadOS')?'دستگاه Apple':os);
+  return {browser,os,osVersion,deviceName};
+}
 function describeDevice() {
-  const ua=navigator.userAgent||'';
-  const browser=/Edg\//.test(ua)?'Edge':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'مرورگر';
-  const os=/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Windows/.test(ua)?'Windows':/Mac OS/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'دستگاه';
-  return `${browser} · ${os}`;
+  const info=parseLimoDeviceInfo(navigator.userAgent||'');
+  return `${info.deviceName} · ${info.browser}`.slice(0,120);
 }
 async function registerLimoDeviceSession() {
   if (!currentUserData?.uid) return;
@@ -979,45 +1012,180 @@ async function verifyCurrentDeviceSession() {
   const {data,error}=await supabase.from('limo_device_sessions').select('revoked_at').eq('id',limoDeviceSessionId).eq('user_id',currentUserData.uid).maybeSingle();
   if (!error && data?.revoked_at) { showToast('نشست این دستگاه پایان یافته است.'); await supabase.auth.signOut({scope:'local'}); }
 }
+async function revokeCurrentDeviceSession() {
+  if(!currentUserData?.uid)return;
+  const id=sessionDeviceId();
+  if(!id)return;
+  try{
+    const {error}=await supabase.rpc('limo_revoke_device_session',{p_session_id:id});
+    if(error)console.warn('Device session close:',error.message);
+  }catch(error){console.warn('Device session close:',error);}
+}
 window.addEventListener('focus',()=>{ void verifyCurrentDeviceSession(); });
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') void verifyCurrentDeviceSession(); });
 window.loadDeviceSessions = async () => {
-  const root=$('device-sessions-list'); if(!root)return;
-  root.textContent='در حال دریافت نشست‌ها…';
-  const {data,error}=await supabase.from('limo_device_sessions').select('id,device_label,ip_address,user_agent,created_at,last_seen_at,revoked_at').eq('user_id',currentUserData.uid).order('last_seen_at',{ascending:false}).limit(50);
-  if(error){root.textContent='دریافت نشست‌ها ناموفق بود: '+error.message;return;}
-  root.replaceChildren();
-  const activeOthers=(data||[]).filter(row=>!row.revoked_at && row.id!==sessionDeviceId());
-  if(activeOthers.length){
-    const bulk=document.createElement('button');
-    bulk.type='button'; bulk.className='btn outline full';
-    bulk.textContent='خروج از همه نشست‌ها به‌جز این دستگاه';
-    bulk.onclick=async()=>{
-      if(bulk.disabled)return;
-      if(!confirm('از تمام دستگاه‌ها و نشست‌های دیگر خارج شوید؟ نشست همین دستگاه فعال می‌ماند.'))return;
-      bulk.disabled=true; bulk.textContent='در حال پایان دادن به نشست‌ها…';
-      try{
-        const {data:revokedCount,error:revokeError}=await supabase.rpc('limo_revoke_other_device_sessions',{p_current_session_id:sessionDeviceId()});
-        if(revokeError)throw revokeError;
-        showToast(` ${Number(revokedCount)||0} نشست دیگر پایان یافت. این دستگاه فعال ماند.`);
-        await loadDeviceSessions();
-      }catch(error){
-        showToast('پایان نشست‌های دیگر ناموفق بود: '+(error?.message||'خطای نامشخص'));
-        bulk.disabled=false;bulk.textContent='خروج از همه نشست‌ها به‌جز این دستگاه';
-      }
+  const root=$('device-sessions-list');
+  if(!root || !currentUserData?.uid) return;
+  root.classList.add('device-sessions-root');
+  root.textContent='در حال دریافت دستگاه‌های فعال…';
+  try {
+    // Re-register the current app session so its trusted server-side IP is refreshed.
+    await registerLimoDeviceSession();
+    if(!currentUserData?.uid)return;
+    const currentId=sessionDeviceId();
+    const activeSince=new Date(Date.now()-(30*60*1000)).toISOString();
+    const {data,error}=await supabase.from('limo_device_sessions')
+      .select('id,device_label,ip_address,user_agent,created_at,last_seen_at,revoked_at')
+      .eq('user_id',currentUserData.uid)
+      .is('revoked_at',null)
+      .gte('last_seen_at',activeSince)
+      .order('last_seen_at',{ascending:false})
+      .limit(50);
+    if(error)throw error;
+
+    const rows=Array.isArray(data)?data:[];
+    const currentRow=rows.find(row=>row.id===currentId)||{
+      id:currentId,
+      device_label:describeDevice(),
+      user_agent:navigator.userAgent||'',
+      ip_address:null,
+      created_at:null,
+      last_seen_at:null,
+      revoked_at:null,
+      _localOnly:true
     };
-    root.append(bulk);
-  }
-  if(!data?.length){root.textContent='نشستی ثبت نشده است.';return;}
-  for(const row of data){
-    const card=document.createElement('div');card.className='setting-card';
-    const title=document.createElement('b');title.textContent=(row.device_label||'دستگاه ناشناس')+(row.id===sessionDeviceId()?' · این دستگاه':'');
-    const detail=document.createElement('p');detail.className='help';
-    const ip=row.ip_address||'IP ثبت نشده؛ برای ثبت IP تابع Edge را نصب کنید.';
-    detail.textContent=`IP: ${ip} · آخرین فعالیت: ${row.last_seen_at?new Date(row.last_seen_at).toLocaleString(): 'نامشخص'} · ایجاد: ${row.created_at?new Date(row.created_at).toLocaleString():'نامشخص'} · وضعیت: ${row.revoked_at?'پایان‌یافته':'فعال'}`;
-    card.append(title,detail);
-    if(!row.revoked_at){const btn=document.createElement('button');btn.className='btn outline full';btn.textContent=row.id===sessionDeviceId()?'پایان این نشست و خروج':'پایان دادن به این نشست';btn.onclick=async()=>{if(!confirm('نشست انتخاب‌شده پایان یابد؟'))return;const {error}=await supabase.rpc('limo_revoke_device_session',{p_session_id:row.id});if(error){showToast('پایان نشست ناموفق بود: '+error.message);return;}showToast('درخواست پایان نشست ثبت شد.');if(row.id===sessionDeviceId())await supabase.auth.signOut({scope:'local'});else await loadDeviceSessions();};card.append(btn);}
-    root.append(card);
+    const otherRows=rows.filter(row=>row.id!==currentId&&!row.revoked_at);
+    root.replaceChildren();
+
+    const makeField=(label,value,extraClass='')=>{
+      const field=document.createElement('div');
+      field.className='device-session-field'+(extraClass?' '+extraClass:'');
+      const name=document.createElement('small');name.textContent=label;
+      const content=document.createElement('b');content.textContent=value||'در دسترس نیست';content.dir='auto';
+      field.append(name,content);
+      return field;
+    };
+    const dateText=value=>{
+      if(!value)return 'ثبت نشده';
+      const date=new Date(value);
+      return Number.isNaN(date.getTime())?'نامشخص':date.toLocaleString(userPrefs.locale==='en'?'en-GB':userPrefs.locale==='ar'?'ar':'fa-IR');
+    };
+    const createCard=(row,isCurrent)=>{
+      const info=parseLimoDeviceInfo(row.user_agent||'');
+      const deviceName=info.deviceName||row.device_label||'دستگاه ناشناس';
+      const card=document.createElement('article');
+      card.className='device-session-card'+(isCurrent?' is-current':'');
+      const header=document.createElement('button');
+      header.type='button';header.className='device-session-toggle';
+      header.setAttribute('aria-expanded','false');
+      const detailsId='device-session-details-'+String(row.id).replace(/[^a-zA-Z0-9_-]/g,'');
+      header.setAttribute('aria-controls',detailsId);
+
+      const iconWrap=document.createElement('span');iconWrap.className='device-session-icon';
+      const icon=document.createElement('i');
+      icon.className='fa-solid '+((info.os==='Android'||info.os==='iOS'||info.os==='iPadOS')?'fa-mobile-screen-button':'fa-laptop');
+      iconWrap.append(icon);
+
+      const copy=document.createElement('span');copy.className='device-session-copy';
+      const label=document.createElement('small');label.className='device-session-label';label.textContent=isCurrent?'این دستگاه':'نشست فعال';
+      const name=document.createElement('b');name.className='device-session-name';name.textContent=deviceName;
+      const subtitle=document.createElement('small');subtitle.className='device-session-subtitle';subtitle.textContent=info.browser+' · '+info.os+(info.osVersion?' '+info.osVersion:'');
+      copy.append(label,name,subtitle);
+
+      const status=document.createElement('span');status.className='device-session-status';status.textContent=isCurrent?'فعلی':'فعال';
+      const chevron=document.createElement('i');chevron.className='fa-solid fa-chevron-down device-session-chevron';
+      header.append(iconWrap,copy,status,chevron);
+
+      const details=document.createElement('div');details.className='device-session-details';details.id=detailsId;details.hidden=true;
+      const grid=document.createElement('div');grid.className='device-session-detail-grid';
+      grid.append(
+        makeField('IP آدرس',row.ip_address||'IP ثبت نشده'),
+        makeField('نام دستگاه',deviceName),
+        makeField('سیستم‌عامل',info.os+(info.osVersion?' '+info.osVersion:'')),
+        makeField('مرورگر / برنامه',info.browser),
+        makeField('شناسه نشست',row.id,'is-monospace'),
+        makeField('آخرین فعالیت',dateText(row.last_seen_at)),
+        makeField('تاریخ ثبت',dateText(row.created_at))
+      );
+      details.append(grid);
+      if(row._localOnly){
+        const note=document.createElement('p');note.className='device-session-note';
+        note.textContent='نشست این دستگاه هنوز در سرور ثبت نشده است. اتصال را بررسی و صفحه را تازه‌سازی کن.';
+        details.append(note);
+      } else if(!isCurrent){
+        const endButton=document.createElement('button');
+        endButton.type='button';endButton.className='device-session-action is-danger';
+        endButton.innerHTML='<i class="fa-solid fa-power-off"></i> پایان دادن به این نشست';
+        endButton.addEventListener('click',async event=>{
+          event.stopPropagation();
+          if(endButton.disabled||!confirm('نشست این دستگاه پایان یابد؟'))return;
+          endButton.disabled=true;endButton.textContent='در حال پایان دادن…';
+          try{
+            const {data:revoked,error:revokeError}=await supabase.rpc('limo_revoke_device_session',{p_session_id:row.id});
+            if(revokeError)throw revokeError;
+            if(!revoked)throw new Error('این نشست دیگر فعال نیست.');
+            showToast('نشست دستگاه پایان یافت.');
+            await loadDeviceSessions();
+          }catch(error){
+            showToast('پایان نشست ناموفق بود: '+(error?.message||'خطای نامشخص'));
+            endButton.disabled=false;endButton.innerHTML='<i class="fa-solid fa-power-off"></i> پایان دادن به این نشست';
+          }
+        });
+        details.append(endButton);
+      }
+      header.addEventListener('click',()=>{
+        const open=details.hidden;
+        details.hidden=!open;header.setAttribute('aria-expanded',String(open));
+        chevron.classList.toggle('is-open',open);
+      });
+      card.append(header,details);
+      return card;
+    };
+
+    const currentCard=createCard(currentRow,true);
+    root.append(currentCard);
+    if(currentRow._localOnly){
+      const warning=document.createElement('p');warning.className='device-session-note';
+      warning.textContent='اطلاعات نشست جاری از دستگاه دریافت شد، اما ثبت سروری آن کامل نشده است.';
+      root.append(warning);
+    }
+    if(otherRows.length){
+      const bulk=document.createElement('button');
+      bulk.type='button';bulk.className='device-sessions-bulk';
+      bulk.innerHTML='<i class="fa-regular fa-hand"></i><span>پایان دادن به تمامی نشست‌های دیگر</span>';
+      bulk.addEventListener('click',async()=>{
+        if(bulk.disabled||!confirm('از تمام دستگاه‌ها و نشست‌های دیگر خارج شوید؟ نشست همین دستگاه فعال می‌ماند.'))return;
+        if(currentRow._localOnly){showToast('نشست فعلی در سرور ثبت نشده و امکان تأیید عملیات وجود ندارد.');return;}
+        bulk.disabled=true;bulk.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i><span>در حال پایان دادن به نشست‌ها…</span>';
+        try{
+          const {data:revokedCount,error:revokeError}=await supabase.rpc('limo_revoke_other_device_sessions',{p_current_session_id:currentId});
+          if(revokeError)throw revokeError;
+          showToast(`${Number(revokedCount)||0} نشست دیگر پایان یافت. این دستگاه فعال ماند.`);
+          await loadDeviceSessions();
+        }catch(error){
+          showToast('پایان نشست‌های دیگر ناموفق بود: '+(error?.message||'خطای نامشخص'));
+          bulk.disabled=false;bulk.innerHTML='<i class="fa-regular fa-hand"></i><span>پایان دادن به تمامی نشست‌های دیگر</span>';
+        }
+      });
+      currentCard.append(bulk);
+    }
+
+    const heading=document.createElement('div');heading.className='device-session-section-heading';
+    const title=document.createElement('b');title.textContent='نشست‌های فعال';
+    const count=document.createElement('span');count.textContent=String(otherRows.length)+' دستگاه';
+    heading.append(title,count);root.append(heading);
+
+    if(otherRows.length){
+      const list=document.createElement('div');list.className='device-session-list';
+      otherRows.forEach(row=>list.append(createCard(row,false)));
+      root.append(list);
+    }else{
+      const empty=document.createElement('div');empty.className='device-sessions-empty';
+      empty.textContent='در حال حاضر نشست فعال دیگری برای این حساب ثبت نشده است.';
+      root.append(empty);
+    }
+  } catch(error) {
+    root.textContent='دریافت نشست‌ها ناموفق بود: '+(error?.message||'خطای نامشخص');
   }
 };
 async function initializeSession(session) {
@@ -1292,6 +1460,7 @@ window.handleAuth = async () => {
 };
 window.logout = async () => {
   if (!confirm('از حساب کاربری خارج می‌شوید؟')) return;
+  await revokeCurrentDeviceSession();
   const { error } = await supabase.auth.signOut({scope:'local'});
   if (error) showToast('خروج انجام نشد: ' + error.message);
 };
@@ -1313,6 +1482,7 @@ function scheduleLimoIdleCheck() {
     limoIdleLockInProgress = true;
     try {
       showToast('به‌دلیل ۳۰ دقیقه عدم فعالیت، نشست این دستگاه بسته شد. برای ادامه دوباره وارد شوید.');
+      await revokeCurrentDeviceSession();
       await supabase.auth.signOut({ scope: 'local' });
     } finally {
       limoIdleLockInProgress = false;
@@ -2606,7 +2776,7 @@ window.renderSubMenu = key => {
     html = `<div class="setting-card"><h3>حساب‌های این دستگاه</h3><p>فهرست حساب‌های ذخیره‌شده به‌صورت پیش‌فرض پنهان است.</p><button class="btn outline full" onclick="toggleSavedAccounts()">نمایش حساب‌ها و تعویض با یک لمس</button><div id="saved-account-list-submenu" class="account-switch-list" hidden>در حال بارگذاری حساب‌ها…</div><button class="btn full tg-add-account" style="margin-top:12px" onclick="addOrSwitchAccount()" hidden>افزودن حساب دیگر</button></div>${avatarPickerHtml()}<div class="setting-card"><h3>اطلاعات نمایه</h3><label>نام نمایشی</label><input class="plain-input" id="profile-name" value="${safe(currentUserData.displayName || '')}" maxlength="40"><label>بیوگرافی</label><input class="plain-input" id="profile-bio" value="${safe(currentUserData.bio || '')}" maxlength="120"><button class="btn full" onclick="saveProfile()">ذخیره نمایه</button></div><div class="setting-card"><h3>تغییر آیدی</h3><p>برای ورود با آیدی جدید، آدرس ورود داخلی حساب نیز به‌روزرسانی می‌شود. تأیید ایمیل باید در تنظیمات Auth خاموش باشد.</p><label>آیدی جدید</label><input class="plain-input" id="new-username" dir="ltr" value="${safe(currentUserData.username || '')}" maxlength="24"><button class="btn full" onclick="changeUsername()">تغییر آیدی</button></div><div class="setting-card"><h3>تغییر رمز عبور</h3><label>رمز فعلی (در صورت داشتن رمز)</label><input class="plain-input" id="old-password" type="password"><label>رمز جدید</label><input class="plain-input" id="new-password" type="password"><label>تکرار رمز جدید</label><input class="plain-input" id="confirm-password" type="password"><button class="btn full" onclick="changePassword()">ذخیره رمز عبور</button></div><div class="setting-card danger-zone"><h3>حذف حساب کاربری</h3><p>با حذف حساب، پروفایل، پیام‌ها، عضویت‌ها و نشست‌های وابسته به آن پاک می‌شوند. این عملیات برگشت‌پذیر نیست.</p><button class="btn full" data-delete-account style="background:var(--danger);color:#fff" onclick="deleteLimoAccount()">حذف دائمی حساب</button></div>`;
   } else if (key === 'sessions') {
     title.textContent = 'نشست‌ها و دستگاه‌های متصل';
-    html = `<div class="setting-card"><h3>دستگاه‌های متصل به حساب</h3><p>این فهرست دستگاه‌هایی را نشان می‌دهد که از داخل برنامه ثبت شده‌اند. IP فقط با نصب Edge Function سمت سرور ثبت می‌شود. پایان نشست در همه تب‌های باز برنامه همگام می‌شود؛ نشست‌های احراز هویت خارج از برنامه یا درخواست‌های مستقیم API با این قابلیت باطل نمی‌شوند.</p><button class="btn outline full" onclick="loadDeviceSessions()"><i class="fa-solid fa-rotate"></i> تازه‌سازی نشست‌ها</button><div id="device-sessions-list"></div></div>`;
+    html = `<div class="device-sessions-page"><div class="device-sessions-intro"><h3>دستگاه‌های متصل به حساب</h3><p>نشست‌های فعال حساب را بررسی کن. برای دیدن IP، شناسه و مشخصات سیستم‌عامل یا مرورگر، روی کارت هر دستگاه بزن.</p></div><button class="btn outline full device-sessions-refresh" onclick="loadDeviceSessions()"><i class="fa-solid fa-rotate"></i> تازه‌سازی فهرست</button><div id="device-sessions-list" class="device-sessions-root">در حال دریافت دستگاه‌های فعال…</div></div>`;
   } else if (key === 'privacy') {
     title.textContent = 'حریم خصوصی و چت ایمن';
     html = `<div class="setting-card"><h3>نمایش و حریم خصوصی</h3><div class="setting-line"><span>نمایش نام من به‌صورت ناشناس در پیام‌های جدید</span><input class="switch" type="checkbox" id="pref-anonymous" ${userPrefs.anonymous ? 'checked' : ''} onchange="setPref('anonymous',this.checked)"></div><div class="setting-line"><span>ارسال رسید خوانده‌شدن پیام‌ها</span><input class="switch" type="checkbox" id="pref-read" ${userPrefs.readReceipts ? 'checked' : ''} onchange="setPref('readReceipts',this.checked)"></div><div class="setting-line"><span>نمایش عمومی پروفایل من</span><input class="switch" type="checkbox" id="pref-public-profile" ${currentUserData.publicProfile !== false ? 'checked' : ''} onchange="savePublicProfile(this.checked)"></div><div class="setting-line"><span>نمایش آخرین بازدید من</span><input class="switch" type="checkbox" id="pref-last-seen" ${userPrefs.showLastSeen !== false ? 'checked' : ''} onchange="setLastSeenVisibility(this.checked)"></div></div><div class="setting-card"><h3>وضعیت حضور آنلاین</h3><p>اگر نمایش آخرین بازدید را خاموش کنی، دیگران زمان آخرین حضور تو را نمی‌بینند. وضعیت برای دو طرفِ مسدودشده نیز مخفی است.</p></div><div class="setting-card"><h3>توضیح امنیت</h3><p>حالت ناشناس فقط نام نمایشی پیام‌های جدید را پنهان می‌کند؛ شناسهٔ فرستنده برای مدیریت و امنیت ذخیره می‌شود. رمزنگاری LEF در نسخه فعلی بتا است و هنوز پروتکل Signal یا Forward Secrecy ندارد. پیام‌های عادی در سرور ذخیره می‌شوند. حالت پیام ناپدیدشونده جلوی کپی یا عکس‌گرفتن با دستگاه دیگر را نمی‌گیرد.</p></div><div class="setting-card"><button class="btn outline full" onclick="openSubMenu('blocked')">مدیریت کاربران مسدودشده</button></div>`;
