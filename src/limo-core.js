@@ -188,7 +188,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.20.8', buildId: '22008-resilient-messaging' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.20.9', buildId: '22009-scheduled-cron' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -419,7 +419,7 @@ window.LimoPerformanceDiagnostics = {
   snapshot: () => ({modules:limoModuleLoadHistory.map(item=>({...item})),longTasks:limoLongTaskHistory.map(item=>({...item})),longTaskSupported:limoLongTaskSupported})
 };
 const limoModuleDefinitions = {
-  core: { file: './limo-v2.js?build=22004-fast-start', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
+  core: { file: './limo-v2.js?build=22009-scheduled-cron', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
   workspace: { file: './limo-v2-14.js?build=21806-workspace', global: 'LimoV214', label: 'فضای کاری' },
   roadmap: { file: './limo-v2-17-5.js?build=21806-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
   appcenter: { file: './limo-app-center.js?build=21806-appcenter', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
@@ -1629,11 +1629,25 @@ window.handleAuth = async () => {
     }
   } catch (error) {
     console.error('Supabase Auth:', error);
-    const message = String(error.message || '').toLowerCase();
+    const message = String(error?.message || error || '').toLowerCase();
+    const status = Number(error?.status || error?.statusCode || 0);
+    const networkFailure = error instanceof TypeError || error?.name === 'AbortError' ||
+      /failed to fetch|networkerror|network error|load failed|timeout|timed out|aborted|connection/i.test(message);
+    window.LimoLogger?.capture(error, {
+      category: isLoginMode ? 'login_failed' : 'signup_failed',
+      module: 'auth',
+      provider: 'email_password',
+      code: String(error?.code || status || error?.name || 'unknown')
+    });
     if (message.includes('already registered') || message.includes('already been registered') || message.includes('duplicate')) showToast('این آیدی قبلاً ثبت شده است');
     else if (message.includes('invalid login credentials')) showToast('آیدی یا رمز عبور اشتباه است');
     else if (message.includes('email not confirmed')) showToast('حساب هنوز تأیید نشده است. تنظیمات تأیید حساب را بررسی کنید.');
-    else showToast('ورود یا ساخت حساب انجام نشد. اطلاعات را بررسی و دوباره تلاش کنید.');
+    else if (status === 429 || /too many requests|rate limit/i.test(message)) showToast('تعداد تلاش‌ها زیاد است؛ چند دقیقه صبر کنید و دوباره تلاش کنید.');
+    else if (networkFailure) showToast(isLoginMode
+      ? 'ارتباط با سرور ورود برقرار نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.'
+      : 'پاسخ سرور ثبت‌نام دریافت نشد؛ وضعیت ثبت‌نام مشخص نیست. پیش از تلاش دوباره، آیدی را بررسی کنید.');
+    else if (status >= 500) showToast('سرویس ورود و ثبت‌نام موقتاً پاسخ‌گو نیست؛ کمی بعد دوباره تلاش کنید.');
+    else showToast('ورود یا ساخت حساب انجام نشد: ' + (error?.message || 'خطای نامشخص'));
   } finally { button.disabled = false; button.textContent = isLoginMode ? 'ورود' : 'ساخت حساب'; }
 };
 window.logout = async () => {
@@ -2045,7 +2059,7 @@ async function readCachedMessagePage(owner, cacheKey) {
 async function fetchCurrentMessages(chatId, before = null) {
   const table = currentChatType === 'global' ? 'global_messages' : 'messages';
   const owner = currentUserData?.uid;
-  const cacheKey = 'v2.20.8:' + String(currentChatType || 'private') + ':' + String(chatId) + (before ? ':older:' + before.id : '');
+  const cacheKey = 'v2.20.9:' + String(currentChatType || 'private') + ':' + String(chatId) + (before ? ':older:' + before.id : '');
   if (!navigator.onLine && owner && window.LimoOffline && !before) {
     const cached = await readCachedMessagePage(owner, cacheKey);
     if (cached) return cached;
