@@ -168,7 +168,7 @@ check('offline shell assets are pre-cached while core and optional modules cache
 check('authenticated sessions end after 30 minutes of inactivity',app.includes('LIMO_IDLE_LIMIT_MS = 30 * 60 * 1000')&&app.includes('scheduleLimoIdleCheck')&&app.includes("supabase.auth.signOut({ scope: 'local' })"));
 check('referrer policy limits cross-origin referrer disclosure',app.includes('name="referrer" content="strict-origin-when-cross-origin"'));
 check('service worker cache is versioned for security hardening',sw.includes('limo-chat-v2.20.4-fast-start')&&sw.includes('limo-static-v22004-fast-start'));
-check('service worker caches full esm.sh dependency graph and alternate UMD CDNs',sw.includes("u.hostname==='esm.sh'")&&sw.includes('cdn.jsdelivr.net')&&sw.includes('unpkg.com'));
+check('service worker caches SDK and icon CDN dependencies cache-first',sw.includes('const STATIC_HOSTS = new Set(')&&['cdnjs.cloudflare.com','cdn.jsdelivr.net','unpkg.com','esm.sh'].every(host=>sw.includes("'"+host+"'"))&&sw.includes('if (cached) return cached;'));
 check('offline workspace and local outbox are implemented',read('src/offline.js').includes('ownerId')&&read('src/offline.js').includes('client_message_id'));
 check('offline page provides notes, drafts, local contacts and export',read('offline.html').includes('id="notes"')&&read('offline.html').includes('id="drafts"')&&read('offline.html').includes('id="contacts"')&&read('offline.html').includes('limo-offline-backup.json'));
 check('apps catalogue is a responsive icon grid',app.includes('.apps-catalog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))'));
@@ -201,7 +201,7 @@ check('v2.14 SQL migration is additive and repeat-safe',sql214.includes('create 
 check('v2.14 ACL migration revokes anon and PUBLIC grants',acl214.includes('from anon, authenticated, public')&&acl214.includes('grant select, insert, update, delete on public.limo_contacts to authenticated'));
 check('Security Chat has no UPDATE privilege and no public truncate privileges',acl214.includes('grant select, insert, delete on public.limo_secure_messages to authenticated')&&acl214.includes('revoke all privileges')&&!/grant[^;]+on public\\.limo_secure_messages to authenticated/i.test(acl214));
 check('Limo 2.14 new sections are reachable from navigation',app.includes("const featureKeys=")&&['appcenter','shell','secure','contacts','worldplus'].every(key=>app.includes("'"+key+"'")));
-check('v2.14 feature module is not precached and is cached after its lazy import',!sw.includes("'./src/limo-v2-14.js'")&&sw.includes('limo-v2-14\\.js')&&sw.includes("caches.match(r,{ignoreSearch:true})"));
+check('v2.14 feature module is not precached and is cached after its lazy import',!sw.includes("'./src/limo-v2-14.js'")&&sw.includes('limo-v2-14\\\\.js')&&sw.includes('isVersionedModule')&&sw.includes("url.searchParams.has('build')"));
 const ui215=read('src/limo-v2-15-ui.js');
 check('v2.15 adds a device contact picker and VCF fallback',ui215.includes('navigator.contacts.select')&&ui215.includes('parseVCard')&&ui215.includes("from('limo_contacts').insert(rows)"));
 check('v2.15 adds secure chat and message search to conversation actions',ui215.includes('شروع چت ایمن')&&ui215.includes("openSubMenu?.('secure')")&&ui215.includes('جستجو در پیام‌ها'));
@@ -234,7 +234,7 @@ check('Limo Offline points to the existing local workspace',addon.includes('func
 check('Limo Studio reuses existing World and event poster tools',addon.includes('function renderStudio()')&&addon.includes("go('worldplus')")&&addon.includes("go('posters')"));
 check('Limo Reputation does not invent an unbacked trust score',addon.includes('function renderReputation()')&&addon.includes('امتیاز عمومی هنوز فعال نیست'));
 check('new App Center routes are registered and publicly exposed', ['live:renderLimoLive','decision:renderDecision','voice:renderVoiceHub','inbox:renderInboxHub','offline:renderOfflineHub','studio:renderStudio','reputation:renderReputation'].every(route=>addon.includes(route))&&['renderLimoLive','renderDecision','renderVoiceHub','renderInboxHub','renderOfflineHub','renderStudio','renderReputation'].every(fn=>addon.includes(fn)));
-check('v2.17.0 feature modules are included in service worker cache and query matching',sw.includes('limo-chat-v2.20.4-fast-start')&&sw.includes('limo-v2-14')&&sw.includes("caches.match(r,{ignoreSearch:true})"));
+check('v2.17.0 feature modules are matched by the versioned module cache handler',sw.includes('limo-chat-v2.20.4-fast-start')&&sw.includes('limo-v2-14')&&sw.includes('isVersionedModule')&&sw.includes("url.searchParams.has('build')"));
 check('profile read failures use authenticated ensure_limo_profile fallback',app.includes('if (profileError || !profile)')&&app.includes('PROFILE_READ_AND_RPC_FAILED'));
 check('valid auth profile is retained when optional UI initialization throws',app.includes("safeStep('profile-render'")&&app.includes("safeStep('main-navigation'")&&app.includes('The authenticated profile is now valid.'));
 
@@ -450,7 +450,7 @@ check('2.19.4 account switching is hidden behind explicit reveal controls',paper
 check('2.19.4 submenu account list uses a unique id and is scoped to the open submenu',composerCore.includes('saved-account-list-submenu')&&composerCore.includes('#submenu.active #submenu-body #saved-account-list-submenu'));
 check('2.19.4 Vazirmatn is bundled locally with its OFL license',paperclipComposerMarkup.includes("./assets/fonts/Vazirmatn[wght].ttf")&&bundledFont.length>100000&&fontLicense.includes('SIL OPEN FONT LICENSE'));
 check('2.19.4 wallpaper includes a custom Limo brand pattern',paperclipComposerMarkup.includes("url('./wallpaper.svg')")&&read('wallpaper.svg').includes('<svg'));
-check('2.19.4 offline outbox registers Background Sync and SW notifies authenticated clients',composerCore.includes("registration.sync.register('limo-outbox')")&&swFile.includes("event.tag==='limo-outbox'")&&swFile.includes("LIMO_OUTBOX_SYNC"));
+check('2.19.4 offline outbox registers Background Sync and SW notifies authenticated clients',composerCore.includes("registration.sync.register('limo-outbox')")&&swFile.includes("event.tag !== 'limo-outbox'")&&swFile.includes('LIMO_OUTBOX_SYNC'));
 check('2.19.4 service worker static host allowlist includes the icon and all SDK CDNs',swFile.includes("new Set([")&&swFile.includes("'cdnjs.cloudflare.com'")&&swFile.includes("'cdn.jsdelivr.net'")&&swFile.includes("'unpkg.com'")&&swFile.includes("'esm.sh'"));
 check('2.19.4 single composer button switches from microphone to send when text is entered',composerCore.includes("button.dataset.mode=hasText?'send':'voice'")&&composerCore.includes("hasText?'fa-arrow-up':'fa-microphone'")&&!paperclipComposerMarkup.includes('id="message-send-button"'));
 check('2.19.4 short taps open attachments while a hold starts voice recording',composerCore.includes('window.beginComposerPointer')&&composerCore.includes('window.endComposerPointer')&&composerCore.includes('window.stopLimoVoiceNote?.()'));
@@ -473,7 +473,7 @@ check('2.19.5 admin UI exposes blue verification controls',read('admin.html').in
 check('2.19.5 verification and exact-text moderation RPCs are admin-only',read('supabase/migrations/20261205120000_limo_v2_19_5_admin_tools.sql').includes('ADMIN_ONLY')&&read('supabase/migrations/20261205120000_limo_v2_19_5_admin_tools.sql').includes('revoke all on function public.limo_admin_delete_message_by_text'));
 
 check('2.19.6 warms core, workspace, roadmap and app center concurrently after session-ready',read('src/limo-core.js').includes("preloadLimoModuleChain('appcenter')")&&read('src/limo-core.js').includes("preloadLimoModule('locale')")&&read('src/limo-core.js').includes("timeout: 900"));
-check('2.19.6 versioned JavaScript modules use cache-first service-worker delivery',read('sw.js').includes('versionedModule=code')&&read('sw.js').includes('if(cached)return cached')&&read('sw.js').includes("u.searchParams.has('build')"));
+check('2.19.6 versioned JavaScript modules use cache-first service-worker delivery',read('sw.js').includes('const isVersionedModule')&&read('sw.js').includes("url.searchParams.has('build')")&&read('sw.js').includes('if (cached) return cached;'));
 check('2.19.6 module execution remains ordered to preserve feature registration',read('src/limo-core.js').includes("await loadLimoModule('core')")&&read('src/limo-core.js').includes("await loadLimoModule('workspace')")&&read('src/limo-core.js').includes("await loadLimoModule('roadmap')"));
 check('2.19.8 locale module only translates active UI and observes inserted nodes without full-page scans',read('src/limo-locale.js').includes('node.nodeValue!==translated')&&read('src/limo-locale.js').includes("node.getAttribute(attr)!==translated")&&read('src/limo-locale.js').includes("observer.observe(document.body,{subtree:true,childList:true})")&&!read('src/limo-locale.js').includes('characterData:true')&&read('src/limo-locale.js').includes("document.querySelector('#submenu.active')"));
 check('2.19.8 locale module receives a fresh cache-busting build URL',read('src/limo-core.js').includes('limo-locale.js?build=21918-full-localization')&&read('index.html').includes('LimoChat 2.20.4'));
@@ -508,8 +508,8 @@ check('2.19.10 call updates are limited to SDP and call state columns',integrity
 check('2.19.10 chat updates are limited to message previews',integrityMigration.includes('grant update (last_message, updated_at) on table public.chats'));
 check('2.19.10 helper RPCs reject queries about other users',integrityMigration.includes('target_user is not distinct from auth.uid()')&&integrityMigration.includes('auth.uid() in (p_user_a, p_user_b)'));
 check('2.19.10 pin table is owner-readable and toggled through a membership-checked RPC',integrityMigration.includes('limo_message_pins_select_own')&&integrityMigration.includes('CHAT_MEMBERSHIP_REQUIRED')&&integrityMigration.includes('limo_toggle_message_pin'));
-check('2.19.10 caches are invalidated for the app and previous static cache keys are removed',read('sw.js').includes('limo-chat-v2.20.4-fast-start')&&read('sw.js').includes('limo-static-v22004-fast-start')&&read('sw.js').includes("k.startsWith('limo-static-')&&k!==STATIC_CACHE"));
-check('2.19.10 app metadata and manifest agree',read('index.html').includes('name="limo-version" content="2.20.3"')&&read('manifest.json').includes('Limo Chat 2.20.4'));
+check('2.19.10 caches are invalidated for the app and previous static cache keys are removed',read('sw.js').includes('limo-chat-v2.20.4-fast-start')&&read('sw.js').includes('limo-static-v22004-fast-start')&&read('sw.js').includes("key.startsWith('limo-static-')")&&read('sw.js').includes('key !== STATIC_CACHE'));
+check('2.19.10 app metadata and manifest agree',read('index.html').includes('name="limo-version" content="2.20.4"')&&read('manifest.json').includes('Limo Chat 2.20.4'));
 check('2.17.3 bulk session revocation migration is present in the repository',read('supabase/migrations/20261203110000_limo_v2_17_3_revoke_other_sessions.sql').includes('CURRENT_SESSION_NOT_ACTIVE')&&read('supabase/migrations/20261203110000_limo_v2_17_3_revoke_other_sessions.sql').includes('grant execute on function public.limo_revoke_other_device_sessions(uuid) to authenticated'));
 
 
@@ -593,7 +593,7 @@ check('2.19.13 global images and videos are held pending review and hidden from 
 check('2.19.13 admin moderation queue supports preview, approve, reject and audit logging',v21913Admin.includes("eq('moderation_status','pending')")&&v21913Admin.includes("update({moderation_status:action})")&&v21913Admin.includes("from('limo_media_moderation_audit')")&&v21913Admin.includes("data-page=\"moderationSection\""));
 check('2.19.13 report selection is limited to 1–5 messages from a single sender and validated by server trigger',v21913Core.includes('reportSelectedMessages.size>=5')&&v21913Core.includes('messageIds.length>5')&&v21913Sql.includes('limo_report_messages_do_not_match')&&v21913Sql.includes('selected_count<1 or selected_count>5'));
 check('2.19.13 report submission stores message IDs and global/private scope without copying message content',v21913Core.includes('message_ids:messageIds')&&v21913Core.includes("content:''")&&v21913Core.includes("source_scope:report.sourceScope==='global'?'global':'private'"));
-check('2.19.13 diagnostics logger identifies the new release and file-send failures are logged',v21913Core.includes("appVersion: '2.20.3'")&&v21913Core.includes("category:'file_upload'")&&read('src/limo-logger.js').includes('limo_client_logs'));
+check('2.19.13 diagnostics logger identifies the new release and file-send failures are logged',v21913Core.includes("appVersion: '2.20.4'")&&v21913Core.includes("category:'file_upload'")&&read('src/limo-logger.js').includes('limo_client_logs'));
 check('2.19.13 service worker cache keys are refreshed for all new modules and UI',read('sw.js').includes('limo-chat-v2.20.4-fast-start')&&read('sw.js').includes('limo-static-v22004-fast-start'));
 
 const callCore=read('src/limo-core.js');
@@ -659,7 +659,7 @@ check('2.20 Life data tables enable RLS and deny anonymous access',lifeSql.inclu
 check('2.20 service worker pre-caches the Life module and versions its runtime cache',read('sw.js').includes("'./src/limo-life.js'")&&read('sw.js').includes('limo-chat-v2.20.4-fast-start')&&read('sw.js').includes('limo-life\\.js'));
 
 
-check('2.20 app version is synchronized across HTML and the PWA manifest',read('index.html').includes('name="limo-version" content="2.20.3"')&&read('index.html').includes('LimoChat 2.20.4<br>')&&read('manifest.json').includes('Limo Chat 2.20.4'));
+check('2.20 app version is synchronized across HTML and the PWA manifest',read('index.html').includes('name="limo-version" content="2.20.4"')&&read('index.html').includes('LimoChat 2.20.4<br>')&&read('manifest.json').includes('Limo Chat 2.20.4'));
 check('2.20 core routes QR deep links into the authenticated Life module',read('src/limo-core.js').includes("new URLSearchParams(location.search).has('limoid')")&&read('src/limo-core.js').includes("ensureLimoV2('life')"));
 check('2.20 Life module does not expose a fabricated location map or cloud AI claim',lifeModule.includes('not a geographic map')&&lifeModule.includes('not connected to a generative cloud model'));
 
@@ -674,7 +674,7 @@ check('2.20.4 Font Awesome stylesheet loads without blocking the first render',r
 check('2.20.3 welcome buttons retain an explicit fallback before the core is available',read('index.html').includes('window.openWelcomeAuth = function ()')&&read('index.html').includes('ماژول ورود هنوز آماده نشده است'));
 check('2.20.3 app marks bootstrap ready after core bridge initialization',read('src/limo-core.js').includes('window.__limoBootReady = true')&&read('src/limo-core.js').includes("new Event('limo:boot-ready')"));
 check('2.20.3 optional brand-logo request is deferred from critical startup',read('src/limo-core.js').includes('setTimeout(() => { void loadLimoBrandLogo(); }, 1800)'));
-check('2.20.3 PWA, core and service-worker caches have a distinct fast-boot version',read('index.html').includes('limo-core.js?build=22004-fast-start')&&read('src/limo-core.js').includes("appVersion: '2.20.3'")&&read('sw.js').includes('limo-chat-v2.20.4-fast-start')&&read('sw.js').includes('limo-static-v22004-fast-start'));
+check('2.20.4 PWA, core and service-worker caches have a distinct fast-boot version',read('index.html').includes('limo-core.js?build=22004-fast-start')&&read('src/limo-core.js').includes("appVersion: '2.20.4'")&&read('sw.js').includes('limo-chat-v2.20.4-fast-start')&&read('sw.js').includes('limo-static-v22004-fast-start'));
 
 check('2.20.3 preconnect warms Supabase and all supported SDK CDNs before module evaluation',read('index.html').includes('rel="preconnect" href="https://esm.sh"')&&read('index.html').includes('rel="preconnect" href="https://cdn.jsdelivr.net"')&&read('index.html').includes('rel="preconnect" href="https://zvgpqakgaudtrxjgsrfk.supabase.co"'));
 check('2.20.3 the core module is preloaded before the HTML parser reaches the app scripts',read('index.html').includes('rel="modulepreload" href="./src/limo-core.js?build=22004-fast-start"'));
