@@ -138,7 +138,6 @@
       ['fa-wand-magic-sparkles','Limo AI','دستیار داخلی','ai','راهنمای محلی؛ هنوز به مدل آنلاین متصل نیست.','محلی'],
       ['fa-users','Limo Space','فضاهای همکاری','space','فضاها، یادداشت‌ها و وظایف مشترک.','داخلی'],
       ['fa-user-secret','Limo Ghost','حریم خصوصی','privacy','کنترل نمایه عمومی، ناشناس‌بودن و رسید خواندن.','داخلی'],
-      ['fa-earth-americas','Limo World Professional','جامعه و فرصت‌های شغلی','worldplus','پست، دنبال‌کردن، نظر و فرصت شغلی.','داخلی'],
       ['fa-id-card','Limo ID','هویت دیجیتال','limoid','شناسه و اطلاعات عمومی پروفایل.','داخلی'],
       ['fa-phone','Limo Voice','تماس صوتی','voice','تماس صوتی دونفره؛ تماس تصویری و گروهی فعال نیست.','صوتی'],
       ['fa-cubes','Limo Mini','مینی‌اپ‌ها و ابزارها','mini','ابزارهای سبک داخلی.','داخلی'],
@@ -147,7 +146,7 @@
       ['fa-cloud-arrow-down','Limo Offline','ابزارهای آفلاین','offline','یادداشت، پیش‌نویس و صف محلی؛ همگام‌سازی نیازمند اینترنت است.','محلی'],
       ['fa-clock','Limo Time','پیام‌های زمان‌دار','schedule','زمان‌بندی و انقضای پیام.','داخلی'],
       ['fa-shield-halved','Limo Shield','امنیت حساب و دستگاه','sessions','مشاهده نشست‌ها و مدیریت دستگاه‌های متصل.','داخلی'],
-      ['fa-photo-film','Limo Studio','ساخت و انتشار محتوا','studio','ساخت پست در World و پوستر رویداد.','داخلی'],
+      ['fa-photo-film','Limo Studio','ساخت و انتشار محتوا','studio','ساخت پوستر رویداد و محتوای شخصی.','داخلی'],
       ['fa-award','Limo Reputation','اعتبار اجتماعی','reputation','امتیاز عمومی هنوز فعال نیست؛ امتیاز ساختگی نمایش داده نمی‌شود.','در حال طراحی'],
       ['fa-address-book','مخاطبان','Contact Notebook','contacts','دفترچه خصوصی همگام با حساب.','داخلی'],
       ['fa-lock','Security Chat','رمزنگاری آزمایشی','secure','AES-GCM روی دستگاه؛ پروتکل Signal یا E2EE ممیزی‌شده نیست.','بتا'],
@@ -156,7 +155,7 @@
       ['fa-music','موسیقی','Limo Music','music','پخش فایل صوتی انتخاب‌شده از دستگاه.','محلی'],
       ['fa-shop','بازارچه','Limo Market','market','آگهی و ارتباط با فروشنده؛ پرداخت آنلاین ندارد.','داخلی'],
       ['fa-magnifying-glass','جستجو','Limo Search','search','جستجو در محتوای مجاز حساب.','داخلی'],
-      ['fa-newspaper','خبرهای جامعه','Limo News','news','به‌روزرسانی‌های منتشرشده توسط کاربران World.','محتوای کاربر'],
+      ['fa-newspaper','Limo News','کانال رسمی و اطلاعیه‌ها','news','خبرها و اطلاعیه‌های کانال رسمی Limo.','کانال رسمی'],
       ['fa-calendar-days','پوستر رویداد','Live Poster Board','posters','اطلاعیه رویداد؛ پخش زنده صوتی/تصویری نیست.','داخلی'],
       ['fa-globe','اتاق‌های عمومی','Public rooms','world','گفتگوهای موضوعی.','داخلی'],
       ['fa-stethoscope','عیب‌یابی','Diagnostics','diagnostics','آزمون اتصال و سرویس‌ها.','داخلی']
@@ -297,15 +296,26 @@
   async function renderNews() {
     if (!requireUser()) return;
     setPage('Limo News',
-      '<div class="l14-card"><h3>' + t('خبرهای جامعه لیمو','Limo community updates') + '</h3><p class="l14-muted">' + t('این بخش نوشته‌ها و به‌روزرسانی‌های کاربران در Limo World را نمایش می‌دهد؛ خبرها به‌صورت تحریریه‌ای راستی‌آزمایی نشده‌اند.','This section shows posts and updates from Limo World users. Posts are not editorially verified news.') + '</p><div id="l14-news-list" class="l14-list">' + t('در حال بارگذاری…','Loading…') + '</div><button class="l14-btn secondary" onclick="LimoV214.loadCommunityNews()">' + t('تازه‌سازی','Refresh') + '</button><button class="l14-btn" onclick="LimoV214.go(\'worldplus\')">' + t('رفتن به Limo World','Open Limo World') + '</button></div>');
+      '<div class="l14-card"><h3>' + t('خبرها و اطلاعیه‌های رسمی لیمو','Official Limo news and announcements') + '</h3><p class="l14-muted">' + t('حساب شما به‌صورت خودکار عضو کانال رسمی Limo است. رسانه‌های تصویری و ویدئویی تا بررسی مدیران در فید عمومی نمایش داده نمی‌شوند.','Your account is automatically subscribed to the official Limo channel. New images and videos are held for moderator review before public display.') + '</p><div id="l14-news-list" class="l14-list">' + t('در حال دریافت اطلاعیه‌ها…','Loading announcements…') + '</div><button class="l14-btn secondary" onclick="LimoV214.loadCommunityNews()">' + t('تازه‌سازی','Refresh') + '</button></div>');
     loadCommunityNews();
   }
   async function loadCommunityNews() {
     const target=$('l14-news-list');if(!target)return;
-    const result=await db.from('limo_world_posts').select('id,author_id,body,created_at').order('created_at',{ascending:false}).limit(40);
-    if(result.error){target.innerHTML='<div class="l14-status">'+esc(result.error.message)+'</div>';return;}
+    target.textContent=t('در حال دریافت کانال رسمی…','Loading official channel…');
+    const roomResult=await db.from('limo_public_rooms').select('id,name,topic').eq('room_kind','channel').eq('name','Limo').eq('is_public',true).maybeSingle();
+    if(roomResult.error){target.textContent=t('دریافت کانال رسمی ناموفق بود: ','Could not load the official channel: ')+roomResult.error.message;return;}
+    const room=roomResult.data;
+    if(!room){target.textContent=t('کانال رسمی Limo هنوز در سرور ساخته نشده است.','The official Limo channel has not been provisioned on the server.');return;}
+    const membership=await db.from('limo_room_members').select('room_id').eq('room_id',room.id).eq('user_id',uid()).maybeSingle();
+    if(membership.error){target.textContent=t('بررسی عضویت کانال ناموفق بود: ','Could not verify channel membership: ')+membership.error.message;return;}
+    if(!membership.data){
+      const joined=await db.from('limo_room_members').insert({room_id:room.id,user_id:uid(),role:'member'});
+      if(joined.error){target.textContent=t('عضویت خودکار کانال ناموفق بود: ','Automatic channel subscription failed: ')+joined.error.message;return;}
+    }
+    const result=await db.from('limo_room_messages').select('id,sender_id,sender_name,text,created_at,attachment_path,attachment_type,attachment_name,attachment_size,expires_at').eq('room_id',room.id).order('created_at',{ascending:false}).limit(50);
+    if(result.error){target.textContent=t('دریافت خبرها ناموفق بود: ','Could not load news: ')+result.error.message;return;}
     const posts=result.data||[];
-    target.innerHTML=posts.length?posts.map(p=>'<article class="l14-item"><small>'+new Date(p.created_at).toLocaleString()+'</small><p style="white-space:pre-wrap;line-height:1.9;font-size:12px">'+esc(p.body)+'</p><small dir="ltr">'+esc(p.author_id.slice(0,8))+'</small></article>').join(''):'<div class="l14-status">'+t('هنوز به‌روزرسانی‌ای منتشر نشده است.','No community updates yet.')+'</div>';
+    target.innerHTML=posts.length?posts.map(post=>'<article class="l14-item"><div class="l14-item-head"><b>'+esc(post.sender_name||'Limo')+'</b><small>'+new Date(post.created_at).toLocaleString()+'</small></div>'+(post.text?'<p style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;font-size:13px">'+esc(post.text)+'</p>':'')+(post.attachment_name?'<small>'+esc(post.attachment_name)+' · '+Number(post.attachment_size||0).toLocaleString()+' bytes</small>':'')+'</article>').join(''):'<div class="l14-status">'+t('هنوز اطلاعیه‌ای در کانال رسمی منتشر نشده است. شما عضو کانال هستید و اطلاعیه‌های بعدی در همین صفحه نمایش داده می‌شوند.','No announcements have been published yet. You are subscribed; new announcements will appear here.')+'</div>';
   }
 
   /* --------------------------- LIVE POSTER BOARD ------------------------- */
@@ -848,7 +858,7 @@
     setPage('Limo Reputation', '<div class="l14-card"><h3>' + t('اعتبار اجتماعی','Community reputation') + '</h3><p class="l14-muted">' + t('سامانه امتیازدهی هنوز فعال نشده است. برای جلوگیری از نمایش رتبه ساختگی، امتیاز عمومی نشان داده نمی‌شود. طراحی آن به قواعد ضدتقلب، گزارش و اعتراض نیاز دارد.','The reputation score is not active. No artificial public score is displayed. A fair system requires anti-abuse, reporting and appeal rules.') + '</p><span class="l14-status">' + t('در حال طراحی','In design') + '</span></div>');
   }
 
-  const handlers = {appcenter:renderAppCenter,live:renderLimoLive,decision:renderDecision,voice:renderVoiceHub,inbox:renderInboxHub,offline:renderOfflineHub,studio:renderStudio,reputation:renderReputation,shell:renderShell,secure:renderSecure,contacts:renderContacts,worldplus:renderWorldPlus,games:renderGames,music:renderMusic,market:renderMarket,search:renderLimoSearch,news:renderNews,posters:renderPosters};
+  const handlers = {appcenter:renderAppCenter,live:renderLimoLive,decision:renderDecision,voice:renderVoiceHub,inbox:renderInboxHub,offline:renderOfflineHub,studio:renderStudio,reputation:renderReputation,shell:renderShell,secure:renderSecure,contacts:renderContacts,worldplus:renderNews,games:renderGames,music:renderMusic,market:renderMarket,search:renderLimoSearch,news:renderNews,posters:renderPosters};
   const baseRender = window.renderSubMenu;
   window.renderSubMenu = key => {
     if (key !== 'secure') {
