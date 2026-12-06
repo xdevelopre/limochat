@@ -21,6 +21,17 @@ const sessionsSql = read('supabase/migrations/20261203110000_limo_v2_17_3_revoke
 check('2.17.3 session page offers sign out of all other devices',sessionsUi.includes('خروج از همه نشست‌ها به‌جز این دستگاه')&&sessionsUi.includes("limo_revoke_other_device_sessions"));
 check('2.17.3 bulk revocation requires a registered active current session',sessionsSql.includes('CURRENT_SESSION_NOT_ACTIVE')&&sessionsSql.includes('p_current_session_id')&&sessionsSql.includes('revoked_at is null'));
 check('2.17.3 bulk revocation is restricted to the authenticated owner and preserves current device',sessionsSql.includes('auth.uid()')&&sessionsSql.includes('id <> p_current_session_id')&&sessionsSql.includes('to authenticated'));
+const sessionCore=read('src/limo-core.js');
+const sessionHtml=read('index.html');
+const sessionEdge=read('supabase/functions/limo-session-manager/index.ts');
+check('2.19.20 device list only returns unrevoked sessions with recent heartbeats',sessionCore.includes(".is('revoked_at',null)")&&sessionCore.includes(".gte('last_seen_at',activeSince)")&&sessionCore.includes("Date.now()-(30*60*1000)"));
+check('2.19.20 device cards expose IP, full session ID, OS and browser on click',sessionCore.includes('IP آدرس')&&sessionCore.includes('شناسه نشست')&&sessionCore.includes('سیستم‌عامل')&&sessionCore.includes('مرورگر / برنامه')&&sessionCore.includes("aria-expanded"));
+check('2.19.20 current device is separated from other active sessions and supports bulk revocation',sessionCore.includes('این دستگاه')&&sessionCore.includes('نشست‌های فعال')&&sessionCore.includes('limo_revoke_other_device_sessions')&&sessionCore.includes('پایان دادن به تمامی نشست‌های دیگر'));
+check('2.19.20 explicit and idle logout mark the current device session as ended',sessionCore.includes('async function revokeCurrentDeviceSession')&&sessionCore.includes('await revokeCurrentDeviceSession();'));
+check('2.19.20 session screen styling adapts to the app theme tokens',sessionHtml.includes('.device-session-card')&&sessionHtml.includes('var(--panel)')&&sessionHtml.includes('var(--primary-soft)')&&sessionHtml.includes('21920-device-sessions'));
+check('2.19.20 session IP is obtained from the trusted Cloudflare client-IP header only',sessionEdge.includes('cf-connecting-ip')&&!sessionEdge.includes('x-forwarded-for')&&sessionEdge.includes('ip_address:ip'));
+check('2.19.20 Edge Function authenticates the user and registers only their owned device session',sessionEdge.includes('auth.getUser()')&&sessionEdge.includes('limo_register_device_session')&&sessionEdge.includes('.eq("user_id",user.id)'));
+check('2.19.20 service worker cache is refreshed for device session UI and IP capture',read('sw.js').includes('limo-chat-v2.19.20-device-sessions')&&read('sw.js').includes('limo-static-v21920-device-sessions'));
 
 nodeCheck(read('src/limo-core.js'),'LimoChat 2.19.18 extracted core module syntax');
 nodeCheck(read('src/limo-logger.js'),'Limo client logger module syntax');
@@ -36,6 +47,7 @@ nodeCheck(read('src/offline.js'),'offline workspace module syntax');
 const offlineHtml=read('offline.html');const offlineInline=offlineHtml.split('<script>\n')[1]?.split('</script>')[0]||'';nodeCheck(offlineInline,'offline.html inline script syntax');
 fileCheck('supabase/functions/limo-session-manager/index.ts','limo-session-manager.ts syntax');
 fileCheck('supabase/functions/limo-push/index.ts','limo-push.ts syntax');
+fileCheck('supabase/functions/limo-session-manager/index.ts','limo-session-manager.ts syntax');
 try{JSON.parse(read('manifest.json'));check('manifest parses',true);}catch(e){check('manifest parses',false,e.message);}
 const diagnosticsSql=read('supabase/migrations/20261205135800_limo_client_diagnostics_logs.sql');
 check('diagnostics migration creates a private owner-write admin-read table',diagnosticsSql.includes('enable row level security')&&diagnosticsSql.includes('limo_client_logs_insert_own')&&diagnosticsSql.includes('limo_client_logs_admin_read')&&diagnosticsSql.includes('limo_is_admin()'));
