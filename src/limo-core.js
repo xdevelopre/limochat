@@ -236,6 +236,8 @@ window.toggleAuthMode = () => {
   $('auth-submit').textContent = isLoginMode ? 'ورود' : 'ساخت حساب';
   $('auth-switch-text').innerHTML = isLoginMode ? 'حساب ندارید؟ <b>ثبت‌نام کنید</b>' : 'حساب دارید؟ <b>وارد شوید</b>';
   $('auth-password').autocomplete = isLoginMode ? 'current-password' : 'new-password';
+  $('auth-title').dataset.mode = isLoginMode ? 'login' : 'register';
+  window.applyAuthLocale?.();
 };
 window.autoResizeMessageInput = element => {
   if (!element) return;
