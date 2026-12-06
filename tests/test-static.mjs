@@ -683,7 +683,7 @@ check('2.20.3 clearing the boot watchdog also reveals welcome instead of leaving
 
 check('2.20.6 font is no longer high-priority preloaded and uses swap rendering',!read('index.html').includes('rel="preload" href="./assets/fonts/Vazirmatn[wght].ttf"')&&read('index.html').includes('font-display:swap'));
 check('2.20.6 service worker registers after first paint rather than waiting for window.load',read('index.html').includes('requestIdleCallback(register, { timeout: 1800 })')&&!read('src/limo-core.js').includes("window.addEventListener('load', () => navigator.serviceWorker.register"));
-check('2.20.6 service worker app-shell installation tolerates unavailable assets and bounds requests',read('sw.js').includes('new AbortController()')&&read('sw.js').includes('setTimeout(() => controller.abort(), 3000)')&&read('sw.js').includes('Promise.all(APP_SHELL.map'));
+check('2.20.6 service worker app-shell install bounds each request and tolerates optional asset failures',read('sw.js').includes('new AbortController()')&&read('sw.js').includes('timeoutMs = absoluteUrl.includes(\'limo-core.js\') ? 7000 : 3000')&&read('sw.js').includes('setTimeout(() => controller.abort(), timeoutMs)')&&read('sw.js').includes('Promise.all(APP_SHELL.map')&&read('sw.js').includes('new URL(path, self.registration.scope).href'));
 check('2.20.6 service worker keeps essential app pages and Limo Life in the shell cache',read('sw.js').includes("'./index.html'")&&read('sw.js').includes("'./offline.html'")&&read('sw.js').includes("'./src/limo-life.js'"));
 check('2.20.6 service worker serves cached SDK and icon CDN assets cache-first',read('sw.js').includes("if (cached) return cached;")&&read('sw.js').includes("'cdn.jsdelivr.net'")&&read('sw.js').includes("'unpkg.com'")&&read('sw.js').includes("'esm.sh'"));
 
@@ -695,7 +695,7 @@ check('2.20.6 an authenticated cached profile restores the workspace after a Sup
 check('2.20.6 failed chat-list requests fall back to the encrypted device cache',read('src/limo-core.js').includes('getCachedChatList(ownerId)')&&read('src/limo-core.js').includes('isNetworkBootstrapFailure(error)'));
 check('2.20.6 pinned CDN assets remain cached across application releases',read('sw.js').includes("const STATIC_CACHE = 'limo-static-v1'"));
 check('2.20.6 versioned JavaScript modules use a persistent cache and stale fallback when unreachable',read('sw.js').includes("const MODULE_CACHE = 'limo-modules-v1'")&&read('sw.js').includes('cache.match(request, { ignoreSearch: true })'));
-check('2.20.6 manifest description matches the app release',read('manifest.json').includes('نسخه ۲.۲۰.۵'));
+check('2.20.6 manifest description matches the app release',read('manifest.json').includes('نسخه ۲.۲۰.۶'));
 
 
 check('2.20.6 service worker resolves every app-shell path to an absolute URL before Request construction',read('sw.js').includes('new URL(path, self.registration.scope).href')&&!read('sw.js').includes('new Request(path,'));
