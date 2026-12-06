@@ -188,7 +188,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.20.6', buildId: '22006-resilient-start' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.20.7', buildId: '22007-message-reliability' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -366,7 +366,16 @@ window.toggleAuthMode = () => {
 window.autoResizeMessageInput = element => {
   if (!element) return;
   element.style.height = 'auto';
-  element.style.height = Math.min(element.scrollHeight, 150) + 'px';
+  const maxHeight = 112;
+  element.style.height = Math.min(Math.max(element.scrollHeight, 44), maxHeight) + 'px';
+  if (!element.value) element.scrollTop = 0;
+};
+window.resetMessageComposer = element => {
+  if (!element) return;
+  element.value = '';
+  window.autoResizeMessageInput(element);
+  element.scrollTop = 0;
+  window.updateComposerActionButton?.();
 };
 window.LimoV2Ready = null;
 
@@ -1782,7 +1791,7 @@ async function fetchAndRenderChatList() {
         supabase.from('profiles').select('id,username,display_name,avatar_url').in('id', otherIds),
         supabase.from('limo_official_accounts').select('user_id,badge_label').in('user_id', otherIds)
       ]);
-      if (profileResult.error) throw profileResult.error;
+      if (profileResult.error) console.warn('Chat list profile metadata unavailable; rendering chats without profile details:', profileResult.error.message);
       (profileResult.data || []).forEach(profile => profilesById.set(profile.id, profile));
       if (!officialResult.error) (officialResult.data || []).forEach(row => {
         if (row.badge_label) officialBadgesById.set(row.user_id, row.badge_label);
@@ -1957,8 +1966,14 @@ window.openChatRoom = async (id, name, avatar, participants = [], type = null) =
   currentChatName = name || 'گفتگو'; currentChatAvatar = avatar || 'ل'; currentChatParticipants = participants;
   window.applyChatWallpaper?.();
   if (currentChatType === 'private' && !currentChatParticipants.length) {
-    const { data } = await supabase.from('chat_members').select('user_id').eq('chat_id', id);
-    currentChatParticipants = (data || []).map(row => row.user_id);
+    try {
+      const { data, error } = await supabase.from('chat_members').select('user_id').eq('chat_id', id);
+      if (error) throw error;
+      currentChatParticipants = (data || []).map(row => row.user_id);
+    } catch (error) {
+      console.warn('Chat participants could not be refreshed; opening chat with available metadata:', error);
+      showToast('اطلاعات اعضا موقتاً دریافت نشد؛ گفتگو باز می‌شود.');
+    }
   }
   createAvatar($('room-avatar'), currentChatAvatar); $('room-name').textContent = currentChatName;
   $('room-status').textContent = currentChatType === 'bot' ? 'دستیار داخل برنامه' : currentChatType === 'global' ? 'گفتگوی عمومی' : 'گفتگوی خصوصی';
@@ -1975,13 +1990,30 @@ window.closeChatRoom = () => {
   if (messageChannel) removeChannel(messageChannel); messageChannel = null;
   currentChatId = null; window.__limoNotificationChatKey = null; replyTarget = null; messageViewEpoch++; lastChatListSig=''; renderChatList(chatListCache); window.navigateTo('main');
 };
+function isTransientMessageFetchError(error) {
+  const name = String(error?.name || '').toLowerCase();
+  const message = String(error?.message || error?.cause?.message || error || '').toLowerCase();
+  if (!navigator.onLine) return true;
+  if (name === 'typeerror' || name === 'aborterror' || name === 'timeoutError'.toLowerCase()) return true;
+  return /failed to fetch|load failed|network|connection|timeout|timed out|aborted|fetch failed|networkerror|request was aborted|signal is aborted/.test(message);
+}
+async function readCachedMessagePage(owner, cacheKey) {
+  if (!owner || !window.LimoOffline) return null;
+  try {
+    const cached = await window.LimoOffline.getCachedMessages(owner, cacheKey);
+    return cached?.messages ? cached : null;
+  } catch (cacheError) {
+    console.warn('Cached messages unavailable:', cacheError);
+    return null;
+  }
+}
 async function fetchCurrentMessages(chatId, before = null) {
   const table = currentChatType === 'global' ? 'global_messages' : 'messages';
   const owner = currentUserData?.uid;
   const cacheKey = 'v2.19.10:' + String(currentChatType || 'private') + ':' + String(chatId) + (before ? ':older:' + before.id : '');
   if (!navigator.onLine && owner && window.LimoOffline && !before) {
-    const cached = await window.LimoOffline.getCachedMessages(owner, cacheKey);
-    if (cached?.messages) return cached;
+    const cached = await readCachedMessagePage(owner, cacheKey);
+    if (cached) return cached;
     throw new Error('این گفتگو هنوز برای استفاده آفلاین ذخیره نشده است.');
   }
   let query = supabase.from(table).select('*').order('created_at', { ascending: false }).order('id', { ascending: false }).limit(51);
@@ -1989,11 +2021,21 @@ async function fetchCurrentMessages(chatId, before = null) {
   if (before?.created_at && before?.id) {
     query = query.or(`created_at.lt.${before.created_at},and(created_at.eq.${before.created_at},id.lt.${before.id})`);
   }
-  const { data, error } = await query;
+  let response;
+  try {
+    response = await query;
+  } catch (requestError) {
+    if (owner && !before && isTransientMessageFetchError(requestError)) {
+      const cached = await readCachedMessagePage(owner, cacheKey);
+      if (cached) return cached;
+    }
+    throw requestError;
+  }
+  const { data, error } = response;
   if (error) {
-    if (owner && window.LimoOffline && !before && /network|fetch|connection|timeout/i.test(String(error.message || ''))) {
-      const cached = await window.LimoOffline.getCachedMessages(owner, cacheKey);
-      if (cached?.messages) return cached;
+    if (owner && !before && isTransientMessageFetchError(error)) {
+      const cached = await readCachedMessagePage(owner, cacheKey);
+      if (cached) return cached;
     }
     throw error;
   }
@@ -2137,6 +2179,7 @@ function applyMessages(rows) {
 }
 async function loadMessages(chatId) {
   resetMessageView();
+  setMessagesPlaceholder('در حال بارگذاری پیام‌ها…');
   if (messageChannel) removeChannel(messageChannel); messageChannel = null;
   try {
     await renderMessagesFromServer(chatId);
@@ -2147,7 +2190,15 @@ async function loadMessages(chatId) {
       : { event: '*', schema: 'public', table, filter: `chat_id=eq.${chatId}` };
     const channel = supabase.channel(uniqueTopic('messages-' + (currentChatType === 'global' ? 'global' : chatId)));
     channel.on('postgres_changes', options, () => scheduleMessageRefresh(chatId));
-    messageChannel = channel.subscribe(status => { if (status === 'SUBSCRIBED') scheduleMessageRefresh(chatId); });
+    messageChannel = channel.subscribe(status => {
+      if (currentChatId !== chatId) return;
+      if (status === 'SUBSCRIBED') scheduleMessageRefresh(chatId);
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        console.warn('Message Realtime channel status:', status);
+        // Realtime is supplementary: keep REST-based messaging usable and refresh once.
+        scheduleMessageRefresh(chatId);
+      }
+    });
     if (currentChatType === 'private' && userPrefs.readReceipts) supabase.rpc('mark_chat_messages_read', { target_chat: chatId }).then(({ error }) => { if (error) console.warn('Read receipts:', error.message); });
   } catch (error) {
     console.error('Messages:', error);
@@ -2390,15 +2441,14 @@ window.sendMessage = async () => {
     if (other && isBlocked(other)) return showToast('این کاربر را مسدود کرده‌اید');
   }
   if (currentChatType === 'bot') {
-    input.value = '';
-    window.updateComposerActionButton?.();
+    window.resetMessageComposer(input);
     await addBotMessage(text, true);
     return;
   }
   if (!canSendMessageLocally()) return;
 
   messageSendInProgress = true;
-  const sendButton = document.querySelector('.send-btn');
+  const sendButton = $('voice-record-button');
   if (sendButton) sendButton.disabled = true;
   const payload = {
     sender_id: currentUserData.uid,
@@ -2415,8 +2465,7 @@ window.sendMessage = async () => {
     if (!navigator.onLine) {
       await window.LimoOffline.enqueue({ ownerId: currentUserData.uid, table: messageTable(), payload });
       void registerLimoBackgroundSync();
-      input.value = '';
-      window.updateComposerActionButton?.();
+      window.resetMessageComposer(input);
       window.clearReply();
       showToast('پیام در صف همین دستگاه ذخیره شد؛ پس از اتصال ارسال می‌شود.');
       return;
@@ -2468,8 +2517,7 @@ window.sendMessage = async () => {
     if (window.LimoOffline && (!navigator.onLine || /network|fetch|failed to fetch|load failed|connection|timeout/i.test(String(error?.message || '')))) {
       try {
         await window.LimoOffline.enqueue({ ownerId: currentUserData.uid, table: messageTable(), payload });
-        input.value = '';
-        window.updateComposerActionButton?.();
+        window.resetMessageComposer(input);
         window.clearReply();
         showToast('اتصال ناپایدار است؛ پیام در صف محلی ذخیره شد و هنوز به مخاطب نرسیده است.');
         return;
