@@ -342,9 +342,10 @@ window.ensureLimoV2 = async (feature = 'stickers') => {
     throw new Error('اجرای مستقیم index.html با file:// پشتیبانی نمی‌شود؛ پروژه را روی HTTPS مانند GitHub Pages یا Cloudflare Pages منتشر کنید.');
   }
   if (feature === 'locale') {
+    await loadLimoModule('core');
     const locale = await loadLimoModule('locale');
     locale.set(userPrefs.locale || 'fa');
-    return locale;
+    return window.LimoV2 || locale;
   }
   await loadLimoModule('core');
   if (limoWorkspaceFeatures.has(feature) || limoRoadmapFeatures.has(feature) || limoAppCenterFeatures.has(feature)) {
@@ -793,7 +794,7 @@ async function loadPrefs() {
   applyTextScale(Number(userPrefs.textScale || 1)); document.documentElement.style.setProperty('--limo-font-family',userPrefs.fontFamily||'Vazirmatn');
   localStorage.setItem(prefsKey(), JSON.stringify(userPrefs));
   renderInboxTabs();
-  if (userPrefs.locale && userPrefs.locale !== 'fa') void window.ensureLimoV2?.('locale').then(()=>window.LimoV2?.applyBasicLocale?.(userPrefs.locale,document.body)).catch(error => console.warn('Locale module:', error));
+  if (userPrefs.locale && userPrefs.locale !== 'fa') void window.ensureLimoV2?.('language').then(()=>window.LimoV2?.applyBasicLocale?.(userPrefs.locale,document.body)).catch(error => console.warn('Locale module:', error));
 }
 async function loadChatStates() {
   const pins = new Set(); const hidden = new Set(); const archived = new Set(getSet(archivedKey()));
@@ -2658,9 +2659,9 @@ window.setAppLanguage = async (locale,direction) => {
   document.documentElement.lang=locale; document.documentElement.dir=userPrefs.direction;
   try {
     await cacheCurrentPrefs();
-    window.LimoLocale?.set(locale);
-    try { await window.ensureLimoV2?.('locale'); } catch (error) { console.warn('Locale feature module:',error); }
+    try { await window.ensureLimoV2?.('language'); } catch (error) { console.warn('Locale feature module:',error); }
     window.LimoV2?.applyBasicLocale?.(locale,document.body);
+    window.LimoLocale?.set(locale);
     if(currentChatId){messageNodes.clear();applyMessages([...loadedMessages.values()].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))));}
     showToast(locale==='en'?'Language updated.':locale==='ar'?'تم تحديث اللغة.':'زبان برنامه ذخیره شد.');
   } catch(error) { showToast('ذخیره زبان انجام نشد: '+error.message); }
