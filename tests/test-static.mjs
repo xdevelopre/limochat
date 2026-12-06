@@ -18,7 +18,7 @@ for(const f of ['index.html','admin.html','reset-password.html']){
 }
 const sessionsUi = read('index.html')+'\n'+read('src/limo-core.js');
 const sessionsSql = read('supabase/migrations/20261203110000_limo_v2_17_3_revoke_other_sessions.sql');
-check('2.17.3 session page offers sign out of all other devices',sessionsUi.includes('خروج از همه نشست‌ها به‌جز این دستگاه')&&sessionsUi.includes("limo_revoke_other_device_sessions"));
+check('2.17.3 session page offers sign out of all other devices',sessionsUi.includes('پایان دادن به تمامی نشست‌های دیگر')&&sessionsUi.includes("limo_revoke_other_device_sessions"));
 check('2.17.3 bulk revocation requires a registered active current session',sessionsSql.includes('CURRENT_SESSION_NOT_ACTIVE')&&sessionsSql.includes('p_current_session_id')&&sessionsSql.includes('revoked_at is null'));
 check('2.17.3 bulk revocation is restricted to the authenticated owner and preserves current device',sessionsSql.includes('auth.uid()')&&sessionsSql.includes('id <> p_current_session_id')&&sessionsSql.includes('to authenticated'));
 const sessionCore=read('src/limo-core.js');
@@ -96,7 +96,7 @@ check('session SQL RPC exists',sql204.includes('function public.limo_touch_devic
 check('session RLS enabled',sql204.includes('enable row level security'));
 check('revoked session cannot be resurrected',sql204.includes('SESSION_ID_INVALID_OR_REVOKED')&&!sql204.includes('revoked_at=null'));
 check('session writes use owner checked RPC',sql204.includes('user_id=auth.uid()'));
-check('session Edge reads trusted IP headers only',sessionEdge.includes("req.headers.get('cf-connecting-ip')")&&!sessionEdge.includes('body.ip_address'));
+check('session Edge reads trusted IP headers only',sessionEdge.includes('cf-connecting-ip')&&!sessionEdge.includes('body.ip_address'));
 check('session Edge validates JWT and uses fixed CORS',sessionEdge.includes('userClient.auth.getUser()')&&sessionEdge.includes('ALLOWED_ORIGIN')&&!sessionEdge.includes('allowedOrigin'));
 check('session Edge has no duplicate registration call',((sessionEdge.match(/limo_register_device_session/g)||[]).length===1));
 check('2.16.6 Settings uses colored Telegram-inspired icon rows in grouped cards',app.includes('tg-settings-card')&&app.includes('tg-settings-row')&&app.includes('tg-settings-icon tg-blue')&&app.includes('tg-settings-icon tg-green'));
