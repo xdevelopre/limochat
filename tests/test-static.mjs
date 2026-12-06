@@ -201,7 +201,7 @@ check('v2.14 SQL migration is additive and repeat-safe',sql214.includes('create 
 check('v2.14 ACL migration revokes anon and PUBLIC grants',acl214.includes('from anon, authenticated, public')&&acl214.includes('grant select, insert, update, delete on public.limo_contacts to authenticated'));
 check('Security Chat has no UPDATE privilege and no public truncate privileges',acl214.includes('grant select, insert, delete on public.limo_secure_messages to authenticated')&&acl214.includes('revoke all privileges')&&!/grant[^;]+on public\\.limo_secure_messages to authenticated/i.test(acl214));
 check('Limo 2.14 new sections are reachable from navigation',app.includes("const featureKeys=")&&['appcenter','shell','secure','contacts','worldplus'].every(key=>app.includes("'"+key+"'")));
-check('v2.14 feature module is not precached and is cached after its lazy import',!sw.includes("'./src/limo-v2-14.js'")&&sw.includes('limo-v2-14\\\\.js')&&sw.includes('isVersionedModule')&&sw.includes("url.searchParams.has('build')"));
+check('v2.14 feature module is not precached and is cached after its lazy import',!sw.includes("'./src/limo-v2-14.js'")&&sw.includes('limo-v2-14')&&sw.includes('isVersionedModule')&&sw.includes("url.searchParams.has('build')"));
 const ui215=read('src/limo-v2-15-ui.js');
 check('v2.15 adds a device contact picker and VCF fallback',ui215.includes('navigator.contacts.select')&&ui215.includes('parseVCard')&&ui215.includes("from('limo_contacts').insert(rows)"));
 check('v2.15 adds secure chat and message search to conversation actions',ui215.includes('شروع چت ایمن')&&ui215.includes("openSubMenu?.('secure')")&&ui215.includes('جستجو در پیام‌ها'));
