@@ -642,7 +642,7 @@ check('2.19.19 service worker cache is versioned for the paperclip composer upda
 
 
 const lifeModule=read('src/limo-life.js');
-const lifeSql=read('supabase/migrations/20261206190000_limo_v2_20_life.sql');
+const lifeSql=read('supabase/migrations/20261206160547_limo_v2_20_life.sql');
 nodeCheck(lifeModule,'Limo Life 2.20 module syntax');
 check('2.20 Limo Life is lazy-loaded through the authenticated feature module loader',read('src/limo-core.js').includes("global: 'LimoLife'")&&read('src/limo-core.js').includes("limoLifeFeatures.has(feature)")&&read('src/limo-core.js').includes("'life'"));
 check('2.20 Apps catalog exposes Limo Life',read('index.html').includes("onclick=\"openSubMenu('life')\"")&&read('index.html').includes('Limo Life'));
