@@ -2,6 +2,7 @@ import { installLimoLogger } from './limo-logger.js?build=21812-logger';
 // Load the browser SDK from multiple CDN formats concurrently.
 // A blocked/slow esm.sh request must not prevent login or the welcome screen.
 const SUPABASE_SDK_VERSION = '2.120.0';
+const SUPABASE_BOOT_TIMEOUT_MS = 5500;
 function withBootTimeout(promise, timeoutMs, label) {
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -23,6 +24,10 @@ function withBootTimeout(promise, timeoutMs, label) {
     });
   });
 }
+const pendingSupabaseScriptCancels = new Set();
+function cancelPendingSupabaseScripts() {
+  for (const cancel of [...pendingSupabaseScriptCancels]) cancel();
+}
 function loadSupabaseUmd(url) {
   if (window.supabase && typeof window.supabase.createClient === 'function') {
     return Promise.resolve(window.supabase);
@@ -30,9 +35,11 @@ function loadSupabaseUmd(url) {
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
     let settled = false;
+    let cancelCandidate;
     const finish = (error, value) => {
       if (settled) return;
       settled = true;
+      if (cancelCandidate) pendingSupabaseScriptCancels.delete(cancelCandidate);
       clearTimeout(timer);
       script.onload = null;
       script.onerror = null;
@@ -43,7 +50,9 @@ function loadSupabaseUmd(url) {
         resolve(value);
       }
     };
-    const timer = setTimeout(() => finish(new Error('Supabase CDN script timed out: ' + url)), 9000);
+    cancelCandidate = () => finish(new Error('Supabase CDN candidate cancelled after another source succeeded.'));
+    pendingSupabaseScriptCancels.add(cancelCandidate);
+    const timer = setTimeout(() => finish(new Error('Supabase CDN script timed out: ' + url)), SUPABASE_BOOT_TIMEOUT_MS);
     script.async = true;
     script.crossOrigin = 'anonymous';
     script.src = url;
@@ -59,12 +68,22 @@ function loadSupabaseUmd(url) {
 function firstSuccessful(tasks) {
   return new Promise((resolve, reject) => {
     let remaining = tasks.length;
+    let settled = false;
     const errors = [];
     tasks.forEach(task => {
-      Promise.resolve().then(task).then(resolve, error => {
+      Promise.resolve().then(task).then(value => {
+        if (settled) return;
+        settled = true;
+        cancelPendingSupabaseScripts();
+        resolve(value);
+      }, error => {
+        if (settled) return;
         errors.push(error);
         remaining--;
-        if (!remaining) reject(new Error('Supabase SDK could not load from available CDNs: ' + errors.map(x => x?.message || String(x)).join(' | ')));
+        if (!remaining) {
+          settled = true;
+          reject(new Error('Supabase SDK could not load from available CDNs: ' + errors.map(x => x?.message || String(x)).join(' | ')));
+        }
       });
     });
   });
@@ -72,17 +91,17 @@ function firstSuccessful(tasks) {
 const supabaseSdk = await firstSuccessful([
   () => withBootTimeout(
     import('https://esm.sh/@supabase/supabase-js@' + SUPABASE_SDK_VERSION + '?bundle&target=es2020'),
-    9000,
+    SUPABASE_BOOT_TIMEOUT_MS,
     'esm.sh'
   ).then(module => module?.createClient ? module : Promise.reject(new Error('esm.sh bundle has no createClient export'))),
   () => withBootTimeout(
     loadSupabaseUmd('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@' + SUPABASE_SDK_VERSION),
-    9000,
+    SUPABASE_BOOT_TIMEOUT_MS,
     'jsDelivr'
   ),
   () => withBootTimeout(
     loadSupabaseUmd('https://unpkg.com/@supabase/supabase-js@' + SUPABASE_SDK_VERSION),
-    9000,
+    SUPABASE_BOOT_TIMEOUT_MS,
     'unpkg'
   )
 ]);
@@ -99,7 +118,10 @@ function supabaseFetchWithTimeout(input, init = {}) {
   const abortFromCaller = () => controller.abort();
   if (externalSignal?.aborted) controller.abort();
   else externalSignal?.addEventListener?.('abort', abortFromCaller, { once: true });
-  const timer = setTimeout(() => controller.abort(), 12000);
+  const requestUrl = typeof input === 'string' ? input : (input?.url || String(input || ''));
+  const requestMethod = String(init.method || input?.method || 'GET').toUpperCase();
+  const isRestRead = requestMethod === 'GET' && requestUrl.includes('/rest/v1/');
+  const timer = setTimeout(() => controller.abort(), isRestRead ? 7500 : 12000);
   return fetch(input, { ...init, signal: controller.signal }).finally(() => {
     clearTimeout(timer);
     externalSignal?.removeEventListener?.('abort', abortFromCaller);
@@ -166,7 +188,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.20.4', buildId: '22004-fast-start' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.20.5', buildId: '22005-resilient-start' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -1296,6 +1318,41 @@ window.loadDeviceSessions = async () => {
     root.textContent='دریافت نشست‌ها ناموفق بود: '+(error?.message||'خطای نامشخص');
   }
 };
+async function restoreCachedWorkspace(user, reason = 'offline') {
+  if (!user?.id || !window.LimoOffline) return false;
+  try {
+    const cachedProfile = await window.LimoOffline.getCachedProfile(user.id);
+    if (cachedProfile?.id !== user.id || !cachedProfile?.username) return false;
+
+    currentSessionUid = user.id;
+    currentAuthUser = user;
+    currentUserData = mapProfile(cachedProfile);
+    try {
+      const storedPrefs = JSON.parse(localStorage.getItem('limo_prefs_' + user.id) || '{}');
+      userPrefs = { ...userPrefs, ...storedPrefs };
+    } catch {}
+    userPrefs.theme = ['carbon','dark'].includes(userPrefs.theme) ? 'carbon' : 'aero';
+    document.documentElement.dataset.theme = userPrefs.theme;
+    applyAccent(userPrefs.primary || DEFAULT_ACCENT);
+
+    renderProfile();
+    window.navigateTo('main');
+    const cachedChats = await window.LimoOffline.getCachedChatList(user.id);
+    renderChatList(Array.isArray(cachedChats) ? cachedChats : []);
+    showToast(reason === 'network'
+      ? 'اتصال به سرور برقرار نیست؛ اطلاعات ذخیره‌شده روی این دستگاه نمایش داده می‌شود.'
+      : 'حالت آفلاین فعال شد؛ اطلاعات ذخیره‌شده روی این دستگاه نمایش داده می‌شوند.');
+    console.info('Restored encrypted local workspace:', reason);
+    return true;
+  } catch (cacheError) {
+    console.warn('Encrypted local workspace restore failed:', cacheError);
+    return false;
+  }
+}
+function isNetworkBootstrapFailure(error) {
+  const message = String(error?.message || error || '');
+  return error instanceof TypeError || /failed to fetch|networkerror|network request failed|load failed|timed? out|aborterror|connection/i.test(message);
+}
 async function initializeSession(session) {
   const user = session?.user || null;
   if (!user) {
@@ -1318,18 +1375,8 @@ async function initializeSession(session) {
     if (incomingCallChannel) removeChannel(incomingCallChannel); incomingCallChannel = null;
     cleanupCall(false); currentChatId = null; currentChatParticipants = [];
   }
-  if (!navigator.onLine && session?.user?.id && window.LimoOffline) {
-    const cachedProfile = await window.LimoOffline.getCachedProfile(user.id);
-    if (cachedProfile?.id === user.id && cachedProfile?.username) {
-      currentSessionUid = user.id; currentAuthUser = user; currentUserData = mapProfile(cachedProfile);
-      try { userPrefs = { ...userPrefs, ...JSON.parse(localStorage.getItem('limo_prefs_' + user.id) || '{}') }; } catch {}
-      userPrefs.theme = ['carbon','dark'].includes(userPrefs.theme) ? 'carbon' : 'aero'; document.documentElement.dataset.theme = userPrefs.theme; applyAccent(userPrefs.primary || DEFAULT_ACCENT);
-      renderProfile(); window.navigateTo('main');
-      const cachedChats = await window.LimoOffline.getCachedChatList(user.id);
-      if (Array.isArray(cachedChats)) renderChatList(cachedChats); else renderChatList([]);
-      showToast('حالت آفلاین فعال شد؛ داده‌های ذخیره‌شده نمایش داده می‌شوند.');
-      return true;
-    }
+  if (!navigator.onLine && session?.user?.id) {
+    if (await restoreCachedWorkspace(user, 'offline')) return true;
   }
   if (currentSessionUid === user.id && currentUserData) { currentAuthUser = user; return; }
   currentSessionUid = user.id; currentAuthUser = user; lastChatListSig = ''; chatListAnimated = false;
@@ -1394,6 +1441,7 @@ async function initializeSession(session) {
     // Presence uses limo_device_sessions.last_seen_at; the verified session heartbeat updates it.
     return true;
   } catch (error) {
+    if (isNetworkBootstrapFailure(error) && await restoreCachedWorkspace(user, 'network')) return true;
     currentUserData = null;
     const detail = String(error?.message || error || 'Unknown error');
     const code = String(error?.code || '');
@@ -1767,6 +1815,14 @@ async function fetchAndRenderChatList() {
       }
     });
   } catch (error) {
+    if (window.LimoOffline && currentUserData?.uid === ownerId && isNetworkBootstrapFailure(error)) {
+      const cachedChats = await window.LimoOffline.getCachedChatList(ownerId);
+      if (Array.isArray(cachedChats)) {
+        renderChatList(cachedChats);
+        showToast('اتصال به سرور برقرار نیست؛ فهرست ذخیره‌شده گفتگوها نمایش داده شد.');
+        return;
+      }
+    }
     console.error('Chat list:', error);
     if (!container.querySelector('.chat-row')) container.innerHTML = '<div class="empty-state"><i class="fa-regular fa-comments"></i><p>بارگذاری گفتگوها انجام نشد. لطفاً دوباره تلاش کنید.</p></div>';
     showToast('بارگذاری گفتگوها انجام نشد. اتصال اینترنت را بررسی کنید.');

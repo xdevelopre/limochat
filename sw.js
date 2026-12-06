@@ -1,5 +1,6 @@
-const CACHE_NAME = 'limo-chat-v2.20.4-fast-start';
-const STATIC_CACHE = 'limo-static-v22004-fast-start';
+const CACHE_NAME = 'limo-chat-v2.20.5-resilient-start';
+const STATIC_CACHE = 'limo-static-v1';
+const MODULE_CACHE = 'limo-modules-v1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -103,12 +104,20 @@ self.addEventListener('fetch', event => {
 
   if (isVersionedModule) {
     event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
+      const cache = await caches.open(MODULE_CACHE);
       const cached = await cache.match(request);
       if (cached) return cached;
-      const response = await fetch(request);
-      if (response.ok) await cache.put(request, response.clone());
-      return response;
+      try {
+        const response = await fetch(request);
+        if (response.ok) await cache.put(request, response.clone());
+        return response;
+      } catch (_) {
+        const stale = await cache.match(request, { ignoreSearch: true });
+        return stale || new Response('نسخهٔ فعلی فایل در دسترس نیست؛ فایل ذخیره‌شدهٔ قبلی بارگذاری شد.', {
+          status: stale ? 200 : 503,
+          headers: { 'Content-Type': 'text/javascript; charset=utf-8' }
+        });
+      }
     })());
     return;
   }
