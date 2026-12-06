@@ -713,6 +713,7 @@ check('2.20.7 optional sender profile lookup cannot block chat-list rendering',r
 check('2.20.7 failed optional participant refresh no longer prevents a chat from opening',read('src/limo-core.js').includes('Chat participants could not be refreshed; opening chat with available metadata'));
 check('2.20.7 message Realtime channel errors trigger a REST refresh without disabling chat messaging',read('src/limo-core.js').includes("status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED'")&&read('src/limo-core.js').includes('scheduleMessageRefresh(chatId)'));
 check('2.20.7 actual composer action button is disabled during message send',read('src/limo-core.js').includes("const sendButton = $('voice-record-button')"));
+check('2.20.7 message load errors expose a real retry action without leaving the chat screen',read('src/limo-core.js').includes('function setMessagesErrorPlaceholder')&&read('src/limo-core.js').includes("retry.textContent = 'تلاش دوباره'")&&read('src/limo-core.js').includes('void loadMessages(chatId)'));
 
 const report = `LimoChat 2.20.7 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
