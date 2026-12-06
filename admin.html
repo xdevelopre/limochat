@@ -149,6 +149,7 @@ th{background:#f4f8ef}
 <div class="side-caption">مدیریت اصلی</div>
 <button class="nav-item active" data-page="overview"><span>▦</span> نمای کلی</button>
 <button class="nav-item" data-page="usersSection"><span>♙</span> کاربران</button>
+<button class="nav-item" data-page="premiumPricingSection"><span>♛</span> قیمت‌گذاری پرمیوم</button>
 <button class="nav-item" data-page="chatsSection"><span>▤</span> چت‌ها</button>
 <button class="nav-item" data-page="reportsSection"><span>⚑</span> گزارش‌ها</button>
 <button class="nav-item" data-page="moderationSection"><span>▣</span> بررسی رسانه‌ها</button>
@@ -226,6 +227,34 @@ th{background:#f4f8ef}
 </section>
 </section>
 
+
+<section class="page-section hidden" id="premiumPricingSection">
+<div class="page-heading">
+<span>مدیریت اشتراک</span>
+<h2>قیمت‌گذاری Limo Premium</h2>
+<p>مبالغ این قسمت مستقیماً در صفحه اشتراک کاربران نمایش داده می‌شود. واحد همه قیمت‌ها تومان است.</p>
+</div>
+<section class="card">
+<h3 class="section">قیمت طرح‌های اشتراک</h3>
+<div class="grid">
+<label>اشتراک ماهانه · ۱ ماه
+<input id="premiumMonthlyPrice" type="number" min="0" max="1000000000" step="1000" inputmode="numeric" placeholder="۱۹۹۰۰۰" style="width:100%;margin-top:7px">
+</label>
+<label>اشتراک سه‌ماهه · ۳ ماه
+<input id="premiumQuarterlyPrice" type="number" min="0" max="1000000000" step="1000" inputmode="numeric" placeholder="۴۹۰۰۰۰" style="width:100%;margin-top:7px">
+</label>
+<label>اشتراک سالانه · ۱۲ ماه
+<input id="premiumYearlyPrice" type="number" min="0" max="1000000000" step="1000" inputmode="numeric" placeholder="۱۱۹۰۰۰۰" style="width:100%;margin-top:7px">
+</label>
+</div>
+<div class="toolbar" style="margin-top:14px">
+<button id="savePremiumPricingBtn" type="button">ذخیره قیمت‌ها</button>
+<button id="reloadPremiumPricingBtn" class="secondary" type="button">بارگذاری مجدد</button>
+</div>
+<div id="premiumPricingStatus" class="status">برای دریافت قیمت‌های فعلی، این بخش را باز کنید.</div>
+<p class="muted" style="font-size:11px">دسترسی نوشتن فقط از طریق تابع دیتابیس و برای اعضای جدول مدیران مجاز است. تغییر قیمت، اشتراک‌های فعال فعلی را تغییر نمی‌دهد.</p>
+</section>
+</section>
 
 <section class="page-section hidden" id="chatsSection">
 <div class="page-heading">
@@ -1177,8 +1206,56 @@ async function saveBrandLogo(){
  }catch(e){err('brandStatus',e)}
  finally{button.disabled=false}
 }
+async function loadPremiumPricing(){
+ const el=$('premiumPricingStatus');
+ if(!el)return;
+ status('premiumPricingStatus','در حال دریافت قیمت‌های ذخیره‌شده…');
+ try{
+  const {data,error}=await db.from('limo_premium_pricing')
+   .select('monthly_price_toman,quarterly_price_toman,yearly_price_toman,updated_at')
+   .eq('id',true).single();
+  if(error)throw error;
+  $('premiumMonthlyPrice').value=String(data.monthly_price_toman);
+  $('premiumQuarterlyPrice').value=String(data.quarterly_price_toman);
+  $('premiumYearlyPrice').value=String(data.yearly_price_toman);
+  const updated=data.updated_at?date(data.updated_at):'—';
+  status('premiumPricingStatus','قیمت‌ها بارگذاری شدند. آخرین تغییر: '+updated,'success');
+ }catch(error){
+  err('premiumPricingStatus',error);
+ }
+}
+
+async function savePremiumPricing(){
+ const button=$('savePremiumPricingBtn');
+ const monthly=Number($('premiumMonthlyPrice').value);
+ const quarterly=Number($('premiumQuarterlyPrice').value);
+ const yearly=Number($('premiumYearlyPrice').value);
+ const values=[monthly,quarterly,yearly];
+ if(values.some(value=>!Number.isSafeInteger(value)||value<0||value>1000000000)){
+  status('premiumPricingStatus','هر سه مبلغ باید عدد صحیح بین صفر تا یک میلیارد تومان باشند.','error');
+  return;
+ }
+ if(!confirm('قیمت‌های جدید در صفحه Limo Premium برای همه کاربران اعمال شوند؟'))return;
+ button.disabled=true;
+ status('premiumPricingStatus','در حال ذخیره قیمت‌های جدید…');
+ try{
+  const {error}=await db.rpc('limo_admin_update_premium_pricing',{
+   p_monthly_price_toman:monthly,
+   p_quarterly_price_toman:quarterly,
+   p_yearly_price_toman:yearly
+  });
+  if(error)throw error;
+  status('premiumPricingStatus','قیمت‌های جدید ذخیره شدند و در صفحه اشتراک کاربران نمایش داده می‌شوند.','success');
+  await loadPremiumPricing();
+ }catch(error){
+  err('premiumPricingStatus',error);
+ }finally{
+  button.disabled=false;
+ }
+}
+
 async function refreshAll(){
-await Promise.all([loadUsers(),loadReports(),loadAdminHealth(),loadMediaModerationQueue()]);
+await Promise.all([loadUsers(),loadReports(),loadAdminHealth(),loadMediaModerationQueue(),loadPremiumPricing()]);
 }
 
 document.querySelectorAll('.nav-item').forEach(btn=>{
@@ -1192,10 +1269,13 @@ x.classList.toggle('hidden',x.id!==btn.dataset.page);
 if(btn.dataset.page==='logsSection') void window.limoLoadClientLogs?.();
 if(btn.dataset.page==='chatsSection') void loadAdminChatAccessLogs();
 if(btn.dataset.page==='moderationSection') void loadMediaModerationQueue();
+if(btn.dataset.page==='premiumPricingSection') void loadPremiumPricing();
 });
 });
 
 $('loginBtn').onclick=login;
+$('savePremiumPricingBtn').onclick=savePremiumPricing;
+$('reloadPremiumPricingBtn').onclick=loadPremiumPricing;
 $('password').addEventListener('keydown',e=>{
 if(e.key==='Enter')login();
 });
