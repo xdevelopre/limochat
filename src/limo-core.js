@@ -2731,19 +2731,19 @@ window.changeUsername = async () => {
 };
 window.changePassword = async () => {
   const oldPass = $('old-password').value; const newPass = $('new-password').value; const confirmPass = $('confirm-password').value;
-  if (newPass.length < 6) return showToast('رمز جدید حداقل ۶ کاراکتر باشد');
+  if (!oldPass) return showToast('برای تغییر رمز، ابتدا رمز فعلی را وارد کنید. اگر آن را فراموش کرده‌اید از کد بازیابی پشتیبانی استفاده کنید.');
+  if (newPass.length < 8) return showToast('رمز جدید حداقل ۸ نویسه داشته باشد');
   if (newPass !== confirmPass) return showToast('تکرار رمز جدید مطابقت ندارد');
   try {
-    if (oldPass && currentAuthUser?.email) {
-      const { data: verified, error: verifyError } = await supabase.auth.signInWithPassword({ email: currentAuthUser.email, password: oldPass });
-      if (verifyError) throw new Error('رمز فعلی اشتباه است');
-      if (verified?.user) currentAuthUser = verified.user;
-    }
+    if (!currentAuthUser?.email) throw new Error('نشست کاربری معتبر نیست؛ دوباره وارد شوید.');
+    const { data: verified, error: verifyError } = await supabase.auth.signInWithPassword({ email: currentAuthUser.email, password: oldPass });
+    if (verifyError) throw new Error('رمز فعلی اشتباه است');
+    if (verified?.user) currentAuthUser = verified.user;
     const targetEmail = currentAuthUser?.email?.endsWith('@limochat.app') ? currentAuthUser.email : userEmail(currentUserData.username);
     const { data: updated, error } = await supabase.auth.updateUser({ email: targetEmail, password: newPass });
     if (error) throw error;
     if (updated?.user) currentAuthUser = updated.user;
-    $('old-password').value = ''; $('new-password').value = ''; $('confirm-password').value = ''; showToast('رمز ورود به‌روزرسانی شد');
+    $('old-password').value = ''; $('new-password').value = ''; $('confirm-password').value = ''; showToast('رمز ورود با موفقیت به‌روزرسانی شد');
   } catch (error) { console.error(error); showToast('ذخیره رمز ناموفق بود: ' + error.message); }
 };
 window.refreshContacts = async () => { await loadChatList(); showToast('فهرست گفتگوها به‌روزرسانی شد'); };
