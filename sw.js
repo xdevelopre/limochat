@@ -37,7 +37,7 @@ self.addEventListener('install', event => {
     // accept a bare relative URL in a service worker.
     await Promise.all(APP_SHELL.map(async path => {
       const absoluteUrl = new URL(path, self.registration.scope).href;
-      const isVersionedJs = /\\.js(?:\\?|$)/.test(absoluteUrl) && absoluteUrl.includes('build=');
+      const isVersionedJs = absoluteUrl.includes('.js?build=');
       const targetCache = isVersionedJs ? moduleCache : appCache;
       const controller = new AbortController();
       const timeoutMs = absoluteUrl.includes('limo-core.js') ? 7000 : 3000;
