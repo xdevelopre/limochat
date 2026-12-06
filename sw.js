@@ -1,7 +1,7 @@
-const CACHE_NAME = 'limo-chat-v2.20.8-resilient-messaging';
+const CACHE_NAME = 'limo-chat-v2.20.9-scheduled-cron';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22008-resilient-messaging';
+const CORE_ENTRY = './src/limo-core.js?build=22009-scheduled-cron';
 const CORE_URL = new URL(CORE_ENTRY, self.registration.scope).href;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
@@ -13,7 +13,7 @@ const APP_SHELL = [
   './src/offline.js',
   CORE_ENTRY,
   './src/limo-logger.js?build=21812-logger',
-  './src/limo-v2.js?build=22004-fast-start',
+  './src/limo-v2.js?build=22009-scheduled-cron',
   './src/limo-life.js?build=22004-fast-start',
   './src/limo-motion.css',
   './manifest.json',
