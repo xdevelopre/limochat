@@ -1025,7 +1025,10 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
       restoring = false;
     }
   }
-  document.addEventListener('DOMContentLoaded', function () {
+  var historyInstalled = false;
+  function installNavigationHistory() {
+    if (historyInstalled || typeof window.navigateTo !== 'function') return;
+    historyInstalled = true;
     ['navigateTo','switchTab','openSubMenu','closeSubMenu','openChatRoom','closeChatRoom','openMessageActions','closeActionMenu','startReportSelection','cancelReportSelection'].forEach(function (name) {
       if (typeof window[name] === 'function') original[name] = window[name];
     });
@@ -1124,7 +1127,12 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
     var initialScreen = document.querySelector('.screen.active');
     if (initialScreen?.id) current.screen = initialScreen.id.replace('screen-', '');
     replaceRoot();
-  });
+  }
+  // The core is an ES module and may finish after DOMContentLoaded. Install
+  // wrappers as soon as its navigation API exists, not only on DOMContentLoaded.
+  window.addEventListener('limo:boot-ready', installNavigationHistory, { once: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installNavigationHistory, { once: true });
+  else installNavigationHistory();
   window.addEventListener('popstate', function (event) {
     if (event.state && event.state[KEY]) restore(event.state);
   });
