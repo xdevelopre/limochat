@@ -46,8 +46,7 @@ returns trigger language plpgsql set search_path=public,storage,pg_temp as $$
 begin
  if auth.uid() is null or new.user_id is distinct from auth.uid() then raise exception using errcode='42501',message='limo_profile_content_owner_only'; end if;
  if new.content_type='story' then
-  if new.expires_at is null then new.expires_at:=now()+interval '24 hours'; end if;
-  if new.expires_at<=now() or new.expires_at>now()+interval '24 hours 5 minutes' then raise exception using errcode='22023',message='limo_story_expiry_must_be_within_24_hours'; end if;
+  new.expires_at:=now()+interval '24 hours';
  else new.expires_at:=null;
  end if;
  if new.media_path is not null and (storage.foldername(new.media_path))[1]<>auth.uid()::text then raise exception using errcode='42501',message='limo_profile_media_path_owner_mismatch'; end if;

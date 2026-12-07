@@ -944,9 +944,11 @@
   // ------------------------- PROFILE STORIES AND POSTS -------------------------
   const PROFILE_CONTENT_BUCKET='limo-profile-content';
   let profileStoryRows=[],profilePostRows=[],profileContentChannel=null,profileContentEpoch=0,profileStoryTimer=null,profileStoryIndex=0;
-  async function profileContentMediaUrl(path){
+  async function profileContentMediaUrl(path,expiresAt){
     if(!path)return '';
-    const {data,error}=await db.storage.from(PROFILE_CONTENT_BUCKET).createSignedUrl(path,3600);
+    const remaining=expiresAt?Math.min(3600,Math.floor((Date.parse(expiresAt)-Date.now())/1000)-1):3600;
+    if(!Number.isFinite(remaining)||remaining<1)return '';
+    const {data,error}=await db.storage.from(PROFILE_CONTENT_BUCKET).createSignedUrl(path,remaining);
     if(error)throw error;
     return data?.signedUrl||'';
   }
@@ -979,11 +981,11 @@
   }
   async function openProfileStory(id){
     const index=profileStoryRows.findIndex(row=>row.id===id);if(index<0)return;profileStoryIndex=index;
-    const viewer=$('profile-story-viewer');if(!viewer)return;viewer.hidden=false;viewer.setAttribute('aria-hidden','false');
+    const viewer=$('profile-story-viewer');if(!viewer)return;document.body.append(viewer);viewer.hidden=false;viewer.setAttribute('aria-hidden','false');
     const media=$('profile-story-media'),caption=$('profile-story-caption'),date=$('profile-story-date');
     if(media)media.replaceChildren();if(caption)caption.textContent=profileStoryRows[index].body||'';if(date)date.textContent=profileContentDate(profileStoryRows[index].created_at);
     const row=profileStoryRows[index];
-    if(row.media_path&&media){const image=document.createElement('img');image.alt='استوری';image.loading='eager';media.append(image);try{image.src=await profileContentMediaUrl(row.media_path);}catch{media.textContent='تصویر استوری بارگذاری نشد.';}}
+    if(row.media_path&&media){const image=document.createElement('img');image.alt='استوری';image.loading='eager';media.append(image);try{image.src=await profileContentMediaUrl(row.media_path,row.expires_at);}catch{media.textContent='تصویر استوری بارگذاری نشد.';}}
     else if(media){const quote=document.createElement('div');quote.className='profile-story-text';quote.textContent=row.body||'استوری';media.append(quote);}
     const remove=$('profile-story-delete');if(remove)remove.hidden=row.user_id!==user()?.uid;
     const progress=$('profile-story-progress');if(progress){progress.style.animation='none';void progress.offsetWidth;progress.style.animation='profileStoryProgress 8s linear forwards';}
@@ -996,7 +998,7 @@
     profileStoryRows.forEach(row=>{
       const button=document.createElement('button');button.type='button';button.className='profile-story-item';
       const ring=document.createElement('span');ring.className='profile-story-ring';
-      if(row.media_path){const image=document.createElement('img');image.alt='استوری';ring.append(image);profileContentMediaUrl(row.media_path).then(url=>{if(image.isConnected)image.src=url;}).catch(()=>{image.alt='تصویر در دسترس نیست';});}
+      if(row.media_path){const image=document.createElement('img');image.alt='استوری';ring.append(image);profileContentMediaUrl(row.media_path,row.expires_at).then(url=>{if(image.isConnected)image.src=url;}).catch(()=>{image.alt='تصویر در دسترس نیست';});}
       else{const text=document.createElement('span');text.className='profile-story-initial';text.textContent=(row.body||'ل').slice(0,1);ring.append(text);}
       const label=document.createElement('b');label.textContent=row.user_id===user()?.uid?'استوری من':(row.owner_name||'استوری');
       button.append(ring,label);button.onclick=()=>void openProfileStory(row.id);root.append(button);
@@ -1019,6 +1021,10 @@
   }
   async function loadProfileContent(ownerId,canManage,storyRoot,postRoot){
     if(!ownerId)return;const epoch=++profileContentEpoch,now=new Date().toISOString();
+    if(canManage){
+      const expired=await db.from('limo_profile_content').delete().eq('user_id',ownerId).eq('content_type','story').lte('expires_at',now).select('media_path');
+      if(!expired.error){const paths=(expired.data||[]).map(row=>row.media_path).filter(Boolean);if(paths.length){const {error:removeError}=await db.storage.from(PROFILE_CONTENT_BUCKET).remove(paths);if(removeError)console.warn('Expired story media cleanup:',removeError);}}
+    }
     const [stories,posts]=await Promise.all([
       db.from('limo_profile_content').select('id,user_id,content_type,body,media_path,media_type,visibility,expires_at,created_at').eq('user_id',ownerId).eq('content_type','story').gt('expires_at',now).order('created_at',{ascending:false}).limit(30),
       db.from('limo_profile_content').select('id,user_id,content_type,body,media_path,media_type,visibility,expires_at,created_at').eq('user_id',ownerId).eq('content_type','post').order('created_at',{ascending:false}).limit(50)
@@ -1643,7 +1649,7 @@
     renderSpace,createSpace,joinSpace,copySpaceInvite,addTask,addNote,sendSpaceMessage,setSpaceTab,toggleSpacePanel,filterSpaces,toggleSpaceInfo,handleSpaceMessageKeydown,resizeSpaceComposer,renderAI,aiSummarize,aiTasks,aiLinks,aiSearch,aiReply,copyAI,
     renderMini,miniDice,miniCalculator,calcRun,miniText,textStats,miniPicker,pickOption,
     renderSchedule,saveScheduled,renderPremium,selectPremiumPlan,renderLanguage,saveLanguage,renderProfileId,renderInstall,renderDiagnostics,runDiagnostics,copyText,startMainVoiceNote,applyBasicLocale,openUser,chooseRoomMedia,uploadRoomMedia,requestPremium,copyPremiumRequest,startPrivateChat,loadOlderRoomMessages,
-    installApp,flushOutbox,loadRoomMessages,renderProfileContent,renderPublicProfileContent,openProfileStory,closeProfileStoryViewer,renderProfileContent,renderPublicProfileContent,openProfileStory,closeProfileStoryViewer
+    installApp,flushOutbox,loadRoomMessages,renderProfileContent,renderPublicProfileContent,openProfileStory,closeProfileStoryViewer
   };
 
   const featureRender=(key)=>{
