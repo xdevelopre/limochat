@@ -1,7 +1,7 @@
-const CACHE_NAME = 'limo-chat-v2.22.0-back-report';
+const CACHE_NAME = 'limo-chat-v2.22.1-back-report';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22200-life-dashboard';
+const CORE_ENTRY = './src/limo-core.js?build=22201-fix-load-theme';
 const CORE_URL = new URL(CORE_ENTRY, self.registration.scope).href;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
@@ -13,10 +13,11 @@ const APP_SHELL = [
   './src/offline.js',
   CORE_ENTRY,
   './src/limo-logger.js?build=21812-logger',
-  './src/limo-v2.js?build=22200-life-dashboard',
+  './src/limo-v2.js?build=22201-fix-load-theme',
+  './src/limo-v2-14.js?build=22201-workspace-retry',
   './src/limo-life.js?build=22004-fast-start',
-  './src/limo-life-dashboard.js?build=22200-life-dashboard',
-  './src/limo-life-dashboard.css?build=22200-life-dashboard',
+  './src/limo-life-dashboard.js?build=22201-fix-load-theme',
+  './src/limo-life-dashboard.css?build=22201-fix-load-theme',
   './src/limo-motion.css',
   './manifest.json',
   './favicon.svg',
@@ -42,7 +43,7 @@ self.addEventListener('install', event => {
       const isVersionedJs = absoluteUrl.includes('.js?build=');
       const targetCache = isVersionedJs ? moduleCache : appCache;
       const controller = new AbortController();
-      const timeoutMs = absoluteUrl.includes('limo-core.js') ? 7000 : 3000;
+      const timeoutMs = absoluteUrl.includes('limo-core.js') || absoluteUrl.includes('limo-v2-14.js') ? 8000 : 3000;
       const timeout = setTimeout(() => controller.abort(), timeoutMs);
       try {
         const request = new Request(absoluteUrl, { cache: 'reload', signal: controller.signal });
@@ -107,7 +108,7 @@ self.addEventListener('fetch', event => {
   }
 
   const isNavigation = request.mode === 'navigate';
-  const isCode = /\/(index\.html|offline\.html|manifest\.json|sw\.js|offline\.js|limo-core\.js|limo-motion\.css|limo-v2\.js|limo-v2-14\.js|limo-app-center\.js|limo-v2-17-5\.js|limo-locale\.js|limo-logger\.js|limo-admin-logs\.js|limo-life\.js)$/.test(url.pathname);
+  const isCode = /\/(index\.html|offline\.html|manifest\.json|sw\.js|offline\.js|limo-core\.js|limo-motion\.css|limo-v2\.js|limo-v2-14\.js|limo-app-center\.js|limo-v2-17-5\.js|limo-locale\.js|limo-logger\.js|limo-admin-logs\.js|limo-life\.js|limo-life-dashboard\.js|limo-life-dashboard\.css)$/.test(url.pathname);
   const isVersionedModule = isCode && /\.js$/.test(url.pathname) && url.searchParams.has('build');
 
   if (isNavigation) {
