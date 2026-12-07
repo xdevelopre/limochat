@@ -24,7 +24,7 @@ import './limo-life.js?build=22004-fast-start';
   const t=k=>words[k]?.[locale()==='fa'?0:locale()==='en'?1:2]||k;
   const baseRender=window.renderSubMenu;
   const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./limo-life-dashboard.css?build=22200-life-dashboard',import.meta.url).href;document.head.append(link);
-  function closeLife(){window.closeSubMenu?.();}
+  function closeLife(){$('submenu')?.classList.remove('limo-life-active');window.closeSubMenu?.();}
   function header(){return '<header class="life-topbar"><button type="button" class="life-top-action" data-life-dash="close" aria-label="'+esc(t('back'))+'"><i class="fa-solid fa-arrow-right"></i></button><div class="life-brand"><span class="life-brand-icon"><i class="fa-solid fa-leaf"></i></span><b>Limo Life</b></div><button type="button" class="life-top-action" data-life-dash="settings" aria-label="'+esc(t('settings'))+'"><i class="fa-solid fa-gear"></i></button></header>';}
   function dock(active){
     const body=$('submenu-body');if(!body)return;
@@ -102,8 +102,8 @@ import './limo-life.js?build=22004-fast-start';
       if(card){card.innerHTML='<div class="life-id-card"><div class="life-id-main"><span class="life-id-logo"><i class="fa-solid fa-leaf"></i></span><span><b>'+t('identity')+'</b><small>'+esc(name)+' · '+esc(id||'—')+'</small></span></div><canvas id="life-mini-qr" width="96" height="96"></canvas></div>';void renderMiniQr(p.value);}
     }else{if($('life-dash-profile'))$('life-dash-profile').textContent=t('error');if($('life-dash-id'))$('life-dash-id').textContent=t('error');}
     if(a.status==='fulfilled'&&$('life-dash-chart'))$('life-dash-chart').innerHTML=chartHTML(a.value);else if($('life-dash-chart'))$('life-dash-chart').textContent=t('error');
-    if(i.status==='fulfilled'&&!i.value.error&&$('life-dash-interests'))$('life-dash-interests').innerHTML=interestHTML(i.value.data||[]);else if($('life-dash-interests'))$('life-dash-interests').textContent=t('emptyInterests');
-    if(mom.status==='fulfilled'&&!mom.value.error&&$('life-dash-moments'))$('life-dash-moments').innerHTML=momentsHTML(mom.value.data||[]);else if($('life-dash-moments'))$('life-dash-moments').textContent=t('emptyMoments');
+    if(i.status==='fulfilled'&&!i.value.error&&$('life-dash-interests'))$('life-dash-interests').innerHTML=interestHTML(i.value.data||[]);else if($('life-dash-interests'))$('life-dash-interests').textContent=t('error');
+    if(mom.status==='fulfilled'&&!mom.value.error&&$('life-dash-moments'))$('life-dash-moments').innerHTML=momentsHTML(mom.value.data||[]);else if($('life-dash-moments'))$('life-dash-moments').textContent=t('error');
   }
   function render(){
     if(!uid()){core.showToast?.('برای استفاده از Limo Life ابتدا وارد حساب شو.');return;}
