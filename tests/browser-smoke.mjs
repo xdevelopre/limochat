@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const baseURL = process.env.LIMO_TEST_URL || 'https://xdevelopre.github.io/limochat/';
 const artifactDir = path.resolve('browser-test-artifacts');
-const expectedRelease = '2.20.9';
+const expectedRelease = '2.21.0';
 fs.mkdirSync(artifactDir, { recursive: true });
 
 const scenarios = [
@@ -162,6 +162,12 @@ try {
       await page.locator('#welcome-login').click({ timeout: 15000 });
       await page.waitForFunction(() => document.querySelector('#screen-auth')?.classList.contains('active'), null, { timeout: 10000 });
       check('welcome login action opens the authentication screen', await page.locator('#screen-auth').evaluate(el => el.classList.contains('active')));
+      await page.goBack({ waitUntil: 'domcontentloaded' }).catch(() => {});
+      await page.waitForTimeout(120);
+      const returnedToWelcome = await page.locator('#screen-welcome').evaluate(el => el.classList.contains('active')).catch(() => false);
+      check('browser Back returns from authentication to the previous welcome screen without leaving the app', returnedToWelcome);
+      await page.locator('#welcome-login').click({ timeout: 10000 });
+      await page.waitForFunction(() => document.querySelector('#screen-auth')?.classList.contains('active'), null, { timeout: 10000 });
 
       await page.locator('#auth-username').fill('x');
       await page.locator('#auth-password').fill('123456');
