@@ -120,7 +120,7 @@
     card.append(avatarWrap, name, handle, bio, details, action);
     const note = document.createElement('div'); note.className = 'limo-v2-note';
     note.textContent = 'فقط اطلاعات عمومی این کاربر نمایش داده می‌شود؛ اطلاعات خصوصی حساب در دسترس نیست.';
-    body.append(card, note);
+    body.append(card, note);const publicContent=document.createElement('div');publicContent.className='profile-public-content';body.append(publicContent);void renderPublicProfileContent(uid,publicContent);
   }
   async function startPrivateChat(uid,name,avatar){
     if (!uid) return;
@@ -940,6 +940,143 @@
   }
 
 
+
+  // ------------------------- PROFILE STORIES AND POSTS -------------------------
+  const PROFILE_CONTENT_BUCKET='limo-profile-content';
+  let profileStoryRows=[],profilePostRows=[],profileContentChannel=null,profileContentEpoch=0,profileStoryTimer=null,profileStoryIndex=0;
+  async function profileContentMediaUrl(path){
+    if(!path)return '';
+    const {data,error}=await db.storage.from(PROFILE_CONTENT_BUCKET).createSignedUrl(path,3600);
+    if(error)throw error;
+    return data?.signedUrl||'';
+  }
+  function profileContentDate(value){try{return new Date(value).toLocaleString(prefs().locale==='en'?'en-GB':prefs().locale==='ar'?'ar':'fa-IR');}catch{return '—';}}
+  async function compressProfileContentImage(file){
+    if(!file||!/^image\/(jpeg|png|webp)$/i.test(file.type))throw new Error('فقط تصویر JPG، PNG یا WebP قابل انتشار است.');
+    if(file.size>12*1024*1024)throw new Error('حجم تصویر اولیه باید کمتر از ۱۲ مگابایت باشد.');
+    let bitmap,objectUrl='';
+    try{
+      if(typeof createImageBitmap==='function')bitmap=await createImageBitmap(file);
+      else{objectUrl=URL.createObjectURL(file);bitmap=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('خواندن تصویر ممکن نشد.'));image.src=objectUrl;});}
+    }catch{if(objectUrl)URL.revokeObjectURL(objectUrl);throw new Error('فایل تصویر معتبر نیست یا قابل خواندن نیست.');}
+    try{
+      for(const maxSide of [1600,1280,1080,900,720,560]){
+        const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+        const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+        const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('پردازش تصویر در این مرورگر پشتیبانی نمی‌شود.');
+        ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+        for(const quality of [.84,.76,.68,.60,.52,.44]){const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(blob&&blob.size<=500*1024)return blob;}
+      }
+      throw new Error('تصویر به سقف ۵۰۰ کیلوبایت نرسید؛ تصویر کوچک‌تری انتخاب کن.');
+    }finally{bitmap.close?.();if(objectUrl)URL.revokeObjectURL(objectUrl);}
+  }
+  function profileContentStatus(message,isError=false){
+    const node=$('profile-content-status');if(!node)return;node.textContent=message;node.classList.toggle('is-error',!!isError);node.hidden=false;
+  }
+  function closeProfileStoryViewer(){
+    clearTimeout(profileStoryTimer);profileStoryTimer=null;
+    const viewer=$('profile-story-viewer');if(viewer){viewer.hidden=true;viewer.setAttribute('aria-hidden','true');}
+  }
+  async function openProfileStory(id){
+    const index=profileStoryRows.findIndex(row=>row.id===id);if(index<0)return;profileStoryIndex=index;
+    const viewer=$('profile-story-viewer');if(!viewer)return;viewer.hidden=false;viewer.setAttribute('aria-hidden','false');
+    const media=$('profile-story-media'),caption=$('profile-story-caption'),date=$('profile-story-date');
+    if(media)media.replaceChildren();if(caption)caption.textContent=profileStoryRows[index].body||'';if(date)date.textContent=profileContentDate(profileStoryRows[index].created_at);
+    const row=profileStoryRows[index];
+    if(row.media_path&&media){const image=document.createElement('img');image.alt='استوری';image.loading='eager';media.append(image);try{image.src=await profileContentMediaUrl(row.media_path);}catch{media.textContent='تصویر استوری بارگذاری نشد.';}}
+    else if(media){const quote=document.createElement('div');quote.className='profile-story-text';quote.textContent=row.body||'استوری';media.append(quote);}
+    const remove=$('profile-story-delete');if(remove)remove.hidden=row.user_id!==user()?.uid;
+    const progress=$('profile-story-progress');if(progress){progress.style.animation='none';void progress.offsetWidth;progress.style.animation='profileStoryProgress 8s linear forwards';}
+    clearTimeout(profileStoryTimer);profileStoryTimer=setTimeout(()=>{if(profileStoryIndex+1<profileStoryRows.length)void openProfileStory(profileStoryRows[profileStoryIndex+1].id);else closeProfileStoryViewer();},8000);
+  }
+  function renderProfileStoryList(rootId,canAdd){
+    const root=$(rootId);if(!root)return;root.replaceChildren();
+    if(canAdd){const add=document.createElement('button');add.type='button';add.className='profile-story-add';add.innerHTML='<span class="profile-story-add-icon"><i class="fa-solid fa-plus"></i></span><b>افزودن استوری</b>';add.onclick=()=>{$('profile-story-composer').hidden=!$('profile-story-composer').hidden;};root.append(add);}
+    if(!profileStoryRows.length){const empty=document.createElement('span');empty.className='profile-story-empty';empty.textContent=canAdd?'استوری فعالی نداری؛ استوری‌ها پس از ۲۴ ساعت از نمایش خارج می‌شوند.':'استوری فعالی منتشر نشده است.';root.append(empty);return;}
+    profileStoryRows.forEach(row=>{
+      const button=document.createElement('button');button.type='button';button.className='profile-story-item';
+      const ring=document.createElement('span');ring.className='profile-story-ring';
+      if(row.media_path){const image=document.createElement('img');image.alt='استوری';ring.append(image);profileContentMediaUrl(row.media_path).then(url=>{if(image.isConnected)image.src=url;}).catch(()=>{image.alt='تصویر در دسترس نیست';});}
+      else{const text=document.createElement('span');text.className='profile-story-initial';text.textContent=(row.body||'ل').slice(0,1);ring.append(text);}
+      const label=document.createElement('b');label.textContent=row.user_id===user()?.uid?'استوری من':(row.owner_name||'استوری');
+      button.append(ring,label);button.onclick=()=>void openProfileStory(row.id);root.append(button);
+    });
+  }
+  async function renderProfilePostList(rootId,canDelete){
+    const root=$(rootId);if(!root)return;root.replaceChildren();
+    if(!profilePostRows.length){const empty=document.createElement('div');empty.className='profile-content-empty';empty.textContent=canDelete?'هنوز پستی منتشر نکرده‌ای.':'هنوز پستی منتشر نشده است.';root.append(empty);return;}
+    for(const row of profilePostRows){
+      const card=document.createElement('article');card.className='profile-post-card';
+      const head=document.createElement('div');head.className='profile-post-head';
+      const title=document.createElement('b');title.textContent=row.user_id===user()?.uid?'پست من':(row.owner_name||'پست');
+      const date=document.createElement('small');date.textContent=profileContentDate(row.created_at);head.append(title,date);card.append(head);
+      if(row.body){const body=document.createElement('p');body.className='profile-post-body';body.textContent=row.body;card.append(body);}
+      if(row.media_path){const image=document.createElement('img');image.className='profile-post-image';image.alt='تصویر پست';image.loading='lazy';card.append(image);profileContentMediaUrl(row.media_path).then(url=>{if(image.isConnected)image.src=url;}).catch(()=>{image.alt='تصویر پست در دسترس نیست';});}
+      const foot=document.createElement('div');foot.className='profile-post-foot';const visibility=document.createElement('span');visibility.textContent=row.visibility==='public'?'عمومی':'فقط من';foot.append(visibility);
+      if(canDelete&&row.user_id===user()?.uid){const remove=document.createElement('button');remove.type='button';remove.className='profile-content-delete';remove.textContent='حذف';remove.onclick=()=>void deleteProfileContent(row);foot.append(remove);}
+      card.append(foot);root.append(card);
+    }
+  }
+  async function loadProfileContent(ownerId,canManage,storyRoot,postRoot){
+    if(!ownerId)return;const epoch=++profileContentEpoch,now=new Date().toISOString();
+    const [stories,posts]=await Promise.all([
+      db.from('limo_profile_content').select('id,user_id,content_type,body,media_path,media_type,visibility,expires_at,created_at').eq('user_id',ownerId).eq('content_type','story').gt('expires_at',now).order('created_at',{ascending:false}).limit(30),
+      db.from('limo_profile_content').select('id,user_id,content_type,body,media_path,media_type,visibility,expires_at,created_at').eq('user_id',ownerId).eq('content_type','post').order('created_at',{ascending:false}).limit(50)
+    ]);
+    if(epoch!==profileContentEpoch)return;
+    if(stories.error||posts.error){
+      const error=stories.error||posts.error,message=/limo_profile_content|relation|does not exist/i.test(error.message||'')?'برای فعال‌سازی استوری و پست، Migration نسخه ۲.۲۲.۶ را اجرا کن.':'بارگذاری استوری و پست ناموفق بود: '+error.message;
+      const status=$('profile-content-status');if(status){status.textContent=message;status.classList.add('is-error');status.hidden=false;}else{const root=$(storyRoot);if(root)root.textContent=message;}return;
+    }
+    profileStoryRows=stories.data||[];profilePostRows=posts.data||[];
+    renderProfileStoryList(storyRoot,canManage);await renderProfilePostList(postRoot,canManage);
+  }
+  async function saveProfileContent(type){
+    const story=type==='story',body=$('profile-'+type+'-text')?.value.trim()||'',file=$('profile-'+type+'-image')?.files?.[0]||null,visibility=$('profile-'+type+'-visibility')?.value==='private'?'private':'public';
+    if(!body&&!file)return profileContentStatus('متن یا تصویر برای انتشار انتخاب کن.',true);
+    if(body.length>(story?500:3000))return profileContentStatus('متن این محتوا بیش از حد طولانی است.',true);
+    const button=$('profile-'+type+'-publish');if(button)button.disabled=true;profileContentStatus('در حال فشرده‌سازی تصویر و انتشار محتوا…');
+    let mediaPath=null;
+    try{
+      const me=user();if(!me?.uid)throw new Error('نشست کاربری معتبر نیست.');
+      if(file){const blob=await compressProfileContentImage(file);mediaPath=me.uid+'/'+crypto.randomUUID()+'.webp';const upload=await db.storage.from(PROFILE_CONTENT_BUCKET).upload(mediaPath,blob,{contentType:'image/webp',cacheControl:'3600',upsert:false});if(upload.error)throw upload.error;}
+      const payload={user_id:me.uid,content_type:type,body,media_path:mediaPath,media_type:mediaPath?'image':null,visibility,expires_at:story?new Date(Date.now()+24*60*60*1000).toISOString():null};
+      const {error}=await db.from('limo_profile_content').insert(payload);if(error)throw error;
+      if($('profile-'+type+'-text'))$('profile-'+type+'-text').value='';if($('profile-'+type+'-image'))$('profile-'+type+'-image').value='';
+      const form=$('profile-'+type+'-composer');if(form)form.hidden=true;
+      profileContentStatus(story?'استوری با موفقیت منتشر شد و تا ۲۴ ساعت نمایش داده می‌شود.':'پست با موفقیت در پروفایل منتشر شد.');
+      await loadProfileContent(me.uid,true,'profile-stories-list','profile-posts-list');
+    }catch(error){if(mediaPath)await db.storage.from(PROFILE_CONTENT_BUCKET).remove([mediaPath]).catch(()=>{});console.error('Profile content publish failed:',error);profileContentStatus('انتشار محتوا ناموفق بود: '+(error?.message||'خطای سرور یا دسترسی'),true);}
+    finally{if(button)button.disabled=false;}
+  }
+  async function deleteProfileContent(row){
+    if(!row?.id||row.user_id!==user()?.uid||!confirm('این محتوا از پروفایل حذف شود؟'))return;
+    try{
+      const {error}=await db.from('limo_profile_content').delete().eq('id',row.id).eq('user_id',user().uid);if(error)throw error;
+      if(row.media_path){const {error:removeError}=await db.storage.from(PROFILE_CONTENT_BUCKET).remove([row.media_path]);if(removeError)console.warn('Profile media cleanup:',removeError);}
+      closeProfileStoryViewer();profileContentStatus('محتوا حذف شد.');await loadProfileContent(user().uid,true,'profile-stories-list','profile-posts-list');
+    }catch(error){profileContentStatus('حذف محتوا ناموفق بود: '+(error?.message||''),true);}
+  }
+  function renderProfileContent(){
+    if(!user()?.uid||!$('screen-profile'))return;
+    $('profile-add-story').onclick=()=>{$('profile-story-composer').hidden=!$('profile-story-composer').hidden;};
+    $('profile-add-post').onclick=()=>{$('profile-post-composer').hidden=!$('profile-post-composer').hidden;};
+    $('profile-story-cancel').onclick=()=>{$('profile-story-composer').hidden=true;};$('profile-post-cancel').onclick=()=>{$('profile-post-composer').hidden=true;};
+    $('profile-story-publish').onclick=()=>void saveProfileContent('story');$('profile-post-publish').onclick=()=>void saveProfileContent('post');
+    $('profile-story-viewer-close').onclick=closeProfileStoryViewer;
+    $('profile-story-next').onclick=()=>{if(profileStoryIndex+1<profileStoryRows.length)void openProfileStory(profileStoryRows[profileStoryIndex+1].id);else closeProfileStoryViewer();};
+    $('profile-story-delete').onclick=()=>{const row=profileStoryRows[profileStoryIndex];if(row?.user_id===user()?.uid)void deleteProfileContent(row);};
+    $('profile-story-viewer').onclick=event=>{if(event.target===$('profile-story-viewer'))closeProfileStoryViewer();};
+    if(profileContentChannel){void db.removeChannel(profileContentChannel);profileContentChannel=null;}
+    profileContentChannel=db.channel('limo-profile-content-'+user().uid).on('postgres_changes',{event:'*',schema:'public',table:'limo_profile_content',filter:'user_id=eq.'+user().uid},()=>void loadProfileContent(user().uid,true,'profile-stories-list','profile-posts-list')).subscribe();
+    void loadProfileContent(user().uid,true,'profile-stories-list','profile-posts-list');
+  }
+  async function renderPublicProfileContent(ownerId,root){
+    if(!ownerId||!root)return;
+    root.innerHTML='<section class="profile-content-card"><div class="profile-content-heading"><b>استوری‌ها</b><small>استوری‌های فعال این کاربر</small></div><div class="profile-story-list" id="limo-public-stories">در حال بارگذاری…</div></section><section class="profile-content-card"><div class="profile-content-heading"><b>پست‌ها</b><small>انتشارهای پروفایل</small></div><div class="profile-posts-list" id="limo-public-posts">در حال بارگذاری…</div></section>';
+    await loadProfileContent(ownerId,false,'limo-public-stories','limo-public-posts');
+  }
+
   // ------------------------- PREMIUM / LANGUAGE / PROFILE -------------------------
   function renderInstall(){
     featureHeader('نصب لیموچت');
@@ -1506,7 +1643,7 @@
     renderSpace,createSpace,joinSpace,copySpaceInvite,addTask,addNote,sendSpaceMessage,setSpaceTab,toggleSpacePanel,filterSpaces,toggleSpaceInfo,handleSpaceMessageKeydown,resizeSpaceComposer,renderAI,aiSummarize,aiTasks,aiLinks,aiSearch,aiReply,copyAI,
     renderMini,miniDice,miniCalculator,calcRun,miniText,textStats,miniPicker,pickOption,
     renderSchedule,saveScheduled,renderPremium,selectPremiumPlan,renderLanguage,saveLanguage,renderProfileId,renderInstall,renderDiagnostics,runDiagnostics,copyText,startMainVoiceNote,applyBasicLocale,openUser,chooseRoomMedia,uploadRoomMedia,requestPremium,copyPremiumRequest,startPrivateChat,loadOlderRoomMessages,
-    installApp,flushOutbox,loadRoomMessages,renderProfileContent,renderPublicProfileContent,openProfileStory,closeProfileStoryViewer
+    installApp,flushOutbox,loadRoomMessages,renderProfileContent,renderPublicProfileContent,openProfileStory,closeProfileStoryViewer,renderProfileContent,renderPublicProfileContent,openProfileStory,closeProfileStoryViewer
   };
 
   const featureRender=(key)=>{
