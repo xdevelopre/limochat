@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://zvgpqakgaudtrxjgsrfk.supabase.co" crossorigin>
-<link rel="modulepreload" href="./src/limo-core.js?build=22202-profile-polish" crossorigin fetchpriority="high">
+<link rel="modulepreload" href="./src/limo-core.js?build=22203-profile-space" crossorigin fetchpriority="high">
 <!-- Font uses font-display:swap; do not make a large optional font compete with the critical app module. -->
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" as="style" crossorigin="anonymous" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"></noscript>
@@ -707,6 +707,24 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 @media(max-width:430px){.limo-premium-hero{min-height:190px;padding:18px 13px;grid-template-columns:minmax(0,1.3fr) minmax(88px,.8fr);gap:8px}.limo-premium-hero h1{font-size:clamp(20px,5.3vw,27px)}.limo-premium-hero-mark{width:clamp(88px,24vw,118px)}.limo-premium-plan{gap:7px;padding-inline:9px}.limo-premium-plan.is-selected{padding-inline:8px}.limo-premium-plan-radio{width:30px;height:30px;flex-basis:30px}.limo-premium-benefit{padding-inline:6px;gap:7px}.limo-premium-benefit i{width:25px;flex-basis:25px;font-size:19px}.limo-premium-benefit b{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.limo-premium-plan{transition:none}}
 .limo-boot-recovery{width:min(440px,calc(100% - 28px));margin:12px auto 0;padding:13px 15px;border:1px solid var(--border);border-radius:16px;background:var(--panel-solid);color:var(--text);text-align:center;box-shadow:var(--shadow)}.limo-boot-recovery[hidden]{display:none}.limo-boot-recovery b{display:block;font-size:12px}.limo-boot-recovery p{font-size:11px;line-height:1.8;color:var(--muted);margin:5px 0 10px}.limo-boot-recovery .btn{min-height:38px;padding:8px 18px;font-size:11px}
+
+/* LimoChat 2.22.3 — profile layout and nested scroll reliability */
+#screen-profile{min-height:0}
+#screen-profile>.topbar{flex:0 0 auto}
+#screen-profile .profile-page-scroll{box-sizing:border-box;flex:1 1 0%;height:0;min-height:0;width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:14px 14px calc(136px + env(safe-area-inset-bottom));scroll-padding-block-end:145px}
+#screen-profile .profile-hero-card,#screen-profile .profile-info-card,#screen-profile .profile-avatar-premium-note,#screen-profile .profile-page-scroll>.btn{box-sizing:border-box;width:100%;max-width:560px;margin-left:auto;margin-right:auto}
+#screen-profile .profile-info-card{margin-bottom:13px}
+#screen-profile .profile-avatar-premium-note{margin-top:8px;margin-bottom:12px}
+#screen-profile .profile-page-scroll>.btn{min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px}
+#screen-profile .profile-info-row{min-width:0}
+#screen-profile .profile-info-row b{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+#screen-profile .profile-action-grid{width:100%;max-width:100%;gap:8px}
+#screen-profile .profile-action-grid .btn{min-width:0;white-space:normal;line-height:1.65}
+#submenu{min-height:0}
+#submenu-body{box-sizing:border-box;flex:1 1 0%;height:0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#screen-settings .tg-settings-scroll,.settings-scroll,.messages{min-height:0;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+@media(max-width:380px){#screen-profile .profile-hero-card{padding:22px 13px 18px;border-radius:22px}#screen-profile .profile-page-avatar{width:96px;height:96px}#screen-profile .profile-hero-name{font-size:20px}#screen-profile .profile-action-grid{grid-template-columns:1fr}}
+
 </style>
 <link rel="stylesheet" href="./src/limo-motion.css">
 </head>
@@ -825,7 +843,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
         <span class="tg-settings-icon tg-green"><i class="fa-solid fa-shield-halved"></i></span><span class="tg-settings-row-copy"><b>حریم خصوصی</b><small>اطلاعات و کنترل‌های امنیتی حساب</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
     </section>
-    <div class="tg-settings-version">LimoChat 2.22.2<br><small>پیام‌رسان لیمو چت</small></div>
+    <div class="tg-settings-version">LimoChat 2.22.3<br><small>پیام‌رسان لیمو چت</small></div>
   </div>
 </section>
   <section id="screen-profile" class="screen"><header class="topbar"><button class="icon-btn" onclick="switchTab('settings')" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title" style="color:var(--text);font-size:19px">پروفایل من</div><button class="icon-btn" onclick="openSubMenu('account')" aria-label="ویرایش پروفایل"><i class="fa-solid fa-pen"></i></button></header><div class="profile-page-scroll"><div class="profile-hero-card"><button type="button" class="profile-avatar-button" onclick="openProfileAvatarPicker()" aria-label="تغییر تصویر پروفایل"><div class="avatar profile-page-avatar" id="profile-page-avatar">ل</div><span class="profile-camera-badge"><i class="fa-solid fa-camera"></i></span></button><h1 class="profile-hero-name" id="profile-page-name">کاربر لیمو</h1><p class="profile-hero-username" id="profile-page-username">@user</p><p class="profile-hero-bio" id="profile-page-bio">برای معرفی خود، بیوگرافی اضافه کنید.</p><span class="profile-status-pill" id="profile-page-status"><i class="fa-solid fa-user-check"></i> حساب رایگان</span><div class="profile-action-grid"><button class="btn" onclick="openSubMenu('account')"><i class="fa-solid fa-user-pen"></i> ویرایش پروفایل</button><button class="btn outline" onclick="shareMyProfile()"><i class="fa-solid fa-share-nodes"></i> اشتراک‌گذاری</button></div></div><div class="profile-info-card"><div class="profile-info-row"><span>نام نمایشی</span><b id="profile-info-name">—</b></div><div class="profile-info-row"><span>آیدی کاربری</span><b id="profile-info-username" dir="ltr">—</b></div><div class="profile-info-row"><span>شناسه Limo</span><b id="profile-info-id" dir="ltr">—</b></div><div class="profile-info-row"><span>وضعیت اشتراک</span><b id="profile-info-premium">رایگان</b></div></div><div id="profile-avatar-access" class="profile-avatar-premium-note"></div><button class="btn outline full" onclick="openSubMenu('premium')"><i class="fa-solid fa-crown"></i> امکانات اشتراک ویژه</button></div></section>
@@ -940,7 +958,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 })();
 </script>
 <script src="./src/offline.js"></script>
-<script type="module" src="./src/limo-core.js?build=22202-profile-polish" onerror="window.__limoShowBootRecovery?.('بارگذاری هسته برنامه ناموفق شد. اتصال اینترنت را بررسی و دوباره تلاش کن.')"></script>
+<script type="module" src="./src/limo-core.js?build=22203-profile-space" onerror="window.__limoShowBootRecovery?.('بارگذاری هسته برنامه ناموفق شد. اتصال اینترنت را بررسی و دوباره تلاش کن.')"></script>
 
 
 

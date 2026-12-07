@@ -1,7 +1,7 @@
-const CACHE_NAME = 'limo-chat-v2.22.2-back-report';
+const CACHE_NAME = 'limo-chat-v2.22.3-profile-space';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22202-profile-polish';
+const CORE_ENTRY = './src/limo-core.js?build=22203-profile-space';
 const CORE_URL = new URL(CORE_ENTRY, self.registration.scope).href;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
@@ -13,11 +13,11 @@ const APP_SHELL = [
   './src/offline.js',
   CORE_ENTRY,
   './src/limo-logger.js?build=21812-logger',
-  './src/limo-v2.js?build=22202-profile-polish',
+  './src/limo-v2.js?build=22203-profile-space',
   './src/limo-v2-14.js?build=22201-workspace-retry',
   './src/limo-life.js?build=22004-fast-start',
-  './src/limo-life-dashboard.js?build=22202-profile-polish',
-  './src/limo-life-dashboard.css?build=22202-profile-polish',
+  './src/limo-life-dashboard.js?build=22203-profile-space',
+  './src/limo-life-dashboard.css?build=22203-profile-space',
   './src/limo-motion.css',
   './manifest.json',
   './favicon.svg',
