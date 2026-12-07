@@ -13,7 +13,7 @@ const APP_SHELL = [
   './src/offline.js',
   CORE_ENTRY,
   './src/limo-logger.js?build=21812-logger',
-  './src/limo-v2.js?build=22100-back-report',
+  './src/limo-v2.js?build=22200-life-dashboard',
   './src/limo-life.js?build=22004-fast-start',
   './src/limo-life-dashboard.js?build=22200-life-dashboard',
   './src/limo-life-dashboard.css?build=22200-life-dashboard',
