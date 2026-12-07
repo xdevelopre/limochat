@@ -14,7 +14,7 @@ import './limo-life.js?build=22004-fast-start';
     home:['خانه','Home','الرئيسية'],achievements:['دستاوردها','Achievements','الإنجازات'],rooms:['اتاق‌ها','Rooms','الغرف'],profile:['پروفایل','Profile','الملف الشخصي'],
     daily:['نبض روزانه','Daily pulse','نبض اليوم'],activity:['نمودار فعالیت','Activity chart','مخطط النشاط'],today:['امروز','Today','اليوم'],week:['۷ روز اخیر','Last 7 days','آخر ٧ أيام'],messages:['مجموع پیام‌ها','Total messages','إجمالي الرسائل'],
     interests:['نقشه علایق','Interest map','خريطة الاهتمامات'],moments:['لحظه‌ها','Moments','اللحظات'],recent:['لحظه‌های اخیر','Recent moments','اللحظات الأخيرة'],addMoment:['ثبت لحظه جدید','Add a moment','أضف لحظة'],
-    identity:['کارت هویت لیمو','Limo identity card','بطاقة هوية Limo'],viewAll:['مشاهده همه','View all','عرض الكل'],settings:['تنظیمات لیمو لایف','Limo Life settings','إعدادات Limo Life'],
+    identity:['کارت هویت لیمو','Limo identity card','بطاقة هوية Limo'],personalProfile:['پروفایل من','My profile','ملفي الشخصي'],editProfile:['ویرایش اطلاعات','Edit profile','تعديل الملف الشخصي'],editAvatar:['تغییر تصویر','Change photo','تغيير الصورة'],privacyStatus:['نمایش پروفایل','Profile visibility','ظهور الملف الشخصي'],publicProfile:['عمومی','Public','عام'],privateProfile:['خصوصی','Private','خاص'],accountStatus:['وضعیت حساب','Account status','حالة الحساب'],registeredAt:['تاریخ عضویت','Joined','تاريخ الانضمام'],profileHint:['اطلاعات حساب و شناسه‌ی اختصاصی لیمو','Account details and your Limo identity','تفاصيل الحساب ومعرّف Limo'],qrHint:['این کد، شناسه‌ی لیمو شما را در خود دارد.','This QR contains your Limo ID.','يحتوي رمز QR هذا على معرّف Limo الخاص بك.'],viewAll:['مشاهده همه','View all','عرض الكل'],settings:['تنظیمات لیمو لایف','Limo Life settings','إعدادات Limo Life'],
     note:['آمار فقط از زمان و تعداد پیام‌ها محاسبه می‌شود؛ محتوای پیام‌ها نمایش داده نمی‌شود.','Statistics use message timestamps and counts only. Message content is never displayed.','تعتمد الإحصاءات على عدد الرسائل وتوقيتها فقط، ولا يتم عرض محتوى الرسائل.'],
     emptyMoments:['هنوز لحظه‌ای ثبت نکرده‌ای','No moments saved yet','لم تحفظ أي لحظات بعد'],emptyInterests:['اولین علاقه‌ات را اضافه کن','Add your first interest','أضف اهتمامك الأول'],
     settingsText:['مدیریت حریم خصوصی لحظه‌ها و پروفایل از تنظیمات امنیت و حریم خصوصی لیمو چت انجام می‌شود.','Manage moment and profile visibility in Limo Chat privacy settings.','تتم إدارة خصوصية اللحظات والملف الشخصي من إعدادات الخصوصية في Limo Chat.'],
@@ -23,7 +23,7 @@ import './limo-life.js?build=22004-fast-start';
   };
   const t=k=>words[k]?.[locale()==='fa'?0:locale()==='en'?1:2]||k;
   const baseRender=window.renderSubMenu;
-  const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./limo-life-dashboard.css?build=22201-fix-load-theme',import.meta.url).href;document.head.append(link);
+  const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./limo-life-dashboard.css?build=22202-profile-polish',import.meta.url).href;document.head.append(link);
   function closeLife(){$('submenu')?.classList.remove('limo-life-active');window.closeSubMenu?.();}
   function header(){return '<header class="life-topbar"><button type="button" class="life-top-action" data-life-dash="close" aria-label="'+esc(t('back'))+'"><i class="fa-solid fa-arrow-right"></i></button><div class="life-brand"><span class="life-brand-icon"><i class="fa-solid fa-leaf"></i></span><b>Limo Life</b></div><button type="button" class="life-top-action" data-life-dash="settings" aria-label="'+esc(t('settings'))+'"><i class="fa-solid fa-gear"></i></button></header>';}
   function dock(active){
@@ -43,7 +43,7 @@ import './limo-life.js?build=22004-fast-start';
     dock(active);
   }
   async function profileData(){
-    const r=await db.from('profiles').select('username,display_name,bio,avatar_url,public_id,is_premium,premium_expires_at').eq('id',uid()).maybeSingle();
+    const r=await db.from('profiles').select('username,display_name,bio,avatar_url,public_id,is_premium,premium_expires_at,public_profile,created_at').eq('id',uid()).maybeSingle();
     if(r.error)throw r.error;return r.data||{};
   }
   function dateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -81,10 +81,11 @@ import './limo-life.js?build=22004-fast-start';
     const premium=!!p.is_premium&&(!p.premium_expires_at||Date.parse(p.premium_expires_at)>Date.now());
     root.innerHTML='<div class="life-profile-row">'+avatar+'<div class="life-profile-copy"><b>'+esc(name)+'</b><small dir="ltr">@'+esc(p.username||id||'limo-user')+'</small>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'')+'</div>'+(premium?'<span class="life-premium-tag"><i class="fa-solid fa-crown"></i> Premium</span>':'')+'</div>';
   }
-  async function renderMiniQr(profile){
-    const canvas=$('life-mini-qr'),id=profile.public_id||profile.username;if(!canvas||!id)return;
-    try{const mod=await import('https://esm.sh/qrcode@1.5.4?bundle');const QR=mod.default||mod;await QR.toCanvas(canvas,'Limo ID: '+id,{width:96,margin:1,errorCorrectionLevel:'M',color:{dark:'#18320e',light:'#fff'}});}
-    catch(e){console.warn('Limo Life QR unavailable:',e?.message||e);}
+  async function renderMiniQr(profile,canvasId='life-mini-qr',statusId=''){
+    const canvas=$(canvasId),id=profile.public_id||profile.username;if(!canvas||!id)return;
+    const status=statusId?$(statusId):null;
+    try{const mod=await import('https://esm.sh/qrcode@1.5.4?bundle');const QR=mod.default||mod;await QR.toCanvas(canvas,'Limo ID: '+id,{width:canvas.width||96,margin:1,errorCorrectionLevel:'M',color:{dark:'#18320e',light:'#fff'}});if(status)status.textContent=t('id');}
+    catch(e){console.warn('Limo Life QR unavailable:',e?.message||e);if(status)status.textContent=t('copy')+' · '+t('id');}
   }
   async function loadDashboard(){
     const jobs=await Promise.allSettled([
@@ -124,16 +125,37 @@ import './limo-life.js?build=22004-fast-start';
       '<button class="life-room-link" data-life-dash="privacy"><span><i class="fa-solid fa-shield-halved"></i></span><b>Privacy & Security</b><small>'+t('settingsText')+'</small><i class="fa-solid fa-chevron-left"></i></button>'+
       '<button class="life-room-link" data-life-dash="profile"><span><i class="fa-solid fa-id-card"></i></span><b>'+t('identity')+'</b><small>'+t('id')+'</small><i class="fa-solid fa-chevron-left"></i></button>');
   }
+  function profilePage(){
+    if(!uid()){core.showToast?.('برای استفاده از Limo Life ابتدا وارد حساب شو.');return;}
+    shell('<section class="life-profile-page"><div class="life-profile-detail-card" id="life-profile-detail"><div class="life-profile-loading">'+t('loading')+'</div></div></section>','profile');
+    void loadLifeProfile();
+  }
+  async function loadLifeProfile(){
+    const root=$('life-profile-detail');if(!root)return;
+    try{
+      const p=await profileData();if(!root.isConnected)return;
+      const name=p.display_name||p.username||'Limo User',username=p.username||'',id=String(p.public_id||p.username||'');
+      const premium=!!p.is_premium&&(!p.premium_expires_at||Date.parse(p.premium_expires_at)>Date.now());
+      const avatar=p.avatar_url&&/^https:\/\//i.test(p.avatar_url)?'<img class="life-profile-large-avatar" src="'+esc(p.avatar_url)+'" alt="">':'<div class="life-profile-large-avatar life-profile-avatar-fallback">'+esc(String(name).slice(0,1))+'</div>';
+      const joined=p.created_at?new Date(p.created_at).toLocaleDateString(locale()==='fa'?'fa-IR':locale()==='ar'?'ar':'en-GB'):'—';
+      const visibility=p.public_profile===true?t('publicProfile'):t('privateProfile');
+      root.innerHTML='<section class="life-profile-hero">'+avatar+'<div class="life-profile-name-row"><h2>'+esc(name)+'</h2>'+(premium?'<span class="life-premium-tag"><i class="fa-solid fa-crown"></i> Premium</span>':'')+'</div><p class="life-profile-handle" dir="ltr">@'+esc(username||'limo-user')+'</p><p class="life-profile-bio-text">'+esc(p.bio||t('profileHint'))+'</p><div class="life-profile-actions"><button type="button" class="life-profile-action primary" data-life-profile-action="edit"><i class="fa-solid fa-pen"></i>'+t('editProfile')+'</button><button type="button" class="life-profile-action" data-life-profile-action="avatar"><i class="fa-solid fa-camera"></i>'+t('editAvatar')+'</button></div></section>'+
+       '<section class="life-profile-info"><div class="life-profile-info-row"><span>'+t('id')+'</span><b dir="ltr">'+esc(id||'—')+'</b></div><div class="life-profile-info-row"><span>'+t('privacyStatus')+'</span><b>'+visibility+'</b></div><div class="life-profile-info-row"><span>'+t('accountStatus')+'</span><b>'+(premium?'Premium':'Free')+'</b></div><div class="life-profile-info-row"><span>'+t('registeredAt')+'</span><b>'+esc(joined)+'</b></div></section>'+
+       '<section class="life-profile-qr-card"><div class="life-profile-qr-copy"><b>'+t('identity')+'</b><p>'+t('qrHint')+'</p><small id="life-profile-qr-status">'+t('loading')+'</small></div><div class="life-profile-qr-frame"><canvas id="life-profile-qr" width="128" height="128"></canvas></div><button type="button" class="life-profile-copy" data-life-profile-action="copy-id"><i class="fa-regular fa-copy"></i>'+t('copy')+'</button></section>';
+      window.__limoLifeDashProfile=p;
+      void renderMiniQr(p,'life-profile-qr','life-profile-qr-status');
+    }catch(error){if(root.isConnected)root.innerHTML='<p class="life-profile-error">'+esc(t('error'))+' · '+esc(error?.message||String(error))+'</p>';}
+  }
   function route(key){
     if(key==='home')render();
     else if(key==='rooms')rooms();
     else if(key==='achievements'){original.renderAchievements();dock('achievements');}
-    else if(key==='profile'){original.renderIdentity();dock('profile');}
+    else if(key==='profile')profilePage();
   }
   function openOriginal(key){
     if(key==='moments')original.renderMoments();
     else if(key==='map')original.renderMap();
-    else if(key==='profile')original.renderIdentity();
+    else if(key==='profile')profilePage();
     else if(key==='achievements')original.renderAchievements();
     dock(key==='profile'?'profile':key==='achievements'?'achievements':'home');
   }
@@ -143,6 +165,19 @@ import './limo-life.js?build=22004-fast-start';
     body.addEventListener('click',e=>{
       const routeButton=e.target.closest('[data-life-route]');
       if(routeButton){route(routeButton.dataset.lifeRoute);return;}
+      const profileAction=e.target.closest('[data-life-profile-action]');
+      if(profileAction){
+        const action=profileAction.dataset.lifeProfileAction;
+        if(action==='edit')window.openSubMenu?.('account');
+        else if(action==='avatar')window.openProfileAvatarPicker?.();
+        else if(action==='copy-id'){
+          const id=window.__limoLifeDashProfile?.public_id||window.__limoLifeDashProfile?.username||'';
+          if(!id){core.showToast?.(t('error'));return;}
+          if(navigator.clipboard?.writeText){navigator.clipboard.writeText(String(id)).then(()=>core.showToast?.(t('saved'))).catch(()=>core.showToast?.(String(id)));}
+          else core.showToast?.(String(id));
+        }
+        return;
+      }
       const action=e.target.closest('[data-life-dash]');if(!action)return;
       const key=action.dataset.lifeDash;
       if(key==='close')closeLife();
@@ -158,7 +193,7 @@ import './limo-life.js?build=22004-fast-start';
     $('submenu')?.classList.remove('limo-life-active');
     if(baseRender)return baseRender(key);
   };
-  window.LimoLife=Object.assign(original,{render,renderPulse:original.renderPulse,renderMoments:original.renderMoments,renderMap:original.renderMap,renderAchievements:original.renderAchievements,renderIdentity:original.renderIdentity,metrics:original.metrics});
+  window.LimoLife=Object.assign(original,{render,renderPulse:original.renderPulse,renderMoments:original.renderMoments,renderMap:original.renderMap,renderAchievements:original.renderAchievements,renderIdentity:profilePage,metrics:original.metrics});
   window.LimoLifeDashboard={render,rooms,settings,activityData};
-  console.info('Limo Life 2.22.0 dashboard ready');
+  console.info('Limo Life 2.22.2 dashboard ready');
 })();
