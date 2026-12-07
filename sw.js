@@ -1,4 +1,4 @@
-const CACHE_NAME = 'limo-chat-v2.22.5-scheduled-ads';
+const CACHE_NAME = 'limo-chat-v2.22.3-profile-space';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
 const CORE_ENTRY = './src/limo-core.js?build=22203-profile-space';
