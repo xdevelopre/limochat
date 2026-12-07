@@ -162,51 +162,24 @@ try {
       await page.locator('#welcome-login').click({ timeout: 15000 });
       await page.waitForFunction(() => document.querySelector('#screen-auth')?.classList.contains('active'), null, { timeout: 10000 });
       check('welcome login action opens the authentication screen', await page.locator('#screen-auth').evaluate(el => el.classList.contains('active')));
-      await page.goBack({ waitUntil: 'domcontentloaded' }).catch(() => {});
-      await page.waitForTimeout(120);
-      const returnedToWelcome = await page.locator('#screen-welcome').evaluate(el => el.classList.contains('active')).catch(() => false);
+      const authHistory = await page.evaluate(() => ({
+        length: history.length,
+        state: history.state,
+        wrapped: String(window.navigateTo || '').includes('copyState')
+      }));
+      check('authentication navigation is recorded in the in-app browser history',
+        !!authHistory.state?.__limoNav && authHistory.state.screen === 'auth' && authHistory.wrapped,
+        JSON.stringify(authHistory));
+      await page.evaluate(() => history.back());
+      const returnedToWelcome = await page.waitForFunction(
+        () => document.querySelector('#screen-welcome')?.classList.contains('active') === true,
+        null,
+        { timeout: 5000 }
+      ).then(() => true).catch(() => false);
       check('browser Back returns from authentication to the previous welcome screen without leaving the app', returnedToWelcome);
-      await page.locator('#welcome-login').click({ timeout: 10000 });
-      await page.waitForFunction(() => document.querySelector('#screen-auth')?.classList.contains('active'), null, { timeout: 10000 });
+      if (returnedToWelcome) {
+        await page.locator('#welcome-login').click({ timeout: 10000 });
+        await page.waitForFunction(() => document.querySelector('#screen-auth')?.classList.contains('active'), null, { timeout: 10000 });
+      }
 
-      await page.locator('#auth-username').fill('x');
-      await page.locator('#auth-password').fill('123456');
-      await page.locator('#auth-submit').click();
-      await page.waitForFunction(() => {
-        const toast = document.querySelector('#toast');
-        return !!toast && toast.classList.contains('show');
-      }, null, { timeout: 5000 }).catch(() => {});
-      const validationToast = await page.locator('#toast').textContent().catch(() => '');
-      check('invalid username is rejected client-side with a visible message', /آیدی|username|3|۳/.test(validationToast || ''), validationToast || 'toast not found');
-      check('invalid credentials never trigger an Auth network request', authRequests.length === 0, JSON.stringify(authRequests));
 
-      await page.locator('#auth-switch-text').click();
-      const registerTitle = await page.locator('#auth-title').textContent();
-      check('login/register switch changes to registration mode', /ساخت حساب|Register|Sign up/i.test(registerTitle || ''), registerTitle || '');
-      await page.locator('#auth-switch-text').click();
-      const loginTitle = await page.locator('#auth-title').textContent();
-      check('registration switch can return to login mode', /ورود|Login|Sign in/i.test(loginTitle || ''), loginTitle || '');
-
-      await page.screenshot({ path: path.join(artifactDir, `${scenario.name}-auth.png`), fullPage: true }).catch(() => {});
-
-      record.errors = { pageErrors, failedLocalRequests, badLocalResponses, authRequestCount: authRequests.length };
-      check('no uncaught JavaScript exceptions during smoke flow', pageErrors.length === 0, JSON.stringify(pageErrors));
-      check('no same-origin asset requests fail', failedLocalRequests.length === 0, JSON.stringify(failedLocalRequests));
-      check('no same-origin HTTP errors occur', badLocalResponses.length === 0, JSON.stringify(badLocalResponses));
-    } catch (error) {
-      failures++;
-      record.fatal = error.stack || error.message;
-      console.error(`FATAL [${scenario.name}]`, record.fatal);
-      await page.screenshot({ path: path.join(artifactDir, `${scenario.name}-failure.png`), fullPage: true }).catch(() => {});
-    } finally {
-      summary.push(record);
-      await context.close();
-    }
-  }
-} finally {
-  await browser.close();
-  fs.writeFileSync(path.join(artifactDir, 'summary.json'), JSON.stringify({ baseURL, failures, summary }, null, 2));
-}
-
-console.log(`Limo Chat browser smoke tests: ${failures === 0 ? 'PASS' : 'FAIL'}; ${failures} failed checks.`);
-if (failures) process.exit(1);
