@@ -965,6 +965,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
   };
   function copyState(patch) {
     current = Object.assign({}, current, patch || {});
+    if (patch && Object.prototype.hasOwnProperty.call(patch, 'overlay') && !patch.overlay) current.messageId = null;
     var state = Object.assign({ [KEY]: true }, current);
     try { history.pushState(state, '', location.href); } catch (error) { console.warn('Limo history push failed:', error); }
   }
@@ -1026,7 +1027,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
     });
     if (original.navigateTo) {
       window.navigateTo = function (name) {
-        if (!restoring && !switching && name !== current.screen) {
+        if (!restoring && !switching && (name !== current.screen || current.submenu || current.overlay)) {
           copyState({ screen: name, submenu: null, appPage: null, gameId: null, chat: name === 'chat-room' ? pendingChat : null, overlay: null });
         }
         return original.navigateTo.apply(this, arguments);
@@ -1034,7 +1035,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
     }
     if (original.switchTab) {
       window.switchTab = function (name, element) {
-        if (!restoring) {
+        if (!restoring && (name !== current.screen || current.submenu || current.overlay)) {
           if (original.closeSubMenu) original.closeSubMenu();
           copyState({ screen: name, submenu: null, appPage: null, gameId: null, chat: null, overlay: null });
         }
@@ -1116,6 +1117,8 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
       else if (button.dataset.app) copyState({ appPage: button.dataset.app, gameId: null });
       else if (button.dataset.game) copyState({ appPage: 'play', gameId: button.dataset.game });
     }, true);
+    var initialScreen = document.querySelector('.screen.active');
+    if (initialScreen?.id) current.screen = initialScreen.id.replace('screen-', '');
     replaceRoot();
   });
   window.addEventListener('popstate', function (event) {
