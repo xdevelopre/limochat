@@ -767,6 +767,7 @@ check('2.22.3 PWA manifest description matches the visible release version',read
 check('2.22.3 history wrappers install as soon as the ES-module core is ready, even if DOMContentLoaded already fired',read('index.html').includes('function installNavigationHistory()')&&read('index.html').includes("window.addEventListener('limo:boot-ready', installNavigationHistory")&&read('index.html').includes("if (historyInstalled || typeof window.navigateTo !== 'function') return"));
 
 check('2.22.3 profile screen has a bounded flex scroll area and safe-area bottom padding',read('index.html').includes('#screen-profile .profile-page-scroll{box-sizing:border-box;flex:1 1 0%')&&read('index.html').includes('min-height:0;overflow-x:hidden;overflow-y:auto'));
+check('2.22.3 Limo Space chat uses the full submenu viewport without inherited negative margins',read('src/limo-v2.js').includes('#submenu-body.ls-space-chat-active .ls-space-page{margin:0}'));
 check('2.22.3 Limo Space renders searchable chat-like space rows',read('src/limo-v2.js').includes('function filterSpaces(query)')&&read('src/limo-v2.js').includes('ls-space-row'));
 check('2.22.3 Limo Space supports chat, tasks and notes tabs with realtime messages',read('src/limo-v2.js').includes('function sendSpaceMessage()')&&read('src/limo-v2.js').includes('function setSpaceTab(tab)')&&read('src/limo-v2.js').includes("table:'limo_space_messages'"));
 const spaceMessageMigration=read('supabase/migrations/20261207120500_limo_v2_22_3_space_messages.sql');
