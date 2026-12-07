@@ -1,4 +1,4 @@
-const CACHE_NAME = 'limo-chat-v2.21.0-scheduled-cron';
+const CACHE_NAME = 'limo-chat-v2.21.0-back-report';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
 const CORE_ENTRY = './src/limo-core.js?build=22100-back-report';
