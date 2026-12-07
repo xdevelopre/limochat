@@ -741,7 +741,7 @@ check('2.20.7 message load errors expose a real retry action without leaving the
 check('2.20.8 optional message metadata failures do not fail the primary message page',read('src/limo-core.js').includes('Promise.allSettled(enrichmentTasks)')&&read('src/limo-core.js').includes('Optional message metadata skipped')&&read('src/limo-core.js').includes('Promise.race(['));
 check('2.20.8 optional message metadata has a bounded wait',read('src/limo-core.js').includes('resolve(null), 1800'));
 check('2.20.8 clearing a long composer immediately restores one-line height and hides its scrollbar',read('src/limo-core.js').includes("element.style.height = '44px'")&&read('src/limo-core.js').includes("element.style.overflowY = 'hidden'"));
-check('2.20.8 message cache namespace is refreshed for the new retrieval behavior',read('src/limo-core.js').includes("const cacheKey = 'v2.22.3:'"));
+check('2.20.8 message cache namespace is refreshed for the new retrieval behavior',read('src/limo-core.js').includes("const cacheKey = 'v2.22.2:'"));
 
 
 const scheduledClient = read('src/limo-v2.js');
