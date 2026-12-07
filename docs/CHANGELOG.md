@@ -60,3 +60,11 @@
 - Stop loading the v2.15 UI overlay on top of the original interface.
 - Preserve the v2.14 feature module, Supabase integration, login/session repairs, offline workspace and existing user data.
 - No database changes.
+
+
+# 2.22.3 — Profile, scrolling and Limo Space
+
+- Fix profile screen flex sizing, mobile scroll reachability, safe-area spacing and compact-screen layout.
+- Rebuild Limo Space as a chat-first workspace with searchable space rows, invitation flow, realtime chat and dedicated task/note tabs.
+- Add member-scoped Supabase Realtime messages with row-level security and server-validated sender identity.
+- Add an additive database migration only; existing user and workspace data are retained.

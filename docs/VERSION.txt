@@ -1,6 +1,7 @@
-Limo Chat 2.16.7 — Accent, themes and text size
-- All accent pickers now use the same token synchronizer, including primary, dark, soft, accent aliases and contrast-aware text.
-- Saved accent is reapplied after theme changes and reset.
-- Exactly two theme choices: Aero White (light) and Carbon Black (dark), with old light/dark preferences normalized.
-- Persistent text size from 85% to 130%, live preview, and automatic scaling of dynamically rendered app content.
-- No database migrations or user data changes.
+Limo Chat 2.22.3 — Profile, scrolling and Limo Space
+- Repair profile screen sizing and nested mobile scrolling, including safe-area spacing and compact layouts.
+- Redesign Limo Space with a Telegram-style space list, search, invite flow, realtime chat, tasks and shared notes.
+- Add an additive Supabase migration for member-only Space messages with row-level security and sender identity validation.
+- Bump frontend, module and service-worker caches to the 2.22.3 build.
+- Existing accounts, spaces, members, tasks, notes and chat data are preserved.
+- Apply supabase/migrations/20261207120500_limo_v2_22_3_space_messages.sql once in Supabase SQL Editor before using Space chat.

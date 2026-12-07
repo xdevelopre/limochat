@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Limo Chat 2.22.2 — لیمو چت",
+  "name": "Limo Chat 2.22.3 — لیمو چت",
   "short_name": "Limo Chat",
-  "description": "پیام‌رسان لیمو چت نسخه ۲.۲۲.۱ با چت خصوصی، تماس، گروه‌ها و فضای کاری",
+  "description": "پیام‌رسان لیمو چت نسخه ۲.۲۲.۳ با چت خصوصی، تماس، گروه‌ها و فضای کاری",
   "lang": "fa",
   "dir": "auto",
   "start_url": "./index.html",
