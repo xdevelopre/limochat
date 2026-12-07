@@ -188,7 +188,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.0', buildId: '22200-life-dashboard' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.1', buildId: '22201-fix-load-theme' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -419,12 +419,12 @@ window.LimoPerformanceDiagnostics = {
   snapshot: () => ({modules:limoModuleLoadHistory.map(item=>({...item})),longTasks:limoLongTaskHistory.map(item=>({...item})),longTaskSupported:limoLongTaskSupported})
 };
 const limoModuleDefinitions = {
-  core: { file: './limo-v2.js?build=22200-life-dashboard', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
-  workspace: { file: './limo-v2-14.js?build=21806-workspace', global: 'LimoV214', label: 'فضای کاری' },
+  core: { file: './limo-v2.js?build=22201-fix-load-theme', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
+  workspace: { file: './limo-v2-14.js?build=22201-workspace-retry', global: 'LimoV214', label: 'فضای کاری' },
   roadmap: { file: './limo-v2-17-5.js?build=21806-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
   appcenter: { file: './limo-app-center.js?build=21806-appcenter', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
   locale: { file: './limo-locale.js?build=21918-full-localization', global: 'LimoLocale', label: 'زبان برنامه' },
-  life: { file: './limo-life-dashboard.js?build=22200-life-dashboard', global: 'LimoLife', label: 'Limo Life' }
+  life: { file: './limo-life-dashboard.js?build=22201-fix-load-theme', global: 'LimoLife', label: 'Limo Life' }
 };
 function loadLimoModule(name) {
   const spec = limoModuleDefinitions[name];
@@ -436,10 +436,27 @@ function loadLimoModule(name) {
   const moduleUrl = new URL(spec.file, import.meta.url);
   const startedAt = window.performance?.now?.() ?? Date.now();
   let timeoutId;
-  const importTask = import(moduleUrl.href).then(() => {
+  const importTask = (async () => {
+    try {
+      await import(moduleUrl.href);
+    } catch (firstError) {
+      const firstMessage = String(firstError?.message || firstError || '');
+      // A rejected modulepreload entry is sticky in some browsers. Retry the
+      // same source using a fresh URL so a transient CDN/SW failure cannot
+      // poison subsequent attempts for the lifetime of this page.
+      if (!/fetch|network|load|import/i.test(firstMessage)) throw firstError;
+      const retryUrl = new URL(spec.file, import.meta.url);
+      retryUrl.searchParams.set('retry', '1');
+      try {
+        await import(retryUrl.href);
+      } catch (retryError) {
+        try { retryError.cause = firstError; } catch (_) {}
+        throw retryError;
+      }
+    }
     if (!window[spec.global]) throw new Error('API ماژول ثبت نشد.');
     return window[spec.global];
-  });
+  })();
   const timeoutTask = new Promise((resolve, reject) => {
     timeoutId = window.setTimeout(() => reject(new Error('مهلت اتصال به ماژول تمام شد؛ اتصال اینترنت یا فایل ماژول را بررسی کنید.')), 18000);
   });
@@ -531,9 +548,8 @@ window.openSubMenu = async key => {
   if (featureKeys.includes(key)) {
     title.textContent='در حال آماده‌سازی…';
     body.textContent='در حال اتصال به ماژول؛ ممکن است چند لحظه طول بکشد…';
-    // Warm the dependency chain in parallel, then let the loading state paint.
-    try { preloadLimoModuleChain(key); }
-    catch (preloadError) { console.debug('Limo module preload skipped:', preloadError); }
+    // Load only after the user opens a feature. Avoid speculative modulepreload
+    // failures being reused by import() for workspace feature modules.
     await nextLimoFrame();
     if (epoch !== submenuLoadEpoch || !panel.classList.contains('active')) return;
     try {
@@ -2059,7 +2075,7 @@ async function readCachedMessagePage(owner, cacheKey) {
 async function fetchCurrentMessages(chatId, before = null) {
   const table = currentChatType === 'global' ? 'global_messages' : 'messages';
   const owner = currentUserData?.uid;
-  const cacheKey = 'v2.22.0:' + String(currentChatType || 'private') + ':' + String(chatId) + (before ? ':older:' + before.id : '');
+  const cacheKey = 'v2.22.1:' + String(currentChatType || 'private') + ':' + String(chatId) + (before ? ':older:' + before.id : '');
   if (!navigator.onLine && owner && window.LimoOffline && !before) {
     const cached = await readCachedMessagePage(owner, cacheKey);
     if (cached) return cached;
@@ -4148,12 +4164,9 @@ window.addEventListener('limo:session-ready', () => {
   const warmModules = () => {
     if (warmed || document.visibilityState === 'hidden') return;
     warmed = true;
-    try {
-      preloadLimoModuleChain('appcenter');
-      preloadLimoModule('locale');
-    } catch (error) {
-      console.debug('Limo module warm-up skipped:', error);
-    }
+    // Keep login/startup lightweight; feature bundles are fetched on demand.
+    try { preloadLimoModule('locale'); }
+    catch (error) { console.debug('Limo locale preload skipped:', error); }
     void window.ensureLimoV2('core').catch(error => console.warn('Limo feature core warm-up:', error));
   };
   if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(warmModules, { timeout: 900 });
