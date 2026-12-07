@@ -118,3 +118,123 @@ html[data-theme="dark"] .life-profile-action.primary,
 html[data-theme="carbon"] .life-profile-action.primary{background:var(--primary);color:#15230d;border-color:transparent}
 html[data-theme="dark"] .life-profile-copy-id,
 html[data-theme="carbon"] .life-profile-copy-id{background:var(--primary-soft);color:var(--primary)}
+
+
+/* 2.23 — desktop-first Limo Life workspace.
+   Keep the compact mobile dashboard, but use the full viewport and a responsive
+   multi-column workspace on desktop instead of a narrow, phone-shaped column. */
+@media (min-width: 900px) {
+  .submenu.limo-life-active {
+    position: fixed !important;
+    inset: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    z-index: 1000 !important;
+    border-radius: 0 !important;
+    transform: none !important;
+    overflow: hidden !important;
+  }
+  .submenu.limo-life-active > .submenu-head { display: none !important; }
+  .submenu.limo-life-active > .submenu-body {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    padding: 0 0 104px !important;
+    scrollbar-gutter: stable;
+  }
+  .life-dashboard-wrap {
+    width: min(100% - 64px, 1560px);
+    max-width: 1560px;
+    min-height: 100%;
+    margin-inline: auto;
+    padding: 18px 0 40px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: start;
+    align-items: start;
+    gap: 18px;
+    background: var(--bg);
+  }
+  .life-dashboard-wrap > .life-topbar {
+    grid-column: 1 / -1;
+    position: sticky;
+    top: 0;
+    height: 68px;
+    margin: -18px 0 2px;
+    padding: 8px 14px;
+    z-index: 25;
+    border-bottom: 1px solid var(--border);
+  }
+  .life-dashboard-wrap > .life-profile-panel,
+  .life-dashboard-wrap > .life-rooms-hero,
+  .life-dashboard-wrap > .life-id-card,
+  .life-dashboard-wrap > .life-privacy-note {
+    grid-column: 1 / -1;
+  }
+  .life-dashboard-wrap > .life-dash-card {
+    min-width: 0;
+    margin: 0;
+    padding: 20px;
+    border-radius: 22px;
+  }
+  .life-dashboard-wrap .life-pulse-card { grid-column: span 2; }
+  .life-dashboard-wrap .life-network { min-height: 220px; }
+  .life-dashboard-wrap .life-chart { height: 155px; }
+  .life-dashboard-wrap .life-chart-track { height: 112px; }
+  .life-dashboard-wrap .life-moment-preview { min-height: 150px; }
+  .life-dashboard-wrap .life-profile-page {
+    grid-column: 1 / -1;
+    width: min(100%, 1120px);
+    justify-self: center;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr);
+    align-items: start;
+    gap: 18px;
+  }
+  .life-profile-detail-card { min-width: 0; }
+  .life-profile-hero { padding: 34px 26px 24px; }
+  .life-profile-large-avatar { width: 116px; height: 116px; }
+  .life-profile-info { padding: 8px 18px; }
+  .life-profile-qr-card { align-self: start; }
+  .life-dock {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    width: min(560px, calc(100vw - 48px));
+    z-index: 1100;
+    padding: 9px;
+    border-radius: 20px;
+  }
+  .life-dock button { min-height: 52px; font-size: 11px; }
+  .life-dock button i { font-size: 18px; }
+}
+@media (min-width: 1400px) {
+  .life-dashboard-wrap {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .life-dashboard-wrap > .life-topbar,
+  .life-dashboard-wrap > .life-profile-panel,
+  .life-dashboard-wrap > .life-rooms-hero,
+  .life-dashboard-wrap > .life-id-card,
+  .life-dashboard-wrap > .life-privacy-note,
+  .life-dashboard-wrap .life-profile-page { grid-column: 1 / -1; }
+  .life-dashboard-wrap .life-pulse-card { grid-column: span 2; }
+}
+@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+  .life-dashboard-wrap > .life-dash-card,
+  .life-dashboard-wrap > .life-room-link {
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .life-dashboard-wrap > .life-dash-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px color-mix(in srgb, var(--primary) 10%, transparent);
+  }
+}
