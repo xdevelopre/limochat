@@ -20,3 +20,56 @@
 .life-dock{position:fixed;z-index:35;left:50%;bottom:calc(env(safe-area-inset-bottom) + 9px);transform:translateX(-50%);width:min(500px,calc(100% - 24px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:7px 5px;border:1px solid #ffffffb8;border-radius:22px;background:color-mix(in srgb,var(--panel-solid) 88%,transparent);box-shadow:0 9px 28px #294b1b20;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}.life-dock button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:14px;background:transparent;color:var(--muted);padding:6px 3px;font:inherit;font-size:9px;font-weight:800}.life-dock button i{font-size:16px}.life-dock button.active{background:#e8f8dc;color:#2bad12}[data-theme="dark"] .life-dock button.active,[data-theme="night"] .life-dock button.active{background:var(--primary-soft);color:var(--primary)}.life-tabs{display:none!important}
 .life-rooms-hero{padding:19px;border-radius:22px;background:linear-gradient(125deg,#b7f45d,#62b92a);color:#18320e;margin:8px 0 14px}.life-rooms-hero h2{margin:0 0 6px;font-size:22px}.life-rooms-hero p{margin:0;font-size:11px;line-height:1.8}.life-room-link{width:100%;display:flex;align-items:center;gap:11px;padding:14px;margin:9px 0;border:1px solid var(--border);border-radius:17px;background:var(--panel);color:var(--text);text-align:start;font:inherit}.life-room-link>span{width:43px;height:43px;border-radius:14px;display:grid;place-items:center;background:var(--primary-soft);color:var(--primary-dark);font-size:17px}.life-room-link b{font-size:12px}.life-room-link small{flex:1;font-size:10px;color:var(--muted)}.life-room-link>i{color:var(--muted)}
 @media(min-width:560px){.life-dashboard-wrap{padding-left:18px;padding-right:18px}.life-chart{height:120px}.life-moment-preview{min-height:132px}}
+
+
+/* 2.22.1 — match the selected Limo theme across every dashboard surface. */
+html[data-theme="dark"] .life-dashboard-wrap,
+html[data-theme="carbon"] .life-dashboard-wrap{background:var(--bg);color:var(--text);color-scheme:dark}
+html[data-theme="dark"] .life-profile-panel,
+html[data-theme="carbon"] .life-profile-panel{background:linear-gradient(135deg,color-mix(in srgb,var(--panel-solid) 91%,var(--primary) 9%),var(--panel-solid));border-color:var(--border);box-shadow:0 10px 28px rgba(0,0,0,.24)}
+html[data-theme="dark"] .life-profile-avatar,
+html[data-theme="carbon"] .life-profile-avatar{border-color:var(--panel-solid);box-shadow:0 3px 14px rgba(0,0,0,.3)}
+html[data-theme="dark"] .life-pulse-card,
+html[data-theme="carbon"] .life-pulse-card{background:linear-gradient(145deg,color-mix(in srgb,var(--panel-solid) 94%,var(--primary) 6%),var(--panel-solid));border-color:var(--border)}
+html[data-theme="dark"] .life-section-head span,
+html[data-theme="carbon"] .life-section-head span{color:var(--primary)}
+html[data-theme="dark"] .life-chart-track span,
+html[data-theme="carbon"] .life-chart-track span{background:linear-gradient(180deg,var(--primary),color-mix(in srgb,var(--primary) 68%,#15310d));box-shadow:0 3px 12px color-mix(in srgb,var(--primary) 22%,transparent)}
+html[data-theme="dark"] .life-network,
+html[data-theme="carbon"] .life-network{background:radial-gradient(ellipse at center,color-mix(in srgb,var(--primary) 13%,var(--panel-solid)) 0%,var(--panel-solid) 74%)}
+html[data-theme="dark"] .life-network line,
+html[data-theme="carbon"] .life-network line{stroke:color-mix(in srgb,var(--primary) 54%,var(--muted));opacity:.58}
+html[data-theme="dark"] .life-interest-node,
+html[data-theme="carbon"] .life-interest-node{background:var(--panel-solid);border-color:color-mix(in srgb,var(--primary) 32%,var(--border));color:var(--text);box-shadow:0 5px 16px rgba(0,0,0,.28)}
+html[data-theme="dark"] .life-moment-preview,
+html[data-theme="carbon"] .life-moment-preview{background:linear-gradient(155deg,color-mix(in srgb,var(--primary) 18%,var(--panel-solid)),var(--panel-solid));border-color:var(--border);color:var(--text)}
+html[data-theme="dark"] .life-moment-preview:nth-child(3n+2),
+html[data-theme="carbon"] .life-moment-preview:nth-child(3n+2){background:linear-gradient(155deg,#3b3020,var(--panel-solid));color:var(--text)}
+html[data-theme="dark"] .life-moment-preview:nth-child(3n),
+html[data-theme="carbon"] .life-moment-preview:nth-child(3n){background:linear-gradient(155deg,#202f43,var(--panel-solid));color:var(--text)}
+html[data-theme="dark"] .life-moment-add,
+html[data-theme="carbon"] .life-moment-add{background:var(--primary-soft)!important;border-color:color-mix(in srgb,var(--primary) 55%,var(--border));color:var(--primary)}
+html[data-theme="dark"] .life-id-card,
+html[data-theme="carbon"] .life-id-card{background:linear-gradient(115deg,#294b20,#345d28 72%,#27491f);color:#efffe5;border:1px solid color-mix(in srgb,var(--primary) 28%,transparent)}
+html[data-theme="dark"] .life-id-logo,
+html[data-theme="carbon"] .life-id-logo{background:#f6fff0;color:#3b9c1b}
+html[data-theme="dark"] .life-id-card canvas,
+html[data-theme="carbon"] .life-id-card canvas{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.22)}
+html[data-theme="dark"] .life-dock,
+html[data-theme="carbon"] .life-dock{border-color:var(--border);background:color-mix(in srgb,var(--panel-solid) 91%,transparent);box-shadow:0 12px 34px rgba(0,0,0,.42)}
+html[data-theme="dark"] .life-dock button.active,
+html[data-theme="carbon"] .life-dock button.active{background:var(--primary-soft);color:var(--primary)}
+html[data-theme="dark"] .life-room-link,
+html[data-theme="carbon"] .life-room-link{background:var(--panel-solid);border-color:var(--border);color:var(--text)}
+html[data-theme="dark"] .life-room-link>span,
+html[data-theme="carbon"] .life-room-link>span{background:var(--primary-soft);color:var(--primary)}
+html[data-theme="dark"] .life-rooms-hero,
+html[data-theme="carbon"] .life-rooms-hero{background:linear-gradient(125deg,#294c20,#3d6c29);color:#f0ffe6}
+html[data-theme="dark"] .life-premium-tag,
+html[data-theme="carbon"] .life-premium-tag{background:var(--primary-soft);color:var(--primary)}
+html[data-theme="dark"] .life-privacy-note,
+html[data-theme="carbon"] .life-privacy-note{background:var(--primary-soft);color:var(--muted)}
+html[data-theme="dark"] .life-top-action,
+html[data-theme="carbon"] .life-top-action{background:var(--panel-solid);border-color:var(--border);color:var(--text)}
+html[data-theme="dark"] .life-section-head button,
+html[data-theme="carbon"] .life-section-head button{color:var(--primary)}
