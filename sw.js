@@ -137,7 +137,12 @@ self.addEventListener('fetch', event => {
         if (response.ok) await cache.put(request, response.clone());
         return response;
       } catch (_) {
-        const stale = await cache.match(request, { ignoreSearch: true });
+        // Retry URLs add only a transient retry parameter. Prefer the cached
+        // asset for this exact build before considering any older module.
+        const sameBuildUrl = new URL(request.url);
+        sameBuildUrl.searchParams.delete('retry');
+        const sameBuild = await cache.match(sameBuildUrl.href);
+        const stale = sameBuild || await cache.match(request, { ignoreSearch: true });
         return stale || new Response('نسخهٔ فعلی فایل در دسترس نیست؛ فایل ذخیره‌شدهٔ قبلی بارگذاری شد.', {
           status: stale ? 200 : 503,
           headers: { 'Content-Type': 'text/javascript; charset=utf-8' }
