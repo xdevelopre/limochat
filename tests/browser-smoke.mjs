@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const baseURL = process.env.LIMO_TEST_URL || 'https://xdevelopre.github.io/limochat/';
 const artifactDir = path.resolve('browser-test-artifacts');
-const expectedRelease = '2.22.1';
+const expectedRelease = '2.22.2';
 fs.mkdirSync(artifactDir, { recursive: true });
 
 const scenarios = [
