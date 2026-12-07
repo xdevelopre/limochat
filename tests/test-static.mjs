@@ -696,7 +696,7 @@ check('2.20.7 an authenticated cached profile restores the workspace after a Sup
 check('2.20.7 failed chat-list requests fall back to the encrypted device cache',read('src/limo-core.js').includes('getCachedChatList(ownerId)')&&read('src/limo-core.js').includes('isNetworkBootstrapFailure(error)'));
 check('2.20.7 pinned CDN assets remain cached across application releases',read('sw.js').includes("const STATIC_CACHE = 'limo-static-v1'"));
 check('2.20.7 versioned JavaScript modules use a persistent cache and stale fallback when unreachable',read('sw.js').includes("const MODULE_CACHE = 'limo-modules-v1'")&&read('sw.js').includes('cache.match(request, { ignoreSearch: true })'));
-check('2.20.7 manifest description matches the app release',read('manifest.json').includes('نسخه ۲.۲۰.۹'));
+check('2.20.7 manifest description matches the app release',read('manifest.json').includes('نسخه ۲.۲۱.۰'));
 
 
 check('2.20.7 service worker resolves every app-shell path to an absolute URL before Request construction',read('sw.js').includes('new URL(path, self.registration.scope).href')&&!read('sw.js').includes('new Request(path,'));
