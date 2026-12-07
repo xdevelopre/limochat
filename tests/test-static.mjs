@@ -737,5 +737,7 @@ check('2.21.0 selecting an action consumes the action-sheet history entry before
 check('2.21.0 release version and cache IDs agree across HTML, manifest, core and service worker',read('index.html').includes('content="2.21.0"')&&read('manifest.json').includes('Limo Chat 2.21.0')&&read('src/limo-core.js').includes("appVersion: '2.21.0'")&&read('sw.js').includes('limo-chat-v2.21.0-back-report'));
 
 check('2.21.0 message reports are stored in the in-app reports table without redirecting users to Telegram',read('src/limo-core.js').includes("supabase.from('reports').insert(record)")&&!read('src/limo-core.js').includes("window.open(telegramUrl,'_blank','noopener')"));
+check('2.21.0 root browser history is initialized from the actual visible screen after startup',read('index.html').includes("var initialScreen = document.querySelector('.screen.active')")&&read('index.html').includes("current.screen = initialScreen.id.replace('screen-', '')"));
+check('2.21.0 selecting the already active tab does not add a duplicate browser history entry',read('index.html').includes("name !== current.screen || current.submenu || current.overlay"));
 const report = `LimoChat 2.21.0 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
