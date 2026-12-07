@@ -295,7 +295,7 @@ check('2.16.8 service worker uses a fresh accent-fix cache key',sw.includes('lim
 
 const appCenter=read('src/limo-app-center.js');
 const road=read('src/limo-v2-17-5.js'),migration=read('supabase/migrations/20261203120000_limo_v2_17_5_roadmap.sql'),adminPage=read('admin.html');
-check('2.17 App Center loads only for App Center routes',app.includes('limo-app-center.js?build=21806-appcenter')&&app.includes("loadLimoModule('appcenter')")&&appCenter.includes('Limo App Center 2.17.5 ready'));
+check('2.17 App Center loads only for App Center routes',app.includes('limo-app-center.js?build=22205-scheduled-ads')&&app.includes("loadLimoModule('appcenter')")&&appCenter.includes('Limo App Center 2.17.5 ready'));
 check('App Center submenu leaves the persistent bottom navigation visible',read('index.html').includes('inset:0 0 calc(72px + env(safe-area-inset-bottom))')&&read('index.html').includes('id="bottom-nav"'));
 check('App Center content expands to the available viewport and Spotify iframe flexes to fill its player',appCenter.includes('app-center-view')&&appCenter.includes('app-center-music')&&appCenter.includes('la-spotify-frame')&&appCenter.includes('flex:1;width:100%;height:auto!important;min-height:320px'));
 check('2.17 App Center includes four native categories and 20 game entries',(appCenter.includes("['games','🎮','Game Center'")&&appCenter.includes("['shop','🛍️','Shop Center'")&&appCenter.includes("['music','🎵','Music Center'")&&appCenter.includes("['news','📰','News Center'"))&&((appCenter.match(/\['(?:dice|guess|coin|rps|reaction|math|memory|ttt|word|color|tap|higher|parity|sequence|count|typing|maze|lights|shuffle|lucky)'/g)||[]).length===20));
@@ -318,7 +318,7 @@ check('2.17.1 service worker cache is bumped for the new wallpaper release',sw.i
 
 
 check('2.17.4 document title is the clean LimoChat brand without version text',app.includes('<title>LimoChat</title>')&&!/<title>[^<]*2\\.17\\.4/i.test(app.slice(0,1200)));
-check('2.17.4 App Center uses a fresh module build URL',app.includes('limo-app-center.js?build=21806-appcenter'));
+check('2.17.4 App Center uses a fresh module build URL',app.includes('limo-app-center.js?build=22205-scheduled-ads'));
 check('2.17.4 App Center has native app search and persisted recent apps',appCenter.includes('la-app-search')&&appCenter.includes('limo.appcenter.prefs.v1')&&appCenter.includes('la-recent'));
 check('2.17.4 game arcade supports local best-score persistence and complete memory pairs',appCenter.includes('limo.arcade.best.v1')&&appCenter.includes('st.memoryOpen')&&appCenter.includes('همه جفت‌ها پیدا شدند'));
 check('2.17.4 tic-tac-toe has win, draw and computer turns',appCenter.includes("id==='ttt'")&&appCenter.includes('const wins=')&&appCenter.includes('رایانه برنده شد.'));
@@ -775,5 +775,15 @@ check('2.22.4 Limo Space messages migration enforces member RLS and authenticate
 check('2.22.4 Limo Space message migration enables Supabase Realtime without destructive schema changes',spaceMessageMigration.includes('alter publication supabase_realtime add table public.limo_space_messages')&&!/drop\s+table|truncate\s+/i.test(spaceMessageMigration));
 
 check('2.22.4 saved-session bootstrap never reveals welcome before Supabase INITIAL_SESSION',!read('index.html').includes('var welcomeTimer = window.setTimeout')&&read('index.html').includes('Keep the splash visible until Supabase INITIAL_SESSION')&&read('src/limo-core.js').includes("if (event === 'INITIAL_SESSION' && bootstrapPending) finishBootstrap(session)"));
+
+const appAdsMigration=read('supabase/migrations/20261207143000_limo_v2_22_5_app_ads.sql');
+check('2.22.5 App Center shows a live promotional carousel above the app icon grid',appCenter.includes('la-ad-carousel')&&appCenter.includes('la-ad-track')&&appCenter.includes('startAppAdsLiveUpdates();')&&appCenter.indexOf('la-ad-carousel')<appCenter.indexOf('id="la-app-grid"'));
+check('2.22.5 App Center advertisements rotate using per-slide duration and Realtime with polling fallback',appCenter.includes('display_seconds')&&appCenter.includes('scheduleAppAdRotation')&&appCenter.includes("table:'limo_app_ads'")&&appCenter.includes('setInterval(()=>{if(document.visibilityState'));
+check('2.22.5 admin panel can upload, preview, list, activate, deactivate and delete scheduled ads',adminPage.includes('appAdsSection')&&adminPage.includes('appAdImage')&&adminPage.includes('appAdPreview')&&adminPage.includes('loadAppAds')&&adminPage.includes('saveAppAd')&&adminPage.includes('حذف تبلیغ')&&adminPage.includes('غیرفعال‌کردن'));
+check('2.22.5 advertisement schedule validates start/end and supports ordering and display duration',adminPage.includes('new Date(end)<=new Date(start)')&&adminPage.includes('display_seconds:duration')&&adminPage.includes('sort_order:order'));
+check('2.22.5 scheduled ad migration is additive and protects admin writes with RLS',appAdsMigration.includes('create table if not exists public.limo_app_ads')&&appAdsMigration.includes('public.limo_is_admin()')&&appAdsMigration.includes('ends_at > starts_at')&&!/drop\\s+table|truncate\\s+/i.test(appAdsMigration));
+check('2.22.5 advertisement image bucket restricts uploads and deletes to admins',appAdsMigration.includes("values ('limo-app-ads', 'limo-app-ads', true")&&appAdsMigration.includes('limo_app_ads_admin_image_insert')&&appAdsMigration.includes('limo_app_ads_admin_image_delete'));
+check('2.22.5 App Center module uses a fresh scheduled-ads build URL',read('src/limo-core.js').includes('limo-app-center.js?build=22205-scheduled-ads'));
+
 const report = `LimoChat 2.22.4 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
