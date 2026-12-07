@@ -28,6 +28,8 @@ import './limo-life.js?build=22004-fast-start';
   function header(){return '<header class="life-topbar"><button type="button" class="life-top-action" data-life-dash="close" aria-label="'+esc(t('back'))+'"><i class="fa-solid fa-arrow-right"></i></button><div class="life-brand"><span class="life-brand-icon"><i class="fa-solid fa-leaf"></i></span><b>Limo Life</b></div><button type="button" class="life-top-action" data-life-dash="settings" aria-label="'+esc(t('settings'))+'"><i class="fa-solid fa-gear"></i></button></header>';}
   function dock(active){
     const body=$('submenu-body');if(!body)return;
+    const wrap=body.querySelector('.life-wrap');
+    if(wrap&&!wrap.querySelector('.life-topbar'))wrap.insertAdjacentHTML('afterbegin',header());
     body.querySelector('.life-dock')?.remove();
     const nav=document.createElement('nav');nav.className='life-dock';nav.setAttribute('aria-label','Limo Life');
     const items=[['home','fa-house'],['achievements','fa-trophy'],['rooms','fa-users'],['profile','fa-user']];
