@@ -474,6 +474,7 @@
       '.ls-space-meta{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:9px;white-space:nowrap}.ls-space-meta i{font-size:10px}',
       '.ls-empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:11px;line-height:2}.ls-empty i{display:block;font-size:28px;color:var(--primary-dark);margin:0 0 10px}',
       '.ls-space-page{display:flex;flex-direction:column;min-height:0;height:100%;margin:-16px -14px -35px}',
+      '#submenu-body.ls-space-chat-active .ls-space-page{margin:0}',
       '#submenu-body.ls-space-chat-active{display:flex;flex-direction:column;min-height:0;height:0;flex:1 1 0%;overflow:hidden;padding:0}',
       '.ls-chat-bar{display:flex;align-items:center;gap:9px;flex:none;padding:10px 12px;background:var(--panel-solid);border-bottom:1px solid var(--border);min-height:65px}',
       '.ls-chat-back,.ls-chat-action{width:38px;height:38px;flex:none;border:0;border-radius:13px;background:var(--bg);color:var(--text);display:grid;place-items:center;font-size:14px}',
