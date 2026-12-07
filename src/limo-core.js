@@ -422,7 +422,7 @@ const limoModuleDefinitions = {
   core: { file: './limo-v2.js?build=22203-profile-space', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
   workspace: { file: './limo-v2-14.js?build=22201-workspace-retry', global: 'LimoV214', label: 'فضای کاری' },
   roadmap: { file: './limo-v2-17-5.js?build=21806-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
-  appcenter: { file: './limo-app-center.js?build=21806-appcenter', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
+  appcenter: { file: './limo-app-center.js?build=22205-scheduled-ads', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
   locale: { file: './limo-locale.js?build=21918-full-localization', global: 'LimoLocale', label: 'زبان برنامه' },
   life: { file: './limo-life-dashboard.js?build=22203-profile-space', global: 'LimoLife', label: 'Limo Life' }
 };
