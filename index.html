@@ -1000,7 +1000,11 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
       }
       if (current.screen === 'chat-room' && state.screen !== 'chat-room' && original.closeChatRoom) original.closeChatRoom();
       if (state.screen === 'chat-room' && state.chat && original.openChatRoom) {
-        original.openChatRoom.apply(window, state.chat);
+        var currentChatKey = current.chat && current.chat.length ? String(current.chat[0]) : '';
+        var targetChatKey = state.chat.length ? String(state.chat[0]) : '';
+        // Closing a message menu or report selector must not reopen the same
+        // conversation and reset its scroll position or Realtime subscriptions.
+        if (currentChatKey !== targetChatKey) original.openChatRoom.apply(window, state.chat);
       } else if (original.navigateTo) {
         original.navigateTo(state.screen || 'main');
       }
