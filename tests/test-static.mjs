@@ -785,5 +785,16 @@ check('2.22.5 scheduled ad migration is additive and protects admin writes with 
 check('2.22.5 advertisement image bucket restricts uploads and deletes to admins',appAdsMigration.includes("values ('limo-app-ads', 'limo-app-ads', true")&&appAdsMigration.includes('limo_app_ads_admin_image_insert')&&appAdsMigration.includes('limo_app_ads_admin_image_delete'));
 check('2.22.5 App Center module uses a fresh scheduled-ads build URL',read('src/limo-core.js').includes('limo-app-center.js?build=22205-scheduled-ads'));
 
+
+const voiceProfileMigration=read('supabase/migrations/20261207160000_limo_v2_22_6_voice_profile_content.sql');
+check('2.22.6 composer loads only the core module before voice capture',read('src/limo-core.js').includes("await window.ensureLimoV2('core')"));
+check('2.22.6 voice recording requests low-bitrate mono audio and enforces a 200 KiB ceiling',read('src/limo-v2.js').includes('audioBitsPerSecond:6400')&&read('src/limo-v2.js').includes('const VOICE_MAX_BYTES=200*1024')&&read('src/limo-v2.js').includes('const VOICE_STOP_AT_BYTES=156*1024'));
+check('2.22.6 private/global and public-room voice messages use shared compression and upload cleanup',read('src/limo-v2.js').includes('createVoiceCapture(stream)')&&read('src/limo-v2.js').includes('blob.size>VOICE_MAX_BYTES')&&read('src/limo-v2.js').includes('Room voice upload/send failed'));
+check('2.22.6 database and Storage enforce the 200 KiB audio attachment ceiling',voiceProfileMigration.includes('limo_enforce_voice_attachment_size')&&voiceProfileMigration.includes('new.attachment_size>204800')&&voiceProfileMigration.includes('limo_chat_media_voice_200kb_limit')&&voiceProfileMigration.includes('204800'));
+check('2.22.6 profile supports adding 24-hour stories and persistent posts',read('index.html').includes('profile-story-composer')&&read('index.html').includes('profile-post-composer')&&read('src/limo-v2.js').includes('24*60*60*1000'));
+check('2.22.6 profile images are compressed to 500 KiB and stored in private RLS-protected Storage',read('src/limo-v2.js').includes('compressProfileContentImage')&&read('src/limo-v2.js').includes('blob.size<=500*1024')&&voiceProfileMigration.includes("'limo-profile-content','limo-profile-content',false")&&voiceProfileMigration.includes('limo_profile_content_media_insert'));
+check('2.22.6 profile content migration enforces owner mutation and public-profile visibility rules',voiceProfileMigration.includes('alter table public.limo_profile_content enable row level security')&&voiceProfileMigration.includes('user_id=(select auth.uid())')&&voiceProfileMigration.includes('p.public_profile is true'));
+check('2.22.6 new core and feature build URLs are synchronized across HTML and service worker',read('index.html').includes('limo-core.js?build=22206-voice-profile')&&read('sw.js').includes('limo-core.js?build=22206-voice-profile')&&read('src/limo-core.js').includes('limo-v2.js?build=22206-voice-profile'));
+
 const report = `LimoChat 2.22.4 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
