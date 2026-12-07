@@ -3429,9 +3429,6 @@ async function submitReport(report) {
   const {error}=await supabase.from('reports').insert(record);
   if(error){console.error('Report submission:',error);showToast(friendlyMessageError(error));return false;}
   showToast('گزارش '+messageIds.length.toLocaleString('fa-IR')+' پیام ثبت شد.');
-  const text='گزارش پیام در Limo Chat\\nگزارش‌دهنده: @'+currentUserData.username+'\\nکاربر هدف: '+(report.targetName||report.targetUid)+'\\nتعداد پیام: '+messageIds.length+'\\nشناسه‌ها: '+messageIds.join(', ')+'\\nدلیل: '+reason;
-  const telegramUrl='https://t.me/share/url?url='+encodeURIComponent('https://xdevelopre.github.io/limochat/')+'&text='+encodeURIComponent(text);
-  window.open(telegramUrl,'_blank','noopener');
   return true;
 }
 window.reportMessage = message => window.startReportSelection(message);
