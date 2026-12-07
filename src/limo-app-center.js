@@ -13,7 +13,7 @@ function readAppPrefs(){try{return JSON.parse(localStorage.getItem(appPrefsKey)|
 function writeAppPrefs(p){try{localStorage.setItem(appPrefsKey,JSON.stringify(p))}catch{}}
 function openApp(key){const p=readAppPrefs();p.recent=[key,...(p.recent||[]).filter(x=>x!==key)].slice(0,4);writeAppPrefs(p);route(key)}
 
-let appAdsRows=[],appAdsIndex=0,appAdsTimer=0,appAdsChannel=null,appAdsLoadEpoch=0;
+let appAdsRows=[],appAdsIndex=0,appAdsTimer=0,appAdsChannel=null,appAdsPollTimer=0,appAdsLoadEpoch=0;
 function stopAppAdsRotation(){if(appAdsTimer){clearTimeout(appAdsTimer);appAdsTimer=0;}}
 function scheduleAppAdRotation(){
  stopAppAdsRotation();if(appAdsRows.length<2)return;
@@ -50,6 +50,8 @@ function startAppAdsLiveUpdates(){
  void loadAppAds();
  const client=window.LimoCore?.supabase;if(!client)return;
  if(appAdsChannel){try{client.removeChannel(appAdsChannel)}catch{}}
+ if(appAdsPollTimer)clearInterval(appAdsPollTimer);
+ appAdsPollTimer=setInterval(()=>{if(document.visibilityState!=='hidden')void loadAppAds()},45000);
  appAdsChannel=client.channel('limo-app-ads-live')
   .on('postgres_changes',{event:'*',schema:'public',table:'limo_app_ads'},()=>{void loadAppAds()})
   .subscribe();
