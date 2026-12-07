@@ -188,7 +188,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.20.9', buildId: '22009-scheduled-cron' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.21.0', buildId: '22100-back-report' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -419,7 +419,7 @@ window.LimoPerformanceDiagnostics = {
   snapshot: () => ({modules:limoModuleLoadHistory.map(item=>({...item})),longTasks:limoLongTaskHistory.map(item=>({...item})),longTaskSupported:limoLongTaskSupported})
 };
 const limoModuleDefinitions = {
-  core: { file: './limo-v2.js?build=22009-scheduled-cron', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
+  core: { file: './limo-v2.js?build=22100-back-report', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
   workspace: { file: './limo-v2-14.js?build=21806-workspace', global: 'LimoV214', label: 'فضای کاری' },
   roadmap: { file: './limo-v2-17-5.js?build=21806-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
   appcenter: { file: './limo-app-center.js?build=21806-appcenter', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
@@ -2059,7 +2059,7 @@ async function readCachedMessagePage(owner, cacheKey) {
 async function fetchCurrentMessages(chatId, before = null) {
   const table = currentChatType === 'global' ? 'global_messages' : 'messages';
   const owner = currentUserData?.uid;
-  const cacheKey = 'v2.20.9:' + String(currentChatType || 'private') + ':' + String(chatId) + (before ? ':older:' + before.id : '');
+  const cacheKey = 'v2.21.0:' + String(currentChatType || 'private') + ':' + String(chatId) + (before ? ':older:' + before.id : '');
   if (!navigator.onLine && owner && window.LimoOffline && !before) {
     const cached = await readCachedMessagePage(owner, cacheKey);
     if (cached) return cached;
@@ -2622,7 +2622,7 @@ window.openMessageActions = message => {
   if(message.text)items.push(['fa-language','ترجمه پیام',()=>window.translateLimoMessage(message)]);
   if(currentChatType==='private')items.push(['fa-thumbtack',message.isPinned?'برداشتن سنجاق پیام':'سنجاق پیام',window.toggleActiveMessagePin]);
   if(message.senderId===currentUserData.uid)items.push(['fa-pen','ویرایش پیام',window.editActiveMessage],['fa-trash','حذف پیام',window.deleteActiveMessage]);
-  else items.push(['fa-flag','انتخاب پیام‌ها برای گزارش',()=>window.startReportSelection(message)]);
+  else items.push(['fa-flag','گزارش پیام',()=>window.startReportSelection(message)]);
   showActionSheet('گزینه‌های پیام',items,message);
 };
 window.openForwardPicker = () => {
@@ -2668,7 +2668,7 @@ function showActionSheet(title, items, reactionMessage = null) {
     const picker=document.createElement('div');picker.className='message-reaction-picker';picker.setAttribute('aria-label','انتخاب واکنش');
     ['❤️','😂','👍','👎','😮','😢','🔥','🥰','😁','👏','🙏','🎉'].forEach(emoji=>{const b=document.createElement('button');b.type='button';b.textContent=emoji;b.title=emoji;b.addEventListener('click',()=>{window.closeActionMenu();void applyReactionToMessage(reactionMessage,emoji);});picker.append(b);});root.append(picker);
   }
-  items.forEach(([icon,label,fn])=>{const row=document.createElement('button');row.type='button';row.className='action-row'+(label.includes('حذف')||label.includes('گزارش')?' danger':'');const i=document.createElement('i');i.className='fa-solid '+icon;const span=document.createElement('span');span.textContent=label;row.append(i,span);row.addEventListener('click',()=>{window.closeActionMenu();fn();});root.appendChild(row);});
+  items.forEach(([icon,label,fn])=>{const row=document.createElement('button');row.type='button';row.className='action-row'+(label.includes('حذف')||label.includes('گزارش')?' danger':'');const i=document.createElement('i');i.className='fa-solid '+icon;const span=document.createElement('span');span.textContent=label;row.append(i,span);row.addEventListener('click',()=>{window.closeActionMenu(true);fn();});root.appendChild(row);});
   $('action-overlay').classList.add('show');
 }
 const limoTranslationCache=new Map();
