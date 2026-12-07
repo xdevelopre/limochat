@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="limo-version" content="2.20.9">
+<meta name="limo-version" content="2.21.0">
 <meta name="theme-color" content="#a7ef45">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" id="limo-favicon" href="./favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://zvgpqakgaudtrxjgsrfk.supabase.co" crossorigin>
-<link rel="modulepreload" href="./src/limo-core.js?build=22009-scheduled-cron" crossorigin fetchpriority="high">
+<link rel="modulepreload" href="./src/limo-core.js?build=22100-back-report" crossorigin fetchpriority="high">
 <!-- Font uses font-display:swap; do not make a large optional font compete with the critical app module. -->
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" as="style" crossorigin="anonymous" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"></noscript>
@@ -825,7 +825,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
         <span class="tg-settings-icon tg-green"><i class="fa-solid fa-shield-halved"></i></span><span class="tg-settings-row-copy"><b>حریم خصوصی</b><small>اطلاعات و کنترل‌های امنیتی حساب</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
     </section>
-    <div class="tg-settings-version">LimoChat 2.20.9<br><small>پیام‌رسان لیمو چت</small></div>
+    <div class="tg-settings-version">LimoChat 2.21.0<br><small>پیام‌رسان لیمو چت</small></div>
   </div>
 </section>
   <section id="screen-profile" class="screen"><header class="topbar"><button class="icon-btn" onclick="switchTab('settings')" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title" style="color:var(--text);font-size:19px">پروفایل من</div><button class="icon-btn" onclick="openSubMenu('account')" aria-label="ویرایش پروفایل"><i class="fa-solid fa-pen"></i></button></header><div class="profile-page-scroll"><div class="profile-hero-card"><button type="button" class="profile-avatar-button" onclick="openProfileAvatarPicker()" aria-label="تغییر تصویر پروفایل"><div class="avatar profile-page-avatar" id="profile-page-avatar">ل</div><span class="profile-camera-badge"><i class="fa-solid fa-camera"></i></span></button><h1 class="profile-hero-name" id="profile-page-name">کاربر لیمو</h1><p class="profile-hero-username" id="profile-page-username">@user</p><p class="profile-hero-bio" id="profile-page-bio">برای معرفی خود، بیوگرافی اضافه کنید.</p><span class="profile-status-pill" id="profile-page-status"><i class="fa-solid fa-user-check"></i> حساب رایگان</span><div class="profile-action-grid"><button class="btn" onclick="openSubMenu('account')"><i class="fa-solid fa-user-pen"></i> ویرایش پروفایل</button><button class="btn outline" onclick="shareMyProfile()"><i class="fa-solid fa-share-nodes"></i> اشتراک‌گذاری</button></div></div><div class="profile-info-card"><div class="profile-info-row"><span>نام نمایشی</span><b id="profile-info-name">—</b></div><div class="profile-info-row"><span>آیدی کاربری</span><b id="profile-info-username" dir="ltr">—</b></div><div class="profile-info-row"><span>شناسه Limo</span><b id="profile-info-id" dir="ltr">—</b></div><div class="profile-info-row"><span>وضعیت اشتراک</span><b id="profile-info-premium">رایگان</b></div></div><div id="profile-avatar-access" class="profile-avatar-premium-note"></div><button class="btn outline full" onclick="openSubMenu('premium')"><i class="fa-solid fa-crown"></i> امکانات اشتراک ویژه</button></div></section>
@@ -940,14 +940,14 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 })();
 </script>
 <script src="./src/offline.js"></script>
-<script type="module" src="./src/limo-core.js?build=22009-scheduled-cron" onerror="window.__limoShowBootRecovery?.('بارگذاری هسته برنامه ناموفق شد. اتصال اینترنت را بررسی و دوباره تلاش کن.')"></script>
+<script type="module" src="./src/limo-core.js?build=22100-back-report" onerror="window.__limoShowBootRecovery?.('بارگذاری هسته برنامه ناموفق شد. اتصال اینترنت را بررسی و دوباره تلاش کن.')"></script>
 
 
 
 
 
 <script>
-/* Limo Chat 2.19.4: browser history mirrors in-app navigation. */
+/* Limo Chat 2.21.0: unified browser, Android WebView and in-app back navigation. */
 (function () {
   'use strict';
   var KEY = '__limoNav';
@@ -960,7 +960,8 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
     submenu: null,
     appPage: null,
     gameId: null,
-    chat: null
+    chat: null,
+    overlay: null
   };
   function copyState(patch) {
     current = Object.assign({}, current, patch || {});
@@ -992,6 +993,10 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
     if (!state || !state[KEY]) return;
     restoring = true;
     try {
+      if (current.overlay && current.overlay !== state.overlay) {
+        if (current.overlay === 'message-actions' && original.closeActionMenu) original.closeActionMenu();
+        if (current.overlay === 'report-selection' && original.cancelReportSelection) original.cancelReportSelection();
+      }
       if (current.screen === 'chat-room' && state.screen !== 'chat-room' && original.closeChatRoom) original.closeChatRoom();
       if (state.screen === 'chat-room' && state.chat && original.openChatRoom) {
         original.openChatRoom.apply(window, state.chat);
@@ -1005,7 +1010,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
       } else if (original.closeSubMenu) {
         original.closeSubMenu();
       }
-      current = Object.assign({}, state);
+      current = Object.assign({ overlay: null }, state);
       if (state.appPage && state.submenu === 'appcenter') {
         Promise.resolve(submenuPending).then(function () {
           restoreAppPage(state);
@@ -1016,13 +1021,13 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
     }
   }
   document.addEventListener('DOMContentLoaded', function () {
-    ['navigateTo','switchTab','openSubMenu','closeSubMenu','openChatRoom','closeChatRoom'].forEach(function (name) {
+    ['navigateTo','switchTab','openSubMenu','closeSubMenu','openChatRoom','closeChatRoom','openMessageActions','closeActionMenu','startReportSelection','cancelReportSelection'].forEach(function (name) {
       if (typeof window[name] === 'function') original[name] = window[name];
     });
     if (original.navigateTo) {
       window.navigateTo = function (name) {
         if (!restoring && !switching && name !== current.screen) {
-          copyState({ screen: name, submenu: null, appPage: null, gameId: null, chat: name === 'chat-room' ? pendingChat : null });
+          copyState({ screen: name, submenu: null, appPage: null, gameId: null, chat: name === 'chat-room' ? pendingChat : null, overlay: null });
         }
         return original.navigateTo.apply(this, arguments);
       };
@@ -1031,7 +1036,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
       window.switchTab = function (name, element) {
         if (!restoring) {
           if (original.closeSubMenu) original.closeSubMenu();
-          copyState({ screen: name, submenu: null, appPage: null, gameId: null, chat: null });
+          copyState({ screen: name, submenu: null, appPage: null, gameId: null, chat: null, overlay: null });
         }
         switching = true;
         try { return original.switchTab.call(this, name, element); }
@@ -1040,7 +1045,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
     }
     if (original.openSubMenu) {
       window.openSubMenu = function (key) {
-        if (!restoring) copyState({ submenu: key, appPage: key === 'appcenter' ? 'home' : null, gameId: null });
+        if (!restoring) copyState({ submenu: key, appPage: key === 'appcenter' ? 'home' : null, gameId: null, overlay: null });
         return original.openSubMenu.apply(this, arguments);
       };
     }
@@ -1065,6 +1070,40 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
       window.closeChatRoom = function () {
         if (!restoring && current.screen === 'chat-room' && history.state && history.state[KEY]) return history.back();
         return original.closeChatRoom.apply(this, arguments);
+      };
+    }
+    if (original.openMessageActions) {
+      window.openMessageActions = function (message) {
+        if (!restoring && current.overlay !== 'message-actions') copyState({ overlay: 'message-actions', messageId: String(message?.id || '') });
+        return original.openMessageActions.apply(this, arguments);
+      };
+    }
+    if (original.closeActionMenu) {
+      window.closeActionMenu = function (forAction) {
+        if (!restoring && current.overlay === 'message-actions' && history.state && history.state[KEY]) {
+          if (forAction === true) {
+            current = Object.assign({}, current, { overlay: null, messageId: null });
+            try { history.replaceState(Object.assign({ [KEY]: true }, current), '', location.href); } catch (error) { console.warn('Limo overlay history replace failed:', error); }
+            return original.closeActionMenu.apply(this, arguments);
+          }
+          return history.back();
+        }
+        return original.closeActionMenu.apply(this, arguments);
+      };
+    }
+    if (original.startReportSelection) {
+      window.startReportSelection = function (message) {
+        if (!restoring) copyState({ overlay: 'report-selection', messageId: String(message?.id || '') });
+        return original.startReportSelection.apply(this, arguments);
+      };
+    }
+    if (original.cancelReportSelection) {
+      window.cancelReportSelection = function () {
+        if (!restoring && current.overlay === 'report-selection') {
+          current = Object.assign({}, current, { overlay: null, messageId: null });
+          try { history.replaceState(Object.assign({ [KEY]: true }, current), '', location.href); } catch (error) { console.warn('Limo report history replace failed:', error); }
+        }
+        return original.cancelReportSelection.apply(this, arguments);
       };
     }
     var body = document.getElementById('submenu-body');
