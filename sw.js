@@ -1,4 +1,4 @@
-const CACHE_NAME = 'limo-chat-v2.22.4-profile-space';
+const CACHE_NAME = 'limo-chat-v2.22.4-apps-ads-carousel';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
 const CORE_ENTRY = './src/limo-core.js?build=22206-voice-profile';
@@ -11,6 +11,8 @@ const APP_SHELL = [
   './reset-password.html',
   './offline.html',
   './src/offline.js',
+  './src/limo-app-ads.js?build=22209-apps-tab-ads',
+  './src/limo-app-ads.css?build=22209-apps-tab-ads',
   CORE_ENTRY,
   './src/limo-logger.js?build=21812-logger',
   './src/limo-v2.js?build=22206-voice-profile',
@@ -108,7 +110,7 @@ self.addEventListener('fetch', event => {
   }
 
   const isNavigation = request.mode === 'navigate';
-  const isCode = /\/(index\.html|offline\.html|manifest\.json|sw\.js|offline\.js|limo-core\.js|limo-motion\.css|limo-v2\.js|limo-v2-14\.js|limo-app-center\.js|limo-v2-17-5\.js|limo-locale\.js|limo-logger\.js|limo-admin-logs\.js|limo-life\.js|limo-life-dashboard\.js|limo-life-dashboard\.css)$/.test(url.pathname);
+  const isCode = /\/(index\.html|offline\.html|manifest\.json|sw\.js|offline\.js|limo-core\.js|limo-motion\.css|limo-v2\.js|limo-v2-14\.js|limo-app-center\.js|limo-v2-17-5\.js|limo-locale\.js|limo-logger\.js|limo-admin-logs\.js|limo-app-ads\.js|limo-app-ads\.css|limo-life\.js|limo-life-dashboard\.js|limo-life-dashboard\.css)$/.test(url.pathname);
   const isVersionedModule = isCode && /\.js$/.test(url.pathname) && url.searchParams.has('build');
 
   if (isNavigation) {
