@@ -297,7 +297,7 @@ check('2.16.6 font uses swap rendering and static icon CDN cache is retained',re
 
 check('2.16.6 New Message launcher is assigned inside the Supabase app module, not a late classic script',app.includes('window.openCreateMenu=()=>window.openNewMessagePage()')&&app.indexOf('window.openCreateMenu=()=>window.openNewMessagePage()')<app.indexOf('window.LimoCore = {')&&!app.includes('let newMessageContacts=[]'));
 check('2.16.6 New Message page uses module-scoped account and Supabase state',app.includes('async function loadNewMessageContacts()')&&app.includes('supabase.from(\'limo_contacts\')')&&app.includes('currentUserData.uid'));
-check('2.16.6 group and channel buttons call an exposed module dialog',app.includes('window.openCommunityCreateDialog = openCommunityCreateDialog')&&app.includes('window.openCommunityCreateDialog(\'group\')'));
+check('2.16.6 group and channel buttons call an exposed module dialog',app.includes('window.openCommunityCreateDialog=openCommunityCreateDialog')&&app.includes('window.openCommunityCreateDialog(\'group\')'));
 check('2.16.6 chat wallpapers and theme presets share authenticated module scope',app.includes('const chatThemePresets =')&&app.includes('window.pickChatTheme =')&&app.includes('window.applyChatWallpaper ='));
 check('2.16.6 New Message screen is excluded from bottom navigation display',app.includes("'new-message', 'global-search'"));
 
