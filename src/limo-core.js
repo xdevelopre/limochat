@@ -196,7 +196,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.9', buildId: '22203-profile-space' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.9', buildId: '22209-telegram-community' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -508,7 +508,7 @@ window.LimoPerformanceDiagnostics = {
   snapshot: () => ({modules:limoModuleLoadHistory.map(item=>({...item})),longTasks:limoLongTaskHistory.map(item=>({...item})),longTaskSupported:limoLongTaskSupported})
 };
 const limoModuleDefinitions = {
-  core: { file: './limo-v2.js?build=22206-voice-profile', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
+  core: { file: './limo-v2.js?build=22209-telegram-community', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
   workspace: { file: './limo-v2-14.js?build=22201-workspace-retry', global: 'LimoV214', label: 'فضای کاری' },
   roadmap: { file: './limo-v2-17-5.js?build=21806-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
   appcenter: { file: './limo-app-center.js?build=22207-scheduled-ads-editor-orientation', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
@@ -2286,6 +2286,7 @@ window.openChatRoom = async (id, name, avatar, participants = [], type = null, c
       if(currentChatId!==id)return;
       currentChatParticipants=(data||[]).map(row=>row.user_id);
       updateCallButton();
+      $('room-status').textContent = currentChatKind === 'group' ? ('گروه · ' + currentChatParticipants.length + ' عضو') : currentChatKind === 'channel' ? ('کانال · ' + currentChatParticipants.length + ' عضو') : 'گفتگوی خصوصی';
       refreshPresence();
     }).catch(error=>{
       console.warn('Chat participants could not be refreshed:',error);
@@ -3068,7 +3069,7 @@ async function hydrateCommunityAvatars(rows){
    row.avatarUrl=data.signedUrl;communityAvatarUrlCache.set(row.avatarPath,{url:data.signedUrl,expiresAt:Date.now()+50*60*1000});changed=true;
   }catch(error){console.warn('Community avatar signing:',error);}
  }));
- if(changed&&currentUserData){lastChatListSig='';renderChatList(rows);if(String(currentChatId||'')===String(rows.find(x=>x.avatarPath&&x.avatarUrl)?.id||'')){const active=rows.find(x=>String(x.id)===String(currentChatId));if(active){currentChatAvatar=active.avatarUrl||currentChatAvatar;createAvatar($('room-avatar'),currentChatAvatar);}}}
+ if(changed&&currentUserData){lastChatListSig='';renderChatList(rows);const active=rows.find(x=>String(x.id)===String(currentChatId));if(active?.avatarUrl){currentChatAvatar=active.avatarUrl;createAvatar($('room-avatar'),currentChatAvatar);}}
 }
 async function handleCommunityInvite(){
  if(communityInviteHandled||!currentUserData||!window.location?.search)return;
@@ -3110,8 +3111,8 @@ function renderCommunityInfo(){
  let overlay=$('community-detail-overlay');if(!overlay){overlay=document.createElement('div');overlay.id='community-detail-overlay';overlay.className='community-detail-overlay';document.body.append(overlay);}
  const autoLabel=communityAutoDeleteOptions.find(x=>x.value===Number(row.auto_delete_seconds||0))?.label||'خاموش';
  const avatar=state.avatarUrl?'<img src="'+safe(state.avatarUrl)+'" alt="">':'<span>'+safe((row.name||noun).slice(0,1))+'</span>';
- const invite=communityInviteHref(row);
- overlay.innerHTML='<section class="community-info-page"><header class="community-info-toolbar"><button type="button" data-info-close aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><span>'+noun+'</span><span class="community-toolbar-spacer"></span>'+(canManage?'<button type="button" data-info-edit aria-label="ویرایش"><i class="fa-solid fa-pen"></i></button>':'')+'<button type="button" data-info-more aria-label="بیشتر"><i class="fa-solid fa-ellipsis-vertical"></i></button></header><div class="community-info-scroll"><div class="community-info-hero"><div class="community-info-avatar">'+avatar+'</div><h1>'+safe(row.name)+'</h1><p>'+state.members.length+' '+(channel?'مشترک':'عضو')+'</p>'+(row.description?'<div class="community-info-description">'+safe(row.description)+'</div>':'')+'</div><div class="community-info-actions"><button type="button" data-info-message><i class="fa-solid fa-message"></i><b>پیام</b></button><button type="button" data-info-mute><i class="fa-solid fa-bell-slash"></i><b>بی‌صدا</b></button><button type="button" data-info-story><i class="fa-solid fa-circle-plus"></i><b>افزودن استوری</b></button><button type="button" data-info-leave><i class="fa-solid fa-arrow-right-from-bracket"></i><b>خروج</b></button></div><button type="button" class="community-invite-card" data-info-invite><span><b>'+safe(invite.replace(location.origin,''))+'</b><small>لینک دعوت · لمس برای کپی</small></span><i class="fa-solid fa-qrcode"></i></button>'+(canManage?'<button type="button" class="community-add-members" data-info-add><i class="fa-solid fa-user-plus"></i><b>افزودن اعضا</b></button>':'')+'<div class="community-info-settings"><div><span>نوع '+noun+'</span><b>'+(row.is_public?'عمومی':'خصوصی')+'</b></div>'+(channel?'':'<div><span>حذف خودکار پیام‌ها</span><b>'+autoLabel+'</b></div>')+'<div><span>شناسه دعوت</span><b>'+safe(row.invite_code||'—')+'</b></div></div><div class="community-info-tabs" role="tablist"><button type="button" data-info-tab="members" class="'+(state.tab==='members'?'active':'')+'">اعضا</button><button type="button" data-info-tab="media" class="'+(state.tab==='media'?'active':'')+'">رسانه</button><button type="button" data-info-tab="files" class="'+(state.tab==='files'?'active':'')+'">فایل‌ها</button><button type="button" data-info-tab="links" class="'+(state.tab==='links'?'active':'')+'">پیوندها</button><button type="button" data-info-tab="gifs" class="'+(state.tab==='gifs'?'active':'')+'">GIF</button></div><div class="community-info-tab-content" id="community-info-tab-content"></div></div></section>';
+ const invite=communityInviteHref(row),muted=getSet('limo_muted_chats_'+currentUserData.uid).has(row.id);
+ overlay.innerHTML='<section class="community-info-page"><header class="community-info-toolbar"><button type="button" data-info-close aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><span>'+noun+'</span><span class="community-toolbar-spacer"></span>'+(canManage?'<button type="button" data-info-edit aria-label="ویرایش"><i class="fa-solid fa-pen"></i></button>':'')+'<button type="button" data-info-more aria-label="بیشتر"><i class="fa-solid fa-ellipsis-vertical"></i></button></header><div class="community-info-scroll"><div class="community-info-hero"><div class="community-info-avatar">'+avatar+'</div><h1>'+safe(row.name)+'</h1><p>'+state.members.length+' '+(channel?'مشترک':'عضو')+'</p>'+(row.description?'<div class="community-info-description">'+safe(row.description)+'</div>':'')+'</div><div class="community-info-actions"><button type="button" data-info-message><i class="fa-solid fa-message"></i><b>پیام</b></button><button type="button" data-info-mute><i class="fa-solid fa-bell'+(muted?'':'-slash')+'"></i><b>'+(muted?'فعال‌کردن صدا':'بی‌صدا')+'</b></button><button type="button" data-info-story><i class="fa-solid fa-circle-plus"></i><b>افزودن استوری</b></button><button type="button" data-info-leave><i class="fa-solid fa-arrow-right-from-bracket"></i><b>خروج</b></button></div><button type="button" class="community-invite-card" data-info-invite><span><b>'+safe(invite.replace(location.origin,''))+'</b><small>لینک دعوت · لمس برای کپی</small></span><i class="fa-solid fa-qrcode"></i></button>'+(canManage?'<button type="button" class="community-add-members" data-info-add><i class="fa-solid fa-user-plus"></i><b>افزودن اعضا</b></button>':'')+'<div class="community-info-settings"><div><span>نوع '+noun+'</span><b>'+(row.is_public?'عمومی':'خصوصی')+'</b></div>'+(channel?'':'<div><span>حذف خودکار پیام‌ها</span><b>'+autoLabel+'</b></div>')+'<div><span>شناسه دعوت</span><b>'+safe(row.invite_code||'—')+'</b></div></div><div class="community-info-tabs" role="tablist"><button type="button" data-info-tab="members" class="'+(state.tab==='members'?'active':'')+'">اعضا</button><button type="button" data-info-tab="media" class="'+(state.tab==='media'?'active':'')+'">رسانه</button><button type="button" data-info-tab="files" class="'+(state.tab==='files'?'active':'')+'">فایل‌ها</button><button type="button" data-info-tab="links" class="'+(state.tab==='links'?'active':'')+'">پیوندها</button><button type="button" data-info-tab="gifs" class="'+(state.tab==='gifs'?'active':'')+'">GIF</button></div><div class="community-info-tab-content" id="community-info-tab-content"></div></div></section>';
  overlay.querySelector('[data-info-close]').onclick=communityDetailClose;
  overlay.querySelector('[data-info-message]').onclick=communityDetailClose;
  overlay.querySelector('[data-info-story]').onclick=()=>{communityDetailClose();void openOwnStoryComposer();};
@@ -3119,7 +3120,7 @@ function renderCommunityInfo(){
   const key='limo_muted_chats_'+currentUserData.uid,set=getSet(key),muted=set.has(row.id);
   if(muted)set.delete(row.id);else set.add(row.id);saveSet(key,set);
   overlay.querySelector('[data-info-mute] b').textContent=muted?'بی‌صدا':'فعال‌کردن صدا';
-  overlay.querySelector('[data-info-mute] i').className=muted?'fa-solid fa-bell':'fa-solid fa-bell-slash';
+  overlay.querySelector('[data-info-mute] i').className=muted?'fa-solid fa-bell-slash':'fa-solid fa-bell';
   showToast(muted?'اعلان‌های گفتگو فعال شد.':'گفتگو بی‌صدا شد.');
  };
  overlay.querySelector('[data-info-invite]').onclick=async()=>{
