@@ -143,6 +143,10 @@ let currentChatParticipants = [];
 let chatChannel = null;
 let notificationChannel = null;
 let notificationFeedChannel = null;
+let notificationSeenIds = new Set();
+let notificationProfileCache = new Map();
+let notificationDeepLinkConsumed = false;
+let notificationToastRoot = null;
 let messageChannel = null;
 let incomingCallChannel = null;
 let callChannel = null;
@@ -171,7 +175,7 @@ let currentSessionUid = null;
 let bootstrapPending = true;
 let splashStartedAt = Date.now();
 let bootstrapTimer = null;
-let userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, autoTranslate: false, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, theme: 'aero', primary: '#91d832', textScale: 1, fontFamily: 'Vazirmatn' };
+let userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, autoTranslate: false, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, notifyPrivate: true, notifyGroups: true, notifyChannels: true, notifyGlobal: true, theme: 'aero', primary: '#91d832', textScale: 1, fontFamily: 'Vazirmatn' };
 const DEFAULT_ACCENT = '#91d832';
 let channelSeq = 0;
 const uniqueTopic = base => `${base}-${++channelSeq}-${Math.random().toString(36).slice(2, 6)}`;
@@ -655,14 +659,152 @@ function friendlyChatError(error) {
   return 'ساخت گفتگو انجام نشد. لطفاً دوباره تلاش کنید.';
 }
 
-function showNotification(title, body, iconUrl = null, tag = 'limo-message') {
-  if (!userPrefs.notifications || !('Notification' in window) || Notification.permission !== 'granted') return;
-    try {
-    const options = { body: userPrefs.notificationPreview === false ? 'پیام جدید دریافت شد' : String(body || 'پیام جدید دریافت شد').slice(0, 180), icon: iconUrl || './icon-192.png', badge: './icon-192.png', tag, renotify: false, timestamp: Date.now(), data: { url: './' } };
-    if (navigator.serviceWorker?.controller) navigator.serviceWorker.ready.then(reg => reg.showNotification(title || 'پیام جدید', options)).catch(() => new Notification(title || 'پیام جدید', options));
-    else new Notification(title || 'پیام جدید', options);
-  } catch (error) { console.warn('Browser notification failed:', error); }
+function showNotification(title, body, iconUrl = null, tag = 'limo-message', targetUrl = './') {
+  if (!userPrefs.notifications || !('Notification' in window) || Notification.permission !== 'granted') return false;
+  const safeBody = userPrefs.notificationPreview === false ? 'پیام جدید دریافت شد' : String(body || 'پیام جدید دریافت شد').slice(0, 180);
+  const options = {
+    body: safeBody,
+    icon: iconUrl || './icon-192.png',
+    badge: './icon-192.png',
+    tag: String(tag || 'limo-message').slice(0, 120),
+    renotify: false,
+    timestamp: Date.now(),
+    data: { url: targetUrl || './' },
+    dir: 'auto',
+    lang: userPrefs.locale || 'fa'
+  };
+  try {
+    if (navigator.serviceWorker?.ready) {
+      navigator.serviceWorker.ready.then(reg => reg.showNotification(title || 'پیام جدید', options)).catch(() => {
+        const notice = new Notification(title || 'پیام جدید', options);
+        notice.onclick = () => { window.focus(); location.href = targetUrl || './'; };
+      });
+    } else {
+      const notice = new Notification(title || 'پیام جدید', options);
+      notice.onclick = () => { window.focus(); location.href = targetUrl || './'; };
+    }
+  } catch (error) { console.warn('Browser notification failed:', error); return false; }
   if (userPrefs.notificationSound !== false) playMessageAlert();
+  return true;
+}
+function notificationMessagePreview(row) {
+  const attachment = row?.attachment_type === 'audio' ? 'پیام صوتی' :
+    row?.attachment_type === 'video' ? 'ویدئو' :
+    (row?.attachment_type === 'image' || row?.image_path) ? 'تصویر' :
+    (row?.attachment_type === 'file' || row?.attachment_path) ? (row?.attachment_name ? 'فایل: ' + row.attachment_name : 'فایل پیوست') : '';
+  return String(row?.text || attachment || 'پیام جدید دریافت شد').slice(0, 180);
+}
+async function resolveIncomingNotificationContext(row, table) {
+  const chatKey = table === 'global_messages' ? 'global' : String(row?.chat_id || '');
+  if (chatKey === 'global') return { chatKey, name: 'گفتگوی عمومی', kind: 'global', avatar: './logo.svg' };
+  const cached = chatListCache.find(chat => String(chat.id) === chatKey);
+  if (cached) return {
+    chatKey,
+    name: cached.name || 'گفتگو',
+    kind: cached.chatKind || 'private',
+    avatar: cached.avatar || './icon-192.png',
+    participants: cached.participants || [],
+    type: cached.type || 'private'
+  };
+  try {
+    const { data, error } = await supabase.from('chats').select('name,chat_type').eq('id', chatKey).maybeSingle();
+    if (!error && data) return {
+      chatKey,
+      name: data.name || (data.chat_type === 'channel' ? 'کانال' : 'گروه'),
+      kind: data.chat_type || 'private',
+      avatar: './icon-192.png',
+      participants: [],
+      type: 'private'
+    };
+  } catch (error) { console.warn('Notification chat context:', error?.message || error); }
+  return { chatKey, name: 'گفتگوی خصوصی', kind: 'private', avatar: './icon-192.png', participants: [], type: 'private' };
+}
+async function getNotificationSender(row) {
+  if (row?.sender_name === 'کاربر ناشناس') return { name: 'کاربر ناشناس', avatar: './icon-192.png' };
+  const senderId = String(row?.sender_id || '');
+  if (!senderId) return { name: row?.sender_name || 'کاربر جدید', avatar: './icon-192.png' };
+  if (notificationProfileCache.has(senderId)) return notificationProfileCache.get(senderId);
+  let profile = { name: row?.sender_name || 'کاربر جدید', avatar: './icon-192.png' };
+  try {
+    const { data } = await supabase.from('profiles').select('display_name,username,avatar_url').eq('id', senderId).maybeSingle();
+    if (data) profile = {
+      name: data.display_name || data.username || profile.name,
+      avatar: data.avatar_url || './icon-192.png'
+    };
+  } catch (error) { console.warn('Notification sender profile lookup:', error?.message || error); }
+  notificationProfileCache.set(senderId, profile);
+  if (notificationProfileCache.size > 120) notificationProfileCache.delete(notificationProfileCache.keys().next().value);
+  return profile;
+}
+function notificationCategoryEnabled(kind) {
+  if (kind === 'group') return userPrefs.notifyGroups !== false;
+  if (kind === 'channel') return userPrefs.notifyChannels !== false;
+  if (kind === 'global') return userPrefs.notifyGlobal !== false;
+  return userPrefs.notifyPrivate !== false;
+}
+function notificationTargetUrl(chatKey, messageId) {
+  const target = new URL('./', location.href);
+  target.searchParams.set('chat', chatKey || 'global');
+  if (messageId) target.searchParams.set('message', String(messageId));
+  return target.href;
+}
+async function openNotificationChat(chatKey) {
+  if (chatKey === 'global') return window.openChatRoom?.('global', 'گفتگوی عمومی', './logo.svg', [], 'global');
+  if (chatKey === 'bot') return window.openChatRoom?.('bot', 'لیمو بات', './logo.svg', [], 'bot');
+  let chat = chatListCache.find(item => String(item.id) === String(chatKey));
+  if (!chat) {
+    await loadChatList();
+    chat = chatListCache.find(item => String(item.id) === String(chatKey));
+  }
+  if (!chat) return showToast('این گفتگو دیگر در فهرست حساب شما نیست.');
+  return window.openChatRoom?.(chat.id, chat.name, chat.avatar, chat.participants || [], chat.type || 'private');
+}
+function showIncomingMessageToast({ title, sender, body, chatKey, avatar }) {
+  if (!notificationToastRoot) {
+    notificationToastRoot = document.createElement('div');
+    notificationToastRoot.className = 'limo-incoming-toast-root';
+    notificationToastRoot.setAttribute('aria-live', 'polite');
+    notificationToastRoot.setAttribute('aria-relevant', 'additions');
+    document.body.append(notificationToastRoot);
+  }
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'limo-incoming-toast';
+  const picture = document.createElement('span');
+  picture.className = 'limo-incoming-toast-avatar';
+  if (avatar && /^https:\/\//i.test(avatar)) {
+    const img = document.createElement('img'); img.src = avatar; img.alt = ''; img.referrerPolicy = 'no-referrer'; picture.append(img);
+  } else {
+    const img = document.createElement('img'); img.src = './icon-192.png'; img.alt = ''; picture.append(img);
+  }
+  const copy = document.createElement('span'); copy.className = 'limo-incoming-toast-copy';
+  const heading = document.createElement('b'); heading.textContent = title || 'پیام جدید';
+  const detail = document.createElement('small'); detail.textContent = sender && title !== sender ? sender : 'پیام جدید';
+  const preview = document.createElement('span'); preview.className = 'limo-incoming-toast-preview';
+  preview.textContent = userPrefs.notificationPreview === false ? 'پیام جدید دریافت شد' : String(body || 'پیام جدید دریافت شد').slice(0, 140);
+  copy.append(heading, detail, preview);
+  const close = document.createElement('span'); close.className = 'limo-incoming-toast-close'; close.textContent = '×'; close.setAttribute('aria-hidden', 'true');
+  card.append(picture, copy, close);
+  card.addEventListener('click', () => { card.remove(); void openNotificationChat(chatKey); });
+  notificationToastRoot.prepend(card);
+  while (notificationToastRoot.children.length > 4) notificationToastRoot.lastElementChild.remove();
+  window.setTimeout(() => card.remove(), 6500);
+  if (userPrefs.notificationSound !== false) playMessageAlert();
+}
+async function consumeNotificationDeepLink() {
+  if (notificationDeepLinkConsumed || !currentUserData || !window.openChatRoom) return;
+  const params = new URLSearchParams(location.search);
+  const chatKey = params.get('chat');
+  if (!chatKey) return;
+  const chat = chatKey === 'global' || chatKey === 'bot' ? null : chatListCache.find(item => String(item.id) === chatKey);
+  if (chatKey !== 'global' && chatKey !== 'bot' && !chat) return;
+  notificationDeepLinkConsumed = true;
+  params.delete('chat'); params.delete('message');
+  const query = params.toString();
+  history.replaceState(history.state, '', location.pathname + (query ? '?' + query : '') + location.hash);
+  if (chatKey === 'global') void openNotificationChat('global');
+  else if (chatKey === 'bot') void openNotificationChat('bot');
+  else void openNotificationChat(chatKey);
 }
 function playMessageAlert() {
   try {
@@ -1400,6 +1542,8 @@ async function initializeSession(session) {
     currentSessionUid = null; currentUserData = null; currentAuthUser = null;
     if (chatChannel) removeChannel(chatChannel); chatChannel = null;
     if (notificationChannel) removeChannel(notificationChannel); notificationChannel = null;
+    if (notificationFeedChannel) removeChannel(notificationFeedChannel); notificationFeedChannel = null;
+    notificationSeenIds = new Set(); notificationProfileCache = new Map(); notificationDeepLinkConsumed = false;
     if (messageChannel) removeChannel(messageChannel); messageChannel = null;
     if (incomingCallChannel) removeChannel(incomingCallChannel); incomingCallChannel = null;
     cleanupCall(false);
@@ -1409,6 +1553,8 @@ async function initializeSession(session) {
   if (currentSessionUid && currentSessionUid !== user.id) {
     if (chatChannel) removeChannel(chatChannel); chatChannel = null;
     if (notificationChannel) removeChannel(notificationChannel); notificationChannel = null;
+    if (notificationFeedChannel) removeChannel(notificationFeedChannel); notificationFeedChannel = null;
+    notificationSeenIds = new Set(); notificationProfileCache = new Map(); notificationDeepLinkConsumed = false;
     if (messageChannel) removeChannel(messageChannel); messageChannel = null;
     if (incomingCallChannel) removeChannel(incomingCallChannel); incomingCallChannel = null;
     cleanupCall(false); currentChatId = null; currentChatParticipants = [];
@@ -1418,7 +1564,7 @@ async function initializeSession(session) {
   }
   if (currentSessionUid === user.id && currentUserData) { currentAuthUser = user; return; }
   currentSessionUid = user.id; currentAuthUser = user; lastChatListSig = ''; chatListAnimated = false;
-  userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, autoTranslate: false, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, theme: 'aero', primary: '#91d832', textScale: 1, fontFamily: 'Vazirmatn' };
+  userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, autoTranslate: false, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, notifyPrivate: true, notifyGroups: true, notifyChannels: true, notifyGlobal: true, theme: 'aero', primary: '#91d832', textScale: 1, fontFamily: 'Vazirmatn' };
   try {
     // 1) دریافت نمایه موجود. select('*') برای سازگاری با نصب‌های قبلی حفظ شده است.
     let { data: profile, error: profileError } = await supabase
@@ -1760,34 +1906,43 @@ function ensureChatListChannel() {
   }
   ensureNotificationChannel(uid);
 }
-// Subscribe to incoming messages across conversations so notifications work even
-// when a different chat is open. Browser notifications only appear while hidden.
+// One authenticated Realtime listener keeps private, group, channel and global message alerts in sync.
 function ensureNotificationChannel(uid) {
   if (notificationChannel) return;
-  const notify = async payload => {
+  const notify = async (payload, table) => {
     const row = payload?.new;
     if (!row || !row.sender_id || row.sender_id === uid) return;
-    const isAnonymous = row.sender_name === 'کاربر ناشناس';
-    let sender = isAnonymous ? 'کاربر ناشناس' : (row.sender_name || 'کاربر جدید');
-    let avatar = null;
-    if (!isAnonymous) {
-      try {
-        const {data} = await supabase.from('profiles').select('display_name,username,avatar_url').eq('id',row.sender_id).maybeSingle();
-        if (data) { sender = data.display_name || data.username || sender; avatar = data.avatar_url || null; }
-      } catch (error) { console.warn('Notification sender profile lookup:', error.message); }
+    const eventId = String(row.id || row.client_message_id || '');
+    if (eventId && notificationSeenIds.has(eventId)) return;
+    if (eventId) {
+      notificationSeenIds.add(eventId);
+      if (notificationSeenIds.size > 500) notificationSeenIds.delete(notificationSeenIds.values().next().value);
     }
-    const attachment = row.attachment_type === 'audio' ? 'پیام صوتی' : row.attachment_type === 'video' ? 'ویدئو' : row.attachment_type === 'image' || row.image_path ? 'تصویر' : row.attachment_type === 'file' || row.attachment_path ? (row.attachment_name ? `فایل: ${row.attachment_name}` : 'فایل پیوست') : '';
-    const body = userPrefs.notificationPreview === false ? 'پیام جدید دریافت شد' : (row.text || attachment || 'پیام جدید دریافت شد');
-    const chatKey = row.chat_id || 'global';
-    if (document.hidden || currentChatId !== chatKey) showNotification(sender, String(body).slice(0, 160), avatar, `limo-${chatKey}-${row.id || Date.now()}`);
-    if (row.chat_id) { const old = unreadCounts.get(row.chat_id)||0; if (currentChatId !== row.chat_id) unreadCounts.set(row.chat_id,old+1); }
-    else if (currentChatType !== 'global') unreadCounts.set('global',(unreadCounts.get('global')||0)+1);
-    lastChatListSig=''; renderChatList(chatListCache);
+    const context = await resolveIncomingNotificationContext(row, table);
+    if (!notificationCategoryEnabled(context.kind)) return;
+    const sender = await getNotificationSender(row);
+    const rawPreview = notificationMessagePreview(row);
+    const groupLike = context.kind === 'group' || context.kind === 'channel' || context.kind === 'global';
+    const title = groupLike ? context.name : sender.name;
+    const body = groupLike ? (userPrefs.notificationPreview === false ? 'پیام جدید دریافت شد' : `${sender.name}: ${rawPreview}`) : rawPreview;
+    const chatKey = context.chatKey || 'global';
+    const targetUrl = notificationTargetUrl(chatKey, row.id);
+    const isCurrentVisibleChat = !document.hidden && String(currentChatId || '') === chatKey;
+    if (!isCurrentVisibleChat) {
+      if (document.hidden) showNotification(title, body, groupLike ? context.avatar : sender.avatar, `limo-${chatKey}-${row.id || Date.now()}`, targetUrl);
+      else showIncomingMessageToast({ title, sender: groupLike ? sender.name : '', body, chatKey, avatar: groupLike ? context.avatar : sender.avatar });
+    }
+    if (row.chat_id) {
+      if (currentChatId !== row.chat_id) unreadCounts.set(row.chat_id, (unreadCounts.get(row.chat_id) || 0) + 1);
+    } else if (currentChatType !== 'global') {
+      unreadCounts.set('global', (unreadCounts.get('global') || 0) + 1);
+    }
+    lastChatListSig = ''; renderChatList(chatListCache);
   };
   notificationChannel = supabase.channel(uniqueTopic('incoming-notifications-' + uid))
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, notify)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'global_messages' }, notify)
-    .subscribe(status => { if (status === 'CHANNEL_ERROR') console.warn('Notification realtime channel could not connect.'); });
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => { void notify(payload, 'messages'); })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'global_messages' }, payload => { void notify(payload, 'global_messages'); })
+    .subscribe(status => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.warn('Notification realtime channel could not connect:', status); });
 }
 async function loadChatList() {
   if (!currentUserData) return;
@@ -1858,6 +2013,7 @@ async function fetchAndRenderChatList() {
     });
     if (window.LimoOffline) void window.LimoOffline.cacheChatList(ownerId, rows);
     renderChatList(rows);
+    void consumeNotificationDeepLink();
     ensureChatListChannel();
     // Unread counters are supplemental; paint the chat list before the heavier count query.
     void loadUnreadCounts(ids).then(() => {
