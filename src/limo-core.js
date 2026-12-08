@@ -139,6 +139,7 @@ let currentChatId = null;
 let currentChatType = null;
 let currentChatKind = 'private';
 let currentChatMeta = {};
+let currentChatCanPost = true;
 let communityInviteHandled = false;
 const communityAvatarUrlCache = new Map();
 let currentChatName = '';
@@ -2065,7 +2066,7 @@ async function fetchAndRenderChatList() {
   const ownerId = currentUserData.uid;
   const container = $('chat-list');
   try {
-    const { data: memberships, error: memberError } = await supabase.from('chat_members').select('chat_id,user_id').eq('user_id', ownerId);
+    const { data: memberships, error: memberError } = await supabase.from('chat_members').select('chat_id,user_id,role').eq('user_id', ownerId);
     if (memberError) throw memberError;
     const ids = (memberships || []).map(row => row.chat_id);
     let chats = [];
@@ -2081,6 +2082,7 @@ async function fetchAndRenderChatList() {
       members=membersResult.data||[];
     }
     const participantsByChat = new Map();
+    const myRoleByChat = new Map((memberships||[]).map(row=>[row.chat_id,row.role||'member']));
     members.forEach(row=>{
       if(!participantsByChat.has(row.chat_id))participantsByChat.set(row.chat_id,[]);
       participantsByChat.get(row.chat_id).push(row.user_id);
@@ -2115,7 +2117,7 @@ async function fetchAndRenderChatList() {
         type: 'private', chatKind: chat.chat_type, updatedAt: chat.updated_at,
         description: chat.description || '', avatarPath: chat.avatar_path || '',
         autoDeleteSeconds: Number(chat.auto_delete_seconds || 0), isPublic: !!chat.is_public,
-        inviteCode: chat.invite_code || '', createdBy: chat.created_by || '', avatarUrl: ''
+        inviteCode: chat.invite_code || '', createdBy: chat.created_by || '', avatarUrl: '', myRole: myRoleByChat.get(chat.id)||'member', canPost: chat.chat_type!=='channel'||['owner','admin'].includes(myRoleByChat.get(chat.id)||'')
       };
     });
     if (window.LimoOffline) void window.LimoOffline.cacheChatList(ownerId, rows);
@@ -2257,6 +2259,18 @@ function makeChatRow(info) {
   return row;
 }
 
+function updateChannelComposerAccess(){
+  const inputArea=$('composer-entry')?.closest('.input-area');
+  let banner=$('channel-readonly-banner');
+  if(!banner&&inputArea){
+    banner=document.createElement('div');banner.id='channel-readonly-banner';banner.className='channel-readonly-banner';
+    banner.innerHTML='<i class="fa-solid fa-bullhorn"></i><span>فقط مالک و مدیران کانال می‌توانند پیام منتشر کنند.</span>';
+    inputArea.insertAdjacentElement('afterend',banner);
+  }
+  const readOnly=currentChatKind==='channel'&&!currentChatCanPost;
+  if(inputArea)inputArea.hidden=readOnly;
+  if(banner)banner.hidden=!readOnly;
+}
 window.openChatRoom = async (id, name, avatar, participants = [], type = null, chatKind = null) => {
   if (!currentUserData) return openAuth();
   const chatKey=String(id);
@@ -2271,7 +2285,7 @@ window.openChatRoom = async (id, name, avatar, participants = [], type = null, c
     lastChatListSig='';
   }
   if(reportSelectionMode)window.cancelReportSelection();
-  currentChatId = id; currentChatType = type || (id === 'global' ? 'global' : id === 'bot' ? 'bot' : 'private'); currentChatMeta = (chatListCache || []).find(row => String(row.id) === String(id)) || {}; currentChatKind = chatKind || currentChatMeta.chatKind || (currentChatType === 'global' ? 'global' : currentChatType === 'bot' ? 'bot' : 'private'); window.__limoNotificationChatKey = id; void markChatRead(id);
+  currentChatId = id; currentChatType = type || (id === 'global' ? 'global' : id === 'bot' ? 'bot' : 'private'); currentChatMeta = (chatListCache || []).find(row => String(row.id) === String(id)) || {}; currentChatKind = chatKind || currentChatMeta.chatKind || (currentChatType === 'global' ? 'global' : currentChatType === 'bot' ? 'bot' : 'private'); currentChatCanPost = currentChatKind!=='channel'||currentChatMeta.canPost===true||currentChatMeta.createdBy===currentUserData.uid; window.__limoNotificationChatKey = id; void markChatRead(id);
   currentChatName = name || 'گفتگو'; currentChatAvatar = currentChatMeta.avatarUrl || avatar || 'ل'; currentChatParticipants = participants;
   window.applyChatWallpaper?.();
   createAvatar($('room-avatar'), currentChatAvatar); $('room-name').textContent = currentChatName;
@@ -2279,6 +2293,13 @@ window.openChatRoom = async (id, name, avatar, participants = [], type = null, c
   const callButton=$('call-button'),videoCallButton=$('call-video-button');
   const updateCallButton=()=>{const direct=currentChatType==='private'&&currentChatKind==='private';if(callButton){callButton.style.display=direct?'grid':'none';callButton.disabled=!direct||currentChatParticipants.length!==2;callButton.title=callButton.disabled?'تماس فقط در گفتگوی خصوصی دونفره فعال است':'شروع تماس صوتی';callButton.setAttribute('aria-label',callButton.title);}if(videoCallButton){videoCallButton.style.display=direct?'grid':'none';videoCallButton.disabled=!direct||currentChatParticipants.length!==2;}};
   updateCallButton();
+  updateChannelComposerAccess();
+  if(currentChatKind==='channel'&&currentChatMeta.myRole==null){
+    void supabase.from('chat_members').select('role').eq('chat_id',id).eq('user_id',currentUserData.uid).maybeSingle().then(({data,error})=>{
+      if(error)throw error;if(currentChatId!==id)return;
+      currentChatMeta.myRole=data?.role||'';currentChatCanPost=['owner','admin'].includes(currentChatMeta.myRole);updateChannelComposerAccess();
+    }).catch(error=>{console.warn('Channel posting role:',error);if(currentChatId===id){currentChatCanPost=false;updateChannelComposerAccess();}});
+  }
   replyTarget = null; $('reply-preview').classList.remove('show');
   // Show the conversation immediately. Participant, presence and optional
   // metadata reads run in the background instead of blocking navigation.
@@ -2317,7 +2338,7 @@ window.closeChatRoom = () => {
   if(reportSelectionMode)window.cancelReportSelection();
   clearTimeout(messageRefreshTimer);
   if (messageChannel) removeChannel(messageChannel); messageChannel = null;
-  currentChatId = null; currentChatKind = 'private'; currentChatMeta = {}; currentChatType = null; currentChatParticipants = []; window.__limoNotificationChatKey = null; replyTarget = null; messageViewEpoch++; lastChatListSig=''; renderChatList(chatListCache); window.navigateTo('main');
+  currentChatId = null; currentChatKind = 'private'; currentChatMeta = {}; currentChatType = null; currentChatCanPost = true; currentChatParticipants = []; window.__limoNotificationChatKey = null; replyTarget = null; messageViewEpoch++; lastChatListSig=''; renderChatList(chatListCache); window.navigateTo('main');
 };
 function isTransientMessageFetchError(error) {
   const name = String(error?.name || '').toLowerCase();
@@ -2797,6 +2818,7 @@ navigator.serviceWorker?.addEventListener('message',event=>{if(event.data?.type=
 async function registerLimoBackgroundSync(){try{const registration=await navigator.serviceWorker?.ready;if(registration?.sync?.register)await registration.sync.register('limo-outbox');}catch(error){console.debug('Background Sync unavailable; online event remains active.',error);}}
 
 window.sendMessage = async () => {
+  if(currentChatKind==='channel'&&!currentChatCanPost)return showToast('فقط مالک و مدیران کانال می‌توانند پیام ارسال کنند.');
   const input = $('message-input');
   if (!input) return;
   const text = input.value.trim();
