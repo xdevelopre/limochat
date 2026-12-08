@@ -1071,7 +1071,7 @@
     try{
       const {error}=await db.from('limo_profile_content').delete().eq('id',row.id).eq('user_id',user().uid);if(error)throw error;
       if(row.media_path){const {error:removeError}=await db.storage.from(PROFILE_CONTENT_BUCKET).remove([row.media_path]);if(removeError)console.warn('Profile media cleanup:',removeError);}
-      closeProfileStoryViewer();profileContentStatus('محتوا حذف شد.');await loadProfileContent(user().uid,true,'profile-stories-list','profile-posts-list');
+      closeProfileStoryViewer();profileContentStatus('محتوا حذف شد.');await loadProfileContent(user().uid,true,'profile-stories-list','profile-posts-list');if(row.content_type==='story')window.renderChatStoryRail?.();
     }catch(error){profileContentStatus('حذف محتوا ناموفق بود: '+(error?.message||''),true);}
   }
   function renderProfileContent(){
