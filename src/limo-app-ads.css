@@ -1,0 +1,13 @@
+/* Primary Apps tab advertisement carousel. */
+.limo-apps-ad-carousel{position:relative;display:block;width:100%;min-width:0;aspect-ratio:16/6;min-height:112px;max-height:190px;margin:0 0 14px;overflow:hidden;isolation:isolate;border:1px solid var(--border);border-radius:19px;background:var(--panel);box-shadow:0 6px 20px rgba(0,0,0,.07)}
+.limo-apps-ad-carousel[hidden]{display:none!important}
+.limo-apps-ad-track{position:absolute;inset:0}
+.limo-apps-ad-slide{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:hidden;opacity:0;pointer-events:none;transform:scale(1.02);transition:opacity .4s ease,transform .55s ease;background:var(--primary-soft)}
+.limo-apps-ad-slide.is-active{opacity:1;pointer-events:auto;transform:scale(1)}
+.limo-apps-ad-slide img{display:block;width:100%;height:100%;object-fit:cover}
+.limo-apps-ad-dots{position:absolute;z-index:2;right:0;bottom:8px;left:0;display:flex;align-items:center;justify-content:center;gap:5px;pointer-events:auto}
+.limo-apps-ad-dots[hidden]{display:none!important}
+.limo-apps-ad-dot{width:6px;height:6px;padding:0;border:0;border-radius:20px;background:#ffffffa8;box-shadow:0 1px 5px #0005}
+.limo-apps-ad-dot.is-active{width:18px;background:#fff}
+.limo-apps-ad-carousel[data-orientation="portrait"]{width:min(100%,260px);aspect-ratio:3/4;min-height:190px;max-height:340px;margin-inline:auto}
+@media(prefers-reduced-motion:reduce){.limo-apps-ad-slide{transition:none}}
