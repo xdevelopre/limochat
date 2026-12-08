@@ -243,7 +243,7 @@ function openCommunityCreateDialog(kind){
  communityWizardState={kind:kind==='channel'?'channel':'group',step:kind==='channel'?'intro':'members',selected:new Set(),avatarFile:null,avatarUrl:'',query:''};
  renderCommunityWizard();
 }
-window.openCommunityCreateDialog=openCommunityCreateDialog;
+window.openCommunityCreateDialog = openCommunityCreateDialog;
 function renderCommunityWizard(){
  if(!communityWizardState)return;
  let overlay=$('community-create-overlay');
