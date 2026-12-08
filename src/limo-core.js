@@ -2840,10 +2840,7 @@ async function flushLimoOfflineOutbox() {
       const { data, error: lookupError } = await supabase.from(item.table).select('id').eq('sender_id', owner).eq('client_message_id', item.payload.client_message_id).maybeSingle();
       if (lookupError || !data) throw error;
     } else if (error) throw error;
-    if (item.table === 'messages' && item.payload.chat_id) {
-      const { error: previewError } = await supabase.from('chats').update({ last_message: item.payload.text.slice(0,120), updated_at: new Date().toISOString() }).eq('id', item.payload.chat_id);
-      if (previewError) console.warn('Queued message preview update:', previewError);
-    }
+    // The database message trigger updates the owning chat preview atomically.
   });
   if (result.sent) showToast(result.sent + ' پیام در صف آفلاین ارسال شد.');
 }
@@ -2988,7 +2985,7 @@ window.forwardActiveMessage = async targetId => {
   if (!global) payload.chat_id = targetId;
   const { error } = await supabase.from(table).insert(payload);
   if (error) return showToast('انتقال پیام انجام نشد: ' + friendlyMessageError(error));
-  if (!global) await supabase.from('chats').update({last_message:'↗ '+activeMessage.text.slice(0,110),updated_at:new Date().toISOString()}).eq('id',targetId);
+  // The message insert trigger refreshes the chat preview.
   showToast('پیام متنی منتقل شد.');
 };
 window.toggleActiveMessagePin = async () => {
@@ -3551,10 +3548,7 @@ window.sendPreparedImage = async () => {
     const { data: imageRow, error } = await supabase.from(messageTable()).insert(payload).select('id').single(); if (error) throw error;
     imageMessageInserted = true; void sendPushForMessage(imageRow?.id, messageTable());
     noteMessageSentLocally();
-    if (currentChatType === 'private') {
-      const { error: chatError } = await supabase.from('chats').update({ last_message: '📷 تصویر', updated_at: new Date().toISOString() }).eq('id', currentChatId);
-      if (chatError) console.warn('Chat preview update failed:', chatError);
-    }
+    // Chat preview is updated in the same database transaction by the message trigger.
     window.cancelImage(); window.clearReply(); showToast('تصویر ارسال شد');
     void renderMessagesFromServer(currentChatId);
   } catch (error) {
@@ -3603,10 +3597,7 @@ window.chooseFile = async event => {
     if(replyTarget)payload.reply_to={id:replyTarget.id,text:replyTarget.text||(image?'تصویر':audio?'فایل صوتی':'فایل پیوست')};
     const {data:row,error}=await supabase.from(messageTable()).insert(payload).select('id').single();if(error)throw error;
     inserted=true;noteMessageSentLocally();void sendPushForMessage(row?.id,messageTable());window.clearReply();
-    if(currentChatType==='private'){
-      const preview=image?'تصویر':audio?'فایل صوتی':('فایل '+String(file.name||'').slice(0,65));
-      await supabase.from('chats').update({last_message:'📎 '+preview,updated_at:new Date().toISOString()}).eq('id',currentChatId);
-    }
+    // File and image previews are handled by the database message trigger.
     showToast(currentChatType==='global'&&image?'تصویر ارسال شد و تا بررسی مدیران عمومی نمی‌شود.':'فایل ارسال شد.');
     void renderMessagesFromServer(currentChatId);
   }catch(error){
@@ -3643,7 +3634,7 @@ window.chooseVideo = async event => {
     if (replyTarget) payload.reply_to = { id: replyTarget.id, text: replyTarget.text || 'ویدئو' };
     const { data: videoRow, error } = await supabase.from(messageTable()).insert(payload).select('id').single(); if (error) throw error;
     inserted = true; void sendPushForMessage(videoRow?.id, messageTable()); noteMessageSentLocally(); window.clearReply();
-    if (currentChatType === 'private') await supabase.from('chats').update({ last_message: '🎬 ویدئو', updated_at: new Date().toISOString() }).eq('id', currentChatId);
+    // Video preview is handled by the database message trigger.
     showToast('ویدئو ارسال شد.'); void renderMessagesFromServer(currentChatId);
   } catch (error) {
     if (uploadedPath && !inserted) await supabase.storage.from('chat-media').remove([uploadedPath]).catch(() => {});
