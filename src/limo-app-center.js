@@ -1,7 +1,7 @@
 /* Limo Chat 2.17 native App Center */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),root=()=>$('submenu-body'),title=s=>{if($('submenu-title'))$('submenu-title').textContent=s},page=(s,h)=>{title(s);if(root()){root().classList.toggle('app-center-view',h.includes('class="la-hub"'));root().classList.toggle('app-center-music',s==='موسیقی لیمو');root().innerHTML=h}},esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const css='.la-hub{display:flex;flex-direction:column;gap:12px;padding-bottom:24px}.la-hero,.la-panel{padding:15px;border:1px solid var(--border);border-radius:18px;background:var(--panel)}.la-hero{background:linear-gradient(135deg,var(--primary-soft),var(--panel))}.la-hero h2{margin:0 0 6px;font-size:18px}.la-hero p,.la-muted{margin:0;color:var(--muted);font-size:11px;line-height:1.9}.la-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.la-card{padding:12px;text-align:right;border:1px solid var(--border);border-radius:16px;background:var(--panel);color:var(--text);display:flex;flex-direction:column;gap:7px}.la-card:active{transform:scale(.98)}.la-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:var(--primary-soft);font-size:23px}.la-card b{font-size:12px}.la-card small{font-size:10px;color:var(--muted)}.la-btn{padding:10px 13px;border:0;border-radius:12px;background:var(--primary);color:var(--on-primary,#17300e);font:inherit;font-size:12px;font-weight:800}.la-alt{background:var(--primary-soft);color:var(--text);border:1px solid var(--border)}.la-input{width:100%;padding:11px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;font-size:13px;margin:5px 0}.la-tabs{display:flex;gap:7px;overflow:auto}.la-tabs button{white-space:nowrap;padding:8px 12px;border:1px solid var(--border);border-radius:20px;background:var(--panel);color:var(--text);font:inherit;font-size:11px}.la-tabs .active{background:var(--primary)}.la-frame{width:100%;height:60vh;border:1px solid var(--border);border-radius:13px;background:white}.la-status{padding:11px;border-radius:12px;background:var(--primary-soft);font-size:12px;margin:10px 0}.la-card[hidden]{display:none!important}.la-card{cursor:pointer;transition:transform .16s ease,border-color .16s ease}.la-card:focus-visible,.la-btn:focus-visible,.la-tabs button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}.la-panel>b{display:block;margin-bottom:10px}.la-game-stat{font-size:12px;color:var(--muted);text-align:center;margin:8px 0}.la-frame-wrap{position:relative}.la-frame-wrap .la-muted{padding-top:8px}.submenu-body.app-center-view{padding:0;display:flex;flex-direction:column;min-height:0;overflow:hidden}.submenu-body.app-center-view>.la-hub{flex:1;min-height:0;height:100%;overflow:auto;padding:14px 14px 18px}.submenu-body.app-center-music>.la-hub{display:flex;flex-direction:column;min-height:100%;height:100%;overflow:auto}.submenu-body.app-center-music .la-music-player{flex:1;display:flex;flex-direction:column;min-height:320px}.submenu-body.app-center-music .la-spotify-frame{flex:1;width:100%;height:auto!important;min-height:320px}.la-board{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}.la-board button{min-height:55px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);font-size:21px}@media(min-width:480px){.la-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}';
+const css='.la-ad-carousel{position:relative;overflow:hidden;border:1px solid var(--border);border-radius:18px;background:var(--panel);aspect-ratio:16/6;min-height:112px;max-height:190px;isolation:isolate}.la-ad-track{position:absolute;inset:0}.la-ad-slide{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0;pointer-events:none;transition:opacity .42s ease,transform .6s ease;transform:scale(1.025);background:var(--primary-soft)}.la-ad-slide.active{opacity:1;pointer-events:auto;transform:scale(1)}.la-ad-slide img{width:100%;height:100%;display:block;object-fit:cover}.la-ad-dots{position:absolute;z-index:2;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:5px}.la-ad-dot{width:6px;height:6px;border:0;border-radius:20px;padding:0;background:#ffffff88;box-shadow:0 1px 5px #0005}.la-ad-dot.active{width:18px;background:#fff}.la-ad-empty{display:none}.la-ad-carousel[hidden]{display:none!important}.la-ad-carousel[data-orientation="portrait"]{aspect-ratio:3/4;min-height:180px;max-height:360px;max-width:min(100%,270px);margin-inline:auto}.la-ad-carousel[data-orientation="landscape"]{aspect-ratio:16/6;min-height:112px;max-height:190px;max-width:100%}@media(prefers-reduced-motion:reduce){.la-ad-slide{transition:none}}.la-hub{display:flex;flex-direction:column;gap:12px;padding-bottom:24px}.la-hero,.la-panel{padding:15px;border:1px solid var(--border);border-radius:18px;background:var(--panel)}.la-hero{background:linear-gradient(135deg,var(--primary-soft),var(--panel))}.la-hero h2{margin:0 0 6px;font-size:18px}.la-hero p,.la-muted{margin:0;color:var(--muted);font-size:11px;line-height:1.9}.la-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.la-card{padding:12px;text-align:right;border:1px solid var(--border);border-radius:16px;background:var(--panel);color:var(--text);display:flex;flex-direction:column;gap:7px}.la-card:active{transform:scale(.98)}.la-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:var(--primary-soft);font-size:23px}.la-card b{font-size:12px}.la-card small{font-size:10px;color:var(--muted)}.la-btn{padding:10px 13px;border:0;border-radius:12px;background:var(--primary);color:var(--on-primary,#17300e);font:inherit;font-size:12px;font-weight:800}.la-alt{background:var(--primary-soft);color:var(--text);border:1px solid var(--border)}.la-input{width:100%;padding:11px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;font-size:13px;margin:5px 0}.la-tabs{display:flex;gap:7px;overflow:auto}.la-tabs button{white-space:nowrap;padding:8px 12px;border:1px solid var(--border);border-radius:20px;background:var(--panel);color:var(--text);font:inherit;font-size:11px}.la-tabs .active{background:var(--primary)}.la-frame{width:100%;height:60vh;border:1px solid var(--border);border-radius:13px;background:white}.la-status{padding:11px;border-radius:12px;background:var(--primary-soft);font-size:12px;margin:10px 0}.la-card[hidden]{display:none!important}.la-card{cursor:pointer;transition:transform .16s ease,border-color .16s ease}.la-card:focus-visible,.la-btn:focus-visible,.la-tabs button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}.la-panel>b{display:block;margin-bottom:10px}.la-game-stat{font-size:12px;color:var(--muted);text-align:center;margin:8px 0}.la-frame-wrap{position:relative}.la-frame-wrap .la-muted{padding-top:8px}.submenu-body.app-center-view{padding:0;display:flex;flex-direction:column;min-height:0;overflow:hidden}.submenu-body.app-center-view>.la-hub{flex:1;min-height:0;height:100%;overflow:auto;padding:14px 14px 18px}.submenu-body.app-center-music>.la-hub{display:flex;flex-direction:column;min-height:100%;height:100%;overflow:auto}.submenu-body.app-center-music .la-music-player{flex:1;display:flex;flex-direction:column;min-height:320px}.submenu-body.app-center-music .la-spotify-frame{flex:1;width:100%;height:auto!important;min-height:320px}.la-board{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}.la-board button{min-height:55px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);font-size:21px}@media(min-width:480px){.la-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}';
 if(!$('limo-app-center-style')){let s=document.createElement('style');s.id='limo-app-center-style';s.textContent=css;document.head.append(s)}
 const games=[['dice','🎲','تاس طلایی'],['guess','🔢','حدس عدد'],['coin','🪙','شیر یا خط'],['rps','✊','سنگ کاغذ قیچی'],['reaction','⚡','واکنش سریع'],['math','➗','چالش ریاضی'],['memory','🧠','حافظه تصویری'],['ttt','⭕','دوز'],['word','🔤','کلمه‌سازی'],['color','🎨','شکار رنگ'],['tap','👆','ضربه‌زن'],['higher','📈','بالاتر یا پایین‌تر'],['parity','⚖️','زوج یا فرد'],['sequence','🧩','توالی اعداد'],['count','🐣','شمارش سریع'],['typing','⌨️','تایپ سریع'],['maze','🧭','مسیر‌یاب'],['lights','💡','چراغ‌ها'],['shuffle','🔀','جایگشت'],['lucky','🍀','گردونه شانس']];
 const st={score:0,target:0,turn:0,board:[],provider:'digikala',query:'',category:'technology',timer:0};
@@ -12,14 +12,61 @@ const appPrefsKey='limo.appcenter.prefs.v1';
 function readAppPrefs(){try{return JSON.parse(localStorage.getItem(appPrefsKey)||'{}')}catch{return {}}}
 function writeAppPrefs(p){try{localStorage.setItem(appPrefsKey,JSON.stringify(p))}catch{}}
 function openApp(key){const p=readAppPrefs();p.recent=[key,...(p.recent||[]).filter(x=>x!==key)].slice(0,4);writeAppPrefs(p);route(key)}
+
+let appAdsRows=[],appAdsIndex=0,appAdsTimer=0,appAdsChannel=null,appAdsPollTimer=0,appAdsLoadEpoch=0,appAdsVisibilityBound=false;
+function stopAppAdsRotation(){if(appAdsTimer){clearTimeout(appAdsTimer);appAdsTimer=0;}}
+function scheduleAppAdRotation(){
+ stopAppAdsRotation();if(document.visibilityState==='hidden'||appAdsRows.length<2)return;
+ const current=appAdsRows[appAdsIndex]||appAdsRows[0];
+ appAdsTimer=setTimeout(()=>{appAdsIndex=(appAdsIndex+1)%appAdsRows.length;paintAppAds();},Math.max(3,Number(current.display_seconds)||6)*1000);
+}
+function paintAppAds(){
+ const carousel=$('la-ad-carousel'),track=$('la-ad-track'),dots=$('la-ad-dots');
+ if(!carousel||!track||!dots)return;
+ track.replaceChildren();dots.replaceChildren();
+ if(!appAdsRows.length){carousel.hidden=true;stopAppAdsRotation();return;}
+ carousel.hidden=false;appAdsIndex=Math.min(appAdsIndex,appAdsRows.length-1);carousel.dataset.orientation=appAdsRows[appAdsIndex]?.orientation==='portrait'?'portrait':'landscape';
+ appAdsRows.forEach((ad,index)=>{
+  const slide=document.createElement(ad.target_url?'a':'div');
+  slide.className='la-ad-slide'+(index===appAdsIndex?' active':'');
+  if(ad.target_url){slide.href=ad.target_url;slide.target='_blank';slide.rel='noopener noreferrer';}
+  const img=document.createElement('img');img.src=window.LimoCore.supabase.storage.from('limo-app-ads').getPublicUrl(ad.image_path).data.publicUrl;img.alt=ad.title||'تبلیغ لیمو';img.loading=index===appAdsIndex?'eager':'lazy';slide.append(img);track.append(slide);
+  const dot=document.createElement('button');dot.type='button';dot.className='la-ad-dot'+(index===appAdsIndex?' active':'');dot.setAttribute('aria-label','نمایش تبلیغ '+(index+1));dot.onclick=()=>{appAdsIndex=index;paintAppAds();};dots.append(dot);
+ });
+ scheduleAppAdRotation();
+}
+async function loadAppAds(){
+ const epoch=++appAdsLoadEpoch;
+ try{
+  const client=window.LimoCore?.supabase;if(!client)return;
+  const now=new Date().toISOString();
+  const {data,error}=await client.from('limo_app_ads').select('id,title,image_path,target_url,starts_at,ends_at,display_seconds,sort_order,orientation').eq('is_active',true).lte('starts_at',now).gt('ends_at',now).order('sort_order',{ascending:true}).order('created_at',{ascending:false}).limit(12);
+  if(epoch!==appAdsLoadEpoch)return;
+  if(error)throw error;
+  appAdsRows=data||[];appAdsIndex=0;paintAppAds();
+ }catch(error){console.info('App Center promotional slides unavailable:',error?.message||error);}
+}
+function startAppAdsLiveUpdates(){
+ if(!appAdsVisibilityBound){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stopAppAdsRotation();else scheduleAppAdRotation();});appAdsVisibilityBound=true;}
+ void loadAppAds();
+ const client=window.LimoCore?.supabase;if(!client)return;
+ if(appAdsChannel){try{client.removeChannel(appAdsChannel)}catch{}}
+ if(appAdsPollTimer)clearInterval(appAdsPollTimer);
+ appAdsPollTimer=setInterval(()=>{if(document.visibilityState!=='hidden')void loadAppAds()},45000);
+ appAdsChannel=client.channel('limo-app-ads-live')
+  .on('postgres_changes',{event:'*',schema:'public',table:'limo_app_ads'},()=>{void loadAppAds()})
+  .subscribe();
+}
+
 function home(){
  const p=readAppPrefs(),q='';
- let h='<div class="la-hub"><section class="la-hero"><h2>مرکز برنامه‌های لیمو</h2><p>ابزارهای کاربردی، سرگرمی و محتوای روزمره؛ با ظاهر هماهنگ با تم و رنگ انتخابی برنامه.</p><input id="la-app-search" class="la-input" placeholder="جست‌وجوی برنامه‌ها و ابزارها…" aria-label="جست‌وجوی برنامه‌ها"></section><div id="la-app-grid" class="la-grid">';
+ let h='<div class="la-hub"><section class="la-hero"><h2>مرکز برنامه‌های لیمو</h2><p>ابزارهای کاربردی، سرگرمی و محتوای روزمره؛ با ظاهر هماهنگ با تم و رنگ انتخابی برنامه.</p><input id="la-app-search" class="la-input" placeholder="جست‌وجوی برنامه‌ها و ابزارها…" aria-label="جست‌وجوی برنامه‌ها"></section><div id="la-ad-carousel" class="la-ad-carousel" aria-label="تبلیغات ویژه" hidden><div id="la-ad-track" class="la-ad-track"></div><div id="la-ad-dots" class="la-ad-dots" aria-label="انتخاب تبلیغ"></div></div><div id="la-app-grid" class="la-grid">';
  appCatalog.forEach(x=>h+='<button class="la-card" data-app="'+x[0]+'"><span class="la-icon">'+x[1]+'</span><b>'+x[2]+'</b><small>'+x[3]+'</small></button>');
  h+='</div><section class="la-panel"><b>بازی‌های پیشنهادی</b><div class="la-grid">';
  games.slice(0,6).forEach(g=>h+='<button class="la-card" data-game="'+g[0]+'"><span class="la-icon">'+g[1]+'</span><b>'+g[2]+'</b></button>');
  h+='</div></section><section class="la-panel"><b>اخیراً استفاده‌شده</b><div id="la-recent" class="la-tabs"></div></section></div>';
  page('برنامه‌ها',h);
+ startAppAdsLiveUpdates();
  root().querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>openApp(b.dataset.app));
  root().querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>play(b.dataset.game));
  const field=$('la-app-search');

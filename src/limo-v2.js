@@ -17,6 +17,8 @@
   let activeRoom = null;
   let roomChannel = null;
   let spaceChannel = null;
+  let activeSpace = null;
+  let spaceListEpoch = 0;
   let activeRoomRole = 'member';
   let roomRecorder = null;
   let roomRecordingStream = null;
@@ -118,7 +120,7 @@
     card.append(avatarWrap, name, handle, bio, details, action);
     const note = document.createElement('div'); note.className = 'limo-v2-note';
     note.textContent = 'فقط اطلاعات عمومی این کاربر نمایش داده می‌شود؛ اطلاعات خصوصی حساب در دسترس نیست.';
-    body.append(card, note);
+    body.append(card, note);const publicContent=document.createElement('div');publicContent.className='profile-public-content';body.append(publicContent);void renderPublicProfileContent(uid,publicContent);
   }
   async function startPrivateChat(uid,name,avatar){
     if (!uid) return;
@@ -417,115 +419,401 @@
       root.append(card);
     }
   }
-  async function toggleRoomVoice() {
-    if(!activeRoom) return;
-    if(roomRecorder?.state==='recording'){roomRecorder.stop();return;}
-    if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('ضبط صدا در این مرورگر پشتیبانی نمی‌شود.');
-    try {
-      const room=activeRoom,me=user();
-      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-      roomRecordingStream=stream;
-      const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(t=>MediaRecorder.isTypeSupported?.(t));
-      const recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
-      roomRecorder=recorder;
-      const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-      recorder.onstop=async()=>{
-        stream.getTracks().forEach(t=>t.stop());if(roomRecordingStream===stream)roomRecordingStream=null;
-        const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
-        if(blob.size>5*1024*1024) return toast('حجم پیام صوتی بیشتر از ۵ مگابایت است.');
-        if(!me||!room)return;
-        const ext=(blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm');
-        const path=`${room.id}/${me.uid}/${crypto.randomUUID()}.${ext}`;
-        const safeMime=(blob.type||'audio/webm').split(';')[0];
-        const up=await db.storage.from('chat-media').upload(path,blob,{contentType:safeMime,upsert:false});
-        if(up.error) return toast(`بارگذاری صدا ناموفق بود: ${up.error.message}`);
-        const payload={room_id:room.id,sender_id:me.uid,sender_name:prefs().anonymous?'کاربر ناشناس':(me.displayName||me.username),text:'',attachment_path:path,attachment_type:'audio',attachment_name:'پیام صوتی',attachment_size:blob.size};
-        const ttl=Number($('room-expiry')?.value||0);payload.expires_in_seconds=ttl;payload.client_message_id=crypto.randomUUID();
-        const ins=await db.from('limo_room_messages').insert(payload);
-        if(ins.error){await db.storage.from('chat-media').remove([path]);return toast(`ثبت پیام صوتی ناموفق بود: ${ins.error.message}`);}
-        loadRoomMessages();
+
+  async function toggleRoomVoice(){
+    if(!activeRoom)return;
+    if(roomRecorder){if(roomRecorder.state==='recording'){roomRecorder.stop();toast('ویس در حال ارسال است…');}else toast('ویس قبلی هنوز در حال ارسال است.');return;}
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return toast('ضبط صدا در این مرورگر پشتیبانی نمی‌شود.');
+    let stream=null;
+    try{
+      const room=activeRoom,me=user();if(!me?.uid)return toast('ابتدا وارد حساب کاربری شو.');
+      stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+      roomRecordingStream=stream;const capture=createVoiceCapture(stream),recorder=capture.recorder;roomRecorder=recorder;
+      let uploadedPath=null,completed=false,maxDurationTimer=null;
+      const finish=async()=>{
+        if(completed)return;completed=true;if(maxDurationTimer)clearTimeout(maxDurationTimer);
+        if(roomRecordingStream===stream)roomRecordingStream=null;stream.getTracks().forEach(track=>track.stop());
+        try{
+          if(capture.error)throw capture.error;const blob=voiceBlob(capture);
+          if(!blob.size)throw new Error('صدایی ضبط نشد.');
+          if(blob.size>VOICE_MAX_BYTES)throw new Error('حجم ویس بیشتر از ۲۰۰ کیلوبایت شد؛ کوتاه‌تر ضبط کن.');
+          if(activeRoom?.id!==room.id)throw new Error('اتاق هنگام ضبط تغییر کرده است؛ ویس ارسال نشد.');
+          const ext=voiceFileExtension(blob.type),mime=(blob.type||capture.mimeType||'audio/webm').split(';')[0];
+          uploadedPath=room.id+'/'+me.uid+'/'+crypto.randomUUID()+'.'+ext;
+          const upload=await db.storage.from('chat-media').upload(uploadedPath,blob,{contentType:mime,upsert:false});if(upload.error)throw upload.error;
+          const payload={room_id:room.id,sender_id:me.uid,sender_name:prefs().anonymous?'کاربر ناشناس':(me.displayName||me.username),text:'',attachment_path:uploadedPath,attachment_type:'audio',attachment_name:'پیام صوتی',attachment_size:blob.size,expires_in_seconds:Number($('room-expiry')?.value||0),client_message_id:crypto.randomUUID()};
+          const inserted=await db.from('limo_room_messages').insert(payload);if(inserted.error)throw inserted.error;
+          uploadedPath=null;await loadRoomMessages();toast(capture.sizeLimitReached?'ویس فشرده تا سقف حجم ارسال شد.':'ویس فشرده ارسال شد.');
+        }catch(error){if(uploadedPath)await db.storage.from('chat-media').remove([uploadedPath]).catch(()=>{});console.error('Room voice upload/send failed:',error);toast('ارسال ویس اتاق ناموفق بود: '+(error?.message||'خطای سرور یا دسترسی'));}
+        finally{if(roomRecorder===recorder)roomRecorder=null;}
       };
-      recorder.start(250);toast('در حال ضبط پیام صوتی؛ دوباره دکمه را بزن تا ارسال شود.');
-      setTimeout(()=>{if(recorder.state==='recording'){recorder.stop();toast('ضبط به سقف ۳ دقیقه رسید.');}},180000);
-    } catch(error){console.error(error);toast('دسترسی به میکروفون ممکن نشد.');}
+      recorder.addEventListener('stop',()=>{void finish();},{once:true});
+      maxDurationTimer=setTimeout(()=>{if(recorder.state==='recording'){recorder.stop();toast('ضبط به سقف ۳ دقیقه رسید؛ ویس ارسال می‌شود.');}},VOICE_MAX_DURATION_MS);
+      recorder.start(250);toast('در حال ضبط ویس؛ برای ارسال دوباره دکمه را لمس کن. سقف فایل ۲۰۰ کیلوبایت است.');
+    }catch(error){stream?.getTracks?.().forEach(track=>track.stop());if(roomRecordingStream===stream)roomRecordingStream=null;roomRecorder=null;console.error('Room voice recording start failed:',error);toast('شروع ضبط ویس ناموفق بود: '+(error?.message||'دسترسی میکروفون را بررسی کن.'));}
   }
 
   // ------------------------- LIMO SPACE -------------------------
+  function ensureSpaceStyles() {
+    if ($('limo-space-chat-style')) return;
+    const style = document.createElement('style');
+    style.id = 'limo-space-chat-style';
+    style.textContent = [
+      '.ls-root{display:flex;flex-direction:column;gap:12px;min-height:100%;padding-bottom:10px}',
+      '.ls-intro{position:relative;overflow:hidden;padding:18px;border:1px solid var(--border);border-radius:22px;background:linear-gradient(135deg,var(--primary-soft),var(--panel-solid) 68%);box-shadow:0 8px 26px rgba(0,0,0,.045)}',
+      '.ls-intro-top{display:flex;align-items:center;gap:12px}.ls-mark{width:48px;height:48px;display:grid;place-items:center;flex:none;border-radius:16px;background:var(--primary);color:var(--on-primary,#233717);font-size:21px;box-shadow:0 7px 17px color-mix(in srgb,var(--primary) 25%,transparent)}',
+      '.ls-intro h3{margin:0 0 3px;font-size:17px;font-weight:900}.ls-intro p{margin:0;color:var(--muted);font-size:11px;line-height:1.8}',
+      '.ls-action-row{display:flex;gap:8px;margin-top:14px}.ls-action-row button{flex:1;min-width:0}',
+      '.ls-search{display:flex;align-items:center;gap:9px;padding:0 13px;border:1px solid var(--border);border-radius:15px;background:var(--panel-solid);color:var(--muted)}.ls-search i{font-size:14px}.ls-search input{width:100%;min-width:0;height:46px;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:12px}',
+      '.ls-form{padding:14px;border:1px solid var(--border);border-radius:18px;background:var(--panel-solid);display:grid;gap:8px}.ls-form[hidden]{display:none!important}.ls-form h3{margin:0 0 2px;font-size:14px}',
+      '.ls-field{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid var(--border);border-radius:13px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;outline:none}.ls-field:focus{border-color:var(--primary)}',
+      '.ls-section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 3px}.ls-section-title b{font-size:13px}.ls-section-title small{font-size:10px;color:var(--muted)}',
+      '.ls-space-list{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:19px;background:var(--panel-solid);overflow:hidden}',
+      '.ls-space-row{display:flex;align-items:center;gap:12px;width:100%;padding:13px 12px;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);text-align:right;font:inherit;cursor:pointer;min-width:0}.ls-space-row:last-child{border-bottom:0}.ls-space-row:active{background:var(--primary-soft)}',
+      '.ls-space-avatar{width:52px;height:52px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--primary-soft);color:var(--primary-dark);font-size:20px;font-weight:900}',
+      '.ls-space-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.ls-space-copy b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ls-space-copy small{color:var(--muted);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.6}',
+      '.ls-space-meta{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:9px;white-space:nowrap}.ls-space-meta i{font-size:10px}',
+      '.ls-empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:11px;line-height:2}.ls-empty i{display:block;font-size:28px;color:var(--primary-dark);margin:0 0 10px}',
+      '.ls-space-page{display:flex;flex-direction:column;min-height:0;height:100%;margin:-16px -14px -35px}',
+      '#submenu-body.ls-space-chat-active .ls-space-page{margin:0}',
+      '#submenu-body.ls-space-chat-active{display:flex;flex-direction:column;min-height:0;height:0;flex:1 1 0%;overflow:hidden;padding:0}',
+      '.ls-chat-bar{display:flex;align-items:center;gap:9px;flex:none;padding:10px 12px;background:var(--panel-solid);border-bottom:1px solid var(--border);min-height:65px}',
+      '.ls-chat-back,.ls-chat-action{width:38px;height:38px;flex:none;border:0;border-radius:13px;background:var(--bg);color:var(--text);display:grid;place-items:center;font-size:14px}',
+      '.ls-chat-avatar{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--primary-soft);color:var(--primary-dark);font-size:17px;font-weight:900}',
+      '.ls-chat-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.ls-chat-title b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ls-chat-title small{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.ls-space-info{flex:none;padding:10px 14px;background:var(--primary-soft);border-bottom:1px solid var(--border);font-size:11px;line-height:1.8;color:var(--text)}.ls-space-info[hidden]{display:none!important}.ls-space-invite{display:flex;align-items:center;gap:8px;margin-top:7px}.ls-space-invite code{flex:1;min-width:0;overflow-wrap:anywhere;direction:ltr;text-align:left;background:var(--panel-solid);padding:7px 9px;border-radius:9px}',
+      '.ls-tabs{display:flex;gap:4px;flex:none;padding:7px 9px;background:var(--panel-solid);border-bottom:1px solid var(--border)}.ls-tab{flex:1;min-width:0;padding:10px 5px;border:0;border-radius:11px;background:transparent;color:var(--muted);font:inherit;font-size:11px;font-weight:750}.ls-tab.active{background:var(--primary-soft);color:var(--primary-dark)}',
+      '.ls-pane{flex:1 1 0%;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px;background:var(--bg)}.ls-pane[hidden]{display:none!important}.ls-pane-chat{display:flex;flex-direction:column;overflow:hidden;padding:0}',
+      '.ls-messages{flex:1 1 0%;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding:13px 12px 17px;background-color:var(--chat-bg);background-image:radial-gradient(color-mix(in srgb,var(--muted) 11%,transparent) .7px,transparent .7px);background-size:16px 16px}',
+      '.ls-message{max-width:min(86%,390px);align-self:flex-start;display:flex;flex-direction:column;gap:4px;padding:8px 11px 6px;border:1px solid var(--border);border-radius:15px 15px 15px 5px;background:var(--in);color:var(--text);box-shadow:0 2px 7px rgba(0,0,0,.035);overflow-wrap:anywhere;white-space:pre-wrap;font-size:12px;line-height:1.85}.ls-message.mine{align-self:flex-end;background:var(--out);border-radius:15px 15px 5px 15px}.ls-message-author{font-size:10px;font-weight:850;color:var(--primary-dark)}.ls-message-time{align-self:flex-end;color:var(--muted);font-size:9px;line-height:1.3}',
+      '.ls-composer{display:flex;align-items:flex-end;gap:8px;flex:none;padding:9px 10px calc(9px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--panel-solid)}',
+      '.ls-composer textarea{box-sizing:border-box;flex:1;min-width:0;min-height:43px;max-height:112px;resize:none;overflow-y:auto;border:1px solid var(--border);border-radius:19px;padding:10px 13px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;line-height:1.6;outline:none}.ls-composer textarea:focus{border-color:var(--primary)}',
+      '.ls-send{width:43px;height:43px;flex:none;border:0;border-radius:50%;background:var(--primary);color:var(--on-primary,#233717);display:grid;place-items:center;font-size:15px;box-shadow:0 5px 14px color-mix(in srgb,var(--primary) 24%,transparent)}.ls-send:disabled{opacity:.55}',
+      '.ls-task-card,.ls-note-card{padding:12px;margin:0 0 9px;border:1px solid var(--border);border-radius:16px;background:var(--panel-solid)}.ls-task-top{display:flex;align-items:flex-start;gap:10px}.ls-task-copy{flex:1;min-width:0}.ls-task-copy b{display:block;font-size:12px;overflow-wrap:anywhere}.ls-task-copy small{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}.ls-task-card select{max-width:122px;min-width:82px;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;font-size:10px}',
+      '.ls-note-card b{display:block;font-size:12px}.ls-note-card p{margin:7px 0 0;color:var(--muted);font-size:11px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}',
+      '.ls-pane-form{padding:12px;margin-bottom:12px;border:1px solid var(--border);border-radius:16px;background:var(--panel-solid);display:grid;gap:8px}.ls-pane-form textarea{min-height:78px;resize:vertical}',
+      '.ls-small-btn{border:0;border-radius:11px;background:var(--primary-soft);color:var(--primary-dark);padding:9px 11px;font:inherit;font-size:10px;font-weight:800}',
+      '@media(max-width:360px){.ls-chat-bar{gap:6px;padding-inline:8px}.ls-chat-back,.ls-chat-action{width:34px;height:34px}.ls-chat-avatar{width:38px;height:38px}.ls-tab{font-size:10px;padding-inline:2px}.ls-message{max-width:91%}}'
+    ].join('');
+    document.head.append(style);
+  }
   function renderSpace() {
-    featureHeader('Limo Space · فضای همکاری');
-    setBody(`<div class="limo-v2-card"><h3>فضاهای کاری مشترک</h3><p class="limo-v2-muted">برای پروژه، کلاس یا گروه دوستان یک فضای مشترک بساز؛ کارها و یادداشت‌ها بین اعضای فضا همگام می‌شوند.</p><input id="space-name" class="limo-v2-input" maxlength="70" placeholder="نام فضای کاری"><input id="space-desc" class="limo-v2-input" maxlength="300" placeholder="توضیح کوتاه"><button class="limo-v2-btn" onclick="LimoV2.createSpace()">ساخت فضا</button></div><div class="limo-v2-card"><h3>عضویت با کد دعوت</h3><input id="space-code" class="limo-v2-input" placeholder="کد دعوت فضا" dir="ltr"><button class="limo-v2-btn secondary" onclick="LimoV2.joinSpace()">پیوستن</button></div><div id="space-list">${empty('در حال دریافت فضاها...')}</div>`);
+    if (needAuth()) return;
+    if (spaceChannel) { db.removeChannel(spaceChannel).catch(() => {}); spaceChannel = null; }
+    activeSpace = null;
+    $('submenu-body')?.classList.remove('ls-space-chat-active');
+    ensureSpaceStyles();
+    featureHeader('Limo Space · فضاهای من');
+    setBody(
+      '<div class="ls-root">' +
+        '<section class="ls-intro">' +
+          '<div class="ls-intro-top"><div class="ls-mark"><i class="fa-solid fa-people-group"></i></div><div><h3>Limo Space</h3><p>فضاهای اختصاصی برای گفتگو، پروژه‌ها و همکاری تیمی</p></div></div>' +
+          '<div class="ls-action-row"><button class="limo-v2-btn" onclick="LimoV2.toggleSpacePanel(\'create\')"><i class="fa-solid fa-plus"></i> ساخت فضای جدید</button><button class="limo-v2-btn secondary" onclick="LimoV2.toggleSpacePanel(\'join\')"><i class="fa-solid fa-link"></i> عضویت با دعوت</button></div>' +
+        '</section>' +
+        '<section id="space-create-panel" class="ls-form" hidden><h3>ساخت فضای جدید</h3><input id="space-name" class="ls-field" maxlength="70" placeholder="نام فضا؛ مثلاً تیم توسعه"><input id="space-desc" class="ls-field" maxlength="300" placeholder="توضیح کوتاه درباره فضا"><div class="ls-action-row"><button class="limo-v2-btn" onclick="LimoV2.createSpace()">ساخت فضا</button><button class="limo-v2-btn secondary" onclick="LimoV2.toggleSpacePanel(\'create\')">انصراف</button></div></section>' +
+        '<section id="space-join-panel" class="ls-form" hidden><h3>پیوستن به یک فضا</h3><input id="space-code" class="ls-field" maxlength="80" placeholder="کد دعوت فضا" dir="ltr"><div class="ls-action-row"><button class="limo-v2-btn" onclick="LimoV2.joinSpace()">پیوستن</button><button class="limo-v2-btn secondary" onclick="LimoV2.toggleSpacePanel(\'join\')">انصراف</button></div></section>' +
+        '<label class="ls-search"><i class="fa-solid fa-magnifying-glass"></i><input id="space-query" type="search" placeholder="جستجو میان فضاها..." oninput="LimoV2.filterSpaces(this.value)"><i class="fa-solid fa-sliders"></i></label>' +
+        '<div class="ls-section-title"><b>گفتگوهای فضای من</b><small id="space-count">در حال بارگذاری…</small></div>' +
+        '<div id="space-list" class="ls-space-list"><div class="ls-empty"><i class="fa-solid fa-circle-notch fa-spin"></i>در حال دریافت فضاها…</div></div>' +
+      '</div>'
+    );
     loadSpaces();
   }
-  async function loadSpaces() {
-    const root=$('space-list');if(!root)return;
-    const {data,error}=await db.from('limo_spaces').select('id,name,description,invite_code,created_at').order('updated_at',{ascending:false}).limit(100);
-    if(error){root.innerHTML=empty(`فضاها در دسترس نیستند: ${error.message}. SQL نسخه ۲ را اجرا کن.`);return;}
-    root.replaceChildren();
-    if(!data?.length){root.innerHTML=empty('فضایی نساخته‌ای یا هنوز به فضایی نپیوسته‌ای.');return;}
-    data.forEach(space=>{
-      const card=document.createElement('div');card.className='limo-v2-room';
-      const icon=document.createElement('div');icon.className='avatar';icon.textContent='S';
-      const info=document.createElement('div');info.className='info';const title=document.createElement('b');title.textContent=space.name;const sub=document.createElement('small');sub.textContent=space.description||'فضای همکاری';info.append(title,sub);
-      const open=document.createElement('button');open.className='limo-v2-btn';open.textContent='باز کردن';open.onclick=()=>openSpace(space);
-      card.append(icon,info,open);root.append(card);
+  function toggleSpacePanel(kind) {
+    const target = kind === 'create' ? 'space-create-panel' : 'space-join-panel';
+    const panel = $(target);
+    if (!panel) return;
+    const opening = panel.hidden;
+    $('space-create-panel') && ($('space-create-panel').hidden = true);
+    $('space-join-panel') && ($('space-join-panel').hidden = true);
+    panel.hidden = !opening;
+    if (opening) panel.querySelector('input')?.focus();
+  }
+  function filterSpaces(query) {
+    const q = String(query || '').trim().toLocaleLowerCase();
+    let visible = 0;
+    document.querySelectorAll('#space-list .ls-space-row').forEach(row => {
+      const match = !q || (row.dataset.search || '').includes(q);
+      row.hidden = !match;
+      if (match) visible++;
     });
+    const label = $('space-count');
+    if (label) label.textContent = q ? visible + ' نتیجه' : visible + ' فضا';
+  }
+  async function loadSpaces() {
+    const root = $('space-list');
+    if (!root || !user()?.uid) return;
+    const requestId = ++spaceListEpoch;
+    root.innerHTML = '<div class="ls-empty"><i class="fa-solid fa-circle-notch fa-spin"></i>در حال بارگذاری فضاها…</div>';
+    const { data, error } = await db.from('limo_spaces')
+      .select('id,name,description,invite_code,created_at,updated_at,owner_id')
+      .order('updated_at', { ascending:false }).limit(100);
+    if (requestId !== spaceListEpoch || !$('space-list')) return;
+    if (error) {
+      root.innerHTML = '<div class="ls-empty"><i class="fa-solid fa-triangle-exclamation"></i>دریافت فضاها انجام نشد.<br>' + esc(error.message) + '</div>';
+      if ($('space-count')) $('space-count').textContent = 'خطا';
+      return;
+    }
+    root.replaceChildren();
+    if (!data?.length) {
+      root.innerHTML = '<div class="ls-empty"><i class="fa-solid fa-comments"></i>هنوز فضایی نداری.<br>یک فضای جدید بساز یا با کد دعوت به فضای دوستانت بپیوند.</div>';
+      if ($('space-count')) $('space-count').textContent = '۰ فضا';
+      return;
+    }
+    const ids = data.map(item => item.id);
+    let memberCounts = new Map();
+    const membersResult = await db.from('limo_space_members').select('space_id').in('space_id', ids);
+    if (!membersResult.error) {
+      (membersResult.data || []).forEach(member => memberCounts.set(member.space_id, (memberCounts.get(member.space_id) || 0) + 1));
+    }
+    if (requestId !== spaceListEpoch || !$('space-list')) return;
+    data.forEach(space => {
+      const row = document.createElement('button');
+      row.type = 'button'; row.className = 'ls-space-row';
+      row.dataset.search = ((space.name || '') + ' ' + (space.description || '')).toLocaleLowerCase();
+      const avatar = document.createElement('span'); avatar.className = 'ls-space-avatar';
+      avatar.textContent = String(space.name || 'L').trim().slice(0, 1).toLocaleUpperCase();
+      const copy = document.createElement('span'); copy.className = 'ls-space-copy';
+      const title = document.createElement('b'); title.textContent = space.name || 'فضای بدون نام';
+      const description = document.createElement('small'); description.textContent = space.description || 'فضای همکاری لیمو';
+      const meta = document.createElement('span'); meta.className = 'ls-space-meta';
+      const member = document.createElement('span'); member.innerHTML = '<i class="fa-solid fa-user-group"></i> ' + String(memberCounts.get(space.id) || 0);
+      const time = document.createElement('span'); time.textContent = timeLocal(space.updated_at || space.created_at);
+      meta.append(member, time); copy.append(title, description, meta);
+      const arrow = document.createElement('i'); arrow.className = 'fa-solid fa-chevron-left'; arrow.style.cssText = 'color:var(--muted);font-size:11px';
+      row.append(avatar, copy, arrow); row.addEventListener('click', () => openSpace(space));
+      root.append(row);
+    });
+    if ($('space-count')) $('space-count').textContent = data.length + ' فضا';
+    filterSpaces($('space-query')?.value || '');
   }
   async function createSpace() {
-    const name=$('space-name')?.value.trim(),description=$('space-desc')?.value.trim()||'';
-    if(!name||name.length<2)return toast('نام فضا حداقل دو حرف باشد.');
-    const {data,error}=await db.rpc('limo_create_space',{p_name:name,p_description:description});
-    if(error)return toast(`ساخت فضا ناموفق بود: ${error.message}`);
-    toast('فضای همکاری ساخته شد.');
-    const {data:space}=await db.from('limo_spaces').select('*').eq('id',data).single();if(space)openSpace(space);else loadSpaces();
+    const name = $('space-name')?.value.trim();
+    const description = $('space-desc')?.value.trim() || '';
+    if (!name || name.length < 2) return toast('نام فضا باید حداقل دو نویسه باشد.');
+    const button = $('space-create-panel')?.querySelector('button.limo-v2-btn');
+    if (button) { button.disabled = true; button.textContent = 'در حال ساخت…'; }
+    try {
+      const { data, error } = await db.rpc('limo_create_space', { p_name:name, p_description:description });
+      if (error) throw error;
+      const { data:space, error:readError } = await db.from('limo_spaces').select('*').eq('id', data).single();
+      if (readError) throw readError;
+      toast('فضای جدید ساخته شد.');
+      openSpace(space);
+    } catch (error) {
+      console.error('Create Limo Space:', error);
+      toast('ساخت فضا انجام نشد: ' + (error?.message || 'خطای سرور'));
+      if (button) { button.disabled = false; button.textContent = 'ساخت فضا'; }
+    }
   }
   async function joinSpace() {
-    const code=$('space-code')?.value.trim();if(!code)return toast('کد دعوت را وارد کن.');
-    const {error}=await db.rpc('limo_join_space',{p_invite_code:code});if(error)return toast(`عضویت ناموفق بود: ${error.message}`);
-    toast('به فضا پیوستی.');loadSpaces();
+    const code = $('space-code')?.value.trim();
+    if (!code) return toast('کد دعوت را وارد کن.');
+    const button = $('space-join-panel')?.querySelector('button.limo-v2-btn');
+    if (button) { button.disabled = true; button.textContent = 'در حال عضویت…'; }
+    try {
+      const { data:spaceId, error } = await db.rpc('limo_join_space', { p_invite_code:code });
+      if (error) throw error;
+      const { data:space, error:readError } = await db.from('limo_spaces').select('*').eq('id', spaceId).single();
+      if (readError) throw readError;
+      toast('با موفقیت به فضا پیوستی.');
+      openSpace(space);
+    } catch (error) {
+      console.error('Join Limo Space:', error);
+      toast('عضویت انجام نشد: ' + (error?.message || 'خطای سرور'));
+      if (button) { button.disabled = false; button.textContent = 'پیوستن'; }
+    }
   }
   async function openSpace(space) {
-    if(spaceChannel){await db.removeChannel(spaceChannel).catch(()=>{});spaceChannel=null;}
-    featureHeader('Limo Space · '+space.name);
-    setBody(`<div class="limo-v2-card"><div class="limo-v2-actions"><button class="limo-v2-btn secondary" onclick="LimoV2.renderSpace()">بازگشت</button><button class="limo-v2-btn secondary" onclick="LimoV2.copySpaceInvite('${esc(space.invite_code)}')">کپی کد دعوت</button></div><h3>${esc(space.name)}</h3><p class="limo-v2-muted">${esc(space.description||'فضای همکاری تیمی')}</p><p class="limo-v2-muted">کد دعوت فقط با اعضای مورد اعتماد به اشتراک گذاشته شود.</p></div>
-      <div class="limo-v2-card"><h3>وظایف مشترک</h3><input id="task-title" class="limo-v2-input" maxlength="200" placeholder="عنوان کار جدید"><textarea id="task-desc" class="limo-v2-textarea" placeholder="توضیحات (اختیاری)"></textarea><button class="limo-v2-btn" onclick="LimoV2.addTask('${space.id}')">افزودن وظیفه</button><div id="space-tasks">در حال بارگذاری...</div></div>
-      <div class="limo-v2-card"><h3>یادداشت‌های مشترک</h3><input id="note-title" class="limo-v2-input" maxlength="160" placeholder="عنوان یادداشت"><textarea id="note-body" class="limo-v2-textarea" maxlength="20000" placeholder="متن یادداشت"></textarea><button class="limo-v2-btn" onclick="LimoV2.addNote('${space.id}')">ذخیره یادداشت</button><div id="space-notes"></div></div>`);
-    loadSpaceTasks(space.id);loadSpaceNotes(space.id);
-    spaceChannel=db.channel(`limo-space-${space.id}`)
-      .on('postgres_changes',{event:'*',schema:'public',table:'limo_space_tasks',filter:`space_id=eq.${space.id}`},()=>loadSpaceTasks(space.id))
-      .on('postgres_changes',{event:'*',schema:'public',table:'limo_space_notes',filter:`space_id=eq.${space.id}`},()=>loadSpaceNotes(space.id))
+    if (!space?.id) return;
+    if (spaceChannel) { await db.removeChannel(spaceChannel).catch(() => {}); spaceChannel = null; }
+    activeSpace = space;
+    ensureSpaceStyles();
+    featureHeader('Limo Space · ' + (space.name || 'فضای همکاری'));
+    $('submenu-body')?.classList.add('ls-space-chat-active');
+    const initial = String(space.name || 'L').trim().slice(0,1).toLocaleUpperCase();
+    setBody(
+      '<div class="ls-space-page">' +
+        '<header class="ls-chat-bar">' +
+          '<button class="ls-chat-back" type="button" onclick="LimoV2.renderSpace()" aria-label="بازگشت به فضاها"><i class="fa-solid fa-arrow-right"></i></button>' +
+          '<div class="ls-chat-avatar">' + esc(initial) + '</div>' +
+          '<div class="ls-chat-title"><b>' + esc(space.name || 'فضای همکاری') + '</b><small>' + esc(space.description || 'گفتگوی گروهی و همکاری اعضا') + '</small></div>' +
+          '<button class="ls-chat-action" type="button" onclick="LimoV2.toggleSpaceInfo()" aria-label="اطلاعات فضا"><i class="fa-solid fa-circle-info"></i></button>' +
+          '<button class="ls-chat-action" type="button" onclick="LimoV2.copySpaceInvite(\'' + esc(space.invite_code || '') + '\')" aria-label="کپی دعوت"><i class="fa-solid fa-user-plus"></i></button>' +
+        '</header>' +
+        '<div id="space-about" class="ls-space-info" hidden><b>درباره این فضا</b><div>' + esc(space.description || 'فضایی برای گفتگو و همکاری اعضا') + '</div><div class="ls-space-invite"><code>' + esc(space.invite_code || '—') + '</code><button class="ls-small-btn" onclick="LimoV2.copySpaceInvite(\'' + esc(space.invite_code || '') + '\')">کپی کد دعوت</button></div></div>' +
+        '<nav class="ls-tabs"><button type="button" class="ls-tab active" data-tab="chat" onclick="LimoV2.setSpaceTab(\'chat\')"><i class="fa-solid fa-comments"></i> گفتگو</button><button type="button" class="ls-tab" data-tab="tasks" onclick="LimoV2.setSpaceTab(\'tasks\')"><i class="fa-solid fa-list-check"></i> وظایف</button><button type="button" class="ls-tab" data-tab="notes" onclick="LimoV2.setSpaceTab(\'notes\')"><i class="fa-solid fa-note-sticky"></i> یادداشت‌ها</button></nav>' +
+        '<section id="space-pane-chat" class="ls-pane ls-pane-chat"><div id="space-messages" class="ls-messages"><div class="ls-empty">در حال دریافت پیام‌ها…</div></div><form class="ls-composer" onsubmit="event.preventDefault();LimoV2.sendSpaceMessage()"><textarea id="space-message-input" rows="1" maxlength="4000" placeholder="پیام خود را بنویسید…" oninput="LimoV2.resizeSpaceComposer(this)" onkeydown="LimoV2.handleSpaceMessageKeydown(event)"></textarea><button id="space-send-button" class="ls-send" type="submit" aria-label="ارسال پیام"><i class="fa-solid fa-paper-plane"></i></button></form></section>' +
+        '<section id="space-pane-tasks" class="ls-pane" hidden><form class="ls-pane-form" onsubmit="event.preventDefault();LimoV2.addTask(\'' + space.id + '\')"><b>وظیفه تازه</b><input id="task-title" class="ls-field" maxlength="200" placeholder="عنوان کار"><textarea id="task-desc" class="ls-field" maxlength="2000" placeholder="توضیحات (اختیاری)"></textarea><button class="limo-v2-btn" type="submit">افزودن وظیفه</button></form><div id="space-tasks"></div></section>' +
+        '<section id="space-pane-notes" class="ls-pane" hidden><form class="ls-pane-form" onsubmit="event.preventDefault();LimoV2.addNote(\'' + space.id + '\')"><b>یادداشت تازه</b><input id="note-title" class="ls-field" maxlength="160" placeholder="عنوان یادداشت"><textarea id="note-body" class="ls-field" maxlength="20000" placeholder="متن یادداشت"></textarea><button class="limo-v2-btn" type="submit">ذخیره یادداشت</button></form><div id="space-notes"></div></section>' +
+      '</div>'
+    );
+    $('submenu-body')?.classList.add('ls-space-chat-active');
+    await Promise.all([loadSpaceMessages(true), loadSpaceTasks(space.id), loadSpaceNotes(space.id)]);
+    spaceChannel = db.channel('limo-space-' + space.id + '-' + Math.random().toString(36).slice(2,7))
+      .on('postgres_changes', { event:'*', schema:'public', table:'limo_space_messages', filter:'space_id=eq.' + space.id }, () => loadSpaceMessages(false))
+      .on('postgres_changes', { event:'*', schema:'public', table:'limo_space_tasks', filter:'space_id=eq.' + space.id }, () => loadSpaceTasks(space.id))
+      .on('postgres_changes', { event:'*', schema:'public', table:'limo_space_notes', filter:'space_id=eq.' + space.id }, () => loadSpaceNotes(space.id))
       .subscribe();
   }
+  function toggleSpaceInfo() {
+    const panel = $('space-about');
+    if (panel) panel.hidden = !panel.hidden;
+  }
+  function setSpaceTab(tab) {
+    if (!activeSpace || !['chat','tasks','notes'].includes(tab)) return;
+    document.querySelectorAll('#submenu-body .ls-tab').forEach(button => button.classList.toggle('active', button.dataset.tab === tab));
+    ['chat','tasks','notes'].forEach(name => { const pane = $('space-pane-' + name); if (pane) pane.hidden = name !== tab; });
+    $('submenu-body')?.classList.toggle('ls-space-chat-active', tab === 'chat');
+    if (tab === 'tasks') loadSpaceTasks(activeSpace.id);
+    if (tab === 'notes') loadSpaceNotes(activeSpace.id);
+    if (tab === 'chat') setTimeout(() => scrollSpaceMessages(true), 0);
+  }
+  function scrollSpaceMessages(forceBottom = false) {
+    const root = $('space-messages');
+    if (!root) return;
+    const distance = root.scrollHeight - root.scrollTop - root.clientHeight;
+    if (forceBottom || distance < 120) root.scrollTop = root.scrollHeight;
+  }
+  function appendSpaceMessage(root, message) {
+    const mine = message.sender_id === user()?.uid;
+    const bubble = document.createElement('article');
+    bubble.className = 'ls-message' + (mine ? ' mine' : '');
+    if (!mine) {
+      const author = document.createElement('b');
+      author.className = 'ls-message-author';
+      author.textContent = message.sender_name || 'عضو فضا';
+      bubble.append(author);
+    }
+    const body = document.createElement('div');
+    body.textContent = message.text || '';
+    bubble.append(body);
+    const time = document.createElement('time');
+    time.className = 'ls-message-time';
+    time.textContent = new Date(message.created_at || Date.now()).toLocaleTimeString(prefs().locale === 'en' ? 'en-US' : 'fa-IR', { hour:'2-digit', minute:'2-digit' });
+    bubble.append(time);
+    root.append(bubble);
+  }
+  async function loadSpaceMessages(forceBottom = false) {
+    const root = $('space-messages');
+    const space = activeSpace;
+    if (!root || !space?.id) return;
+    const oldDistance = root.scrollHeight - root.scrollTop - root.clientHeight;
+    const wasNearBottom = forceBottom || oldDistance < 120;
+    const { data, error } = await db.from('limo_space_messages')
+      .select('id,space_id,sender_id,sender_name,text,created_at')
+      .eq('space_id', space.id).order('created_at', { ascending:false }).limit(150);
+    if (space !== activeSpace || !$('space-messages')) return;
+    if (error) {
+      root.innerHTML = '<div class="ls-empty"><i class="fa-solid fa-triangle-exclamation"></i>گفتگوی این فضا هنوز آماده نیست.<br>مهاجرت جدید Limo Space را در SQL Editor اجرا کن.<br><small>' + esc(error.message) + '</small></div>';
+      return;
+    }
+    root.replaceChildren();
+    const rows = (data || []).reverse();
+    if (!rows.length) {
+      root.innerHTML = '<div class="ls-empty"><i class="fa-regular fa-comments"></i>هنوز پیامی در این فضا نیست.<br>اولین پیام را ارسال کن.</div>';
+    } else {
+      rows.forEach(message => appendSpaceMessage(root, message));
+    }
+    if (wasNearBottom) root.scrollTop = root.scrollHeight;
+  }
+  async function sendSpaceMessage() {
+    const space = activeSpace;
+    const input = $('space-message-input');
+    const textValue = input?.value.trim();
+    if (!space?.id || !user()?.uid) return;
+    if (!textValue) return;
+    if (textValue.length > 4000) return toast('متن پیام بیش از حد طولانی است.');
+    if (!navigator.onLine) return toast('برای ارسال پیام فضای لیمو به اینترنت وصل شو.');
+    const button = $('space-send-button');
+    if (button) button.disabled = true;
+    try {
+      const { error } = await db.from('limo_space_messages').insert({
+        space_id:space.id, sender_id:user().uid, text:textValue
+      });
+      if (error) throw error;
+      if (input) { input.value = ''; input.style.height = 'auto'; }
+      await loadSpaceMessages(true);
+    } catch (error) {
+      console.error('Limo Space message:', error);
+      toast('ارسال پیام انجام نشد: ' + (error?.message || 'خطای سرور'));
+    } finally {
+      if (button) button.disabled = false;
+      input?.focus();
+    }
+  }
+  function handleSpaceMessageKeydown(event) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      sendSpaceMessage();
+    }
+  }
+  function resizeSpaceComposer(input) {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 112) + 'px';
+  }
   async function loadSpaceTasks(spaceId) {
-    const root=$('space-tasks');if(!root)return;
-    const {data,error}=await db.from('limo_space_tasks').select('*').eq('space_id',spaceId).order('created_at',{ascending:false}).limit(100);
-    if(error){root.textContent=error.message;return;}root.replaceChildren();
-    if(!data?.length){root.textContent='هنوز وظیفه‌ای ثبت نشده است.';return;}
-    data.forEach(task=>{
-      const row=document.createElement('div');row.className='setting-line';const label=document.createElement('span');label.textContent=`${task.status==='done'?'✓ ':''}${task.title}`;
-      const sel=document.createElement('select');sel.className='limo-v2-select';['open','doing','done'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=({open:'باز',doing:'در حال انجام',done:'انجام‌شده'})[v];o.selected=v===task.status;sel.append(o);});
-      sel.onchange=async()=>{const {error}=await db.from('limo_space_tasks').update({status:sel.value,updated_at:new Date().toISOString()}).eq('id',task.id);if(error)toast(error.message);else loadSpaceTasks(spaceId);};row.append(label,sel);root.append(row);
+    const root = $('space-tasks');
+    if (!root || !activeSpace || activeSpace.id !== spaceId) return;
+    const { data, error } = await db.from('limo_space_tasks').select('*').eq('space_id',spaceId).order('created_at',{ascending:false}).limit(100);
+    if (error) { root.innerHTML = '<div class="ls-empty">' + esc(error.message) + '</div>'; return; }
+    root.replaceChildren();
+    if (!data?.length) { root.innerHTML = '<div class="ls-empty"><i class="fa-solid fa-list-check"></i>هنوز وظیفه‌ای ثبت نشده است.</div>'; return; }
+    data.forEach(task => {
+      const card = document.createElement('article'); card.className = 'ls-task-card';
+      const top = document.createElement('div'); top.className = 'ls-task-top';
+      const copy = document.createElement('div'); copy.className = 'ls-task-copy';
+      const title = document.createElement('b'); title.textContent = task.title;
+      const description = document.createElement('small'); description.textContent = task.description || 'بدون توضیحات';
+      copy.append(title,description);
+      const select = document.createElement('select');
+      [['open','باز'],['doing','در حال انجام'],['done','انجام‌شده']].forEach(([value,label]) => {
+        const option = document.createElement('option'); option.value = value; option.textContent = label; option.selected = task.status === value; select.append(option);
+      });
+      select.addEventListener('change',async()=>{
+        const {error:updateError}=await db.from('limo_space_tasks').update({status:select.value,updated_at:new Date().toISOString()}).eq('id',task.id);
+        if(updateError) toast(updateError.message);
+      });
+      top.append(copy,select); card.append(top); root.append(card);
     });
   }
   async function addTask(spaceId) {
-    const title=$('task-title')?.value.trim(),description=$('task-desc')?.value.trim()||'';if(!title)return toast('عنوان وظیفه را وارد کن.');
-    const {error}=await db.from('limo_space_tasks').insert({space_id:spaceId,created_by:user().uid,title,description});if(error)return toast(error.message);
-    $('task-title').value='';$('task-desc').value='';loadSpaceTasks(spaceId);
+    const title = $('task-title')?.value.trim(), description = $('task-desc')?.value.trim() || '';
+    if (!title) return toast('عنوان وظیفه را وارد کن.');
+    const { error } = await db.from('limo_space_tasks').insert({space_id:spaceId,created_by:user().uid,title,description});
+    if (error) return toast('ثبت وظیفه انجام نشد: ' + error.message);
+    $('task-title').value = ''; $('task-desc').value = '';
+    loadSpaceTasks(spaceId); toast('وظیفه ثبت شد.');
   }
   async function loadSpaceNotes(spaceId) {
-    const root=$('space-notes');if(!root)return;
-    const {data,error}=await db.from('limo_space_notes').select('id,title,body,created_at').eq('space_id',spaceId).order('updated_at',{ascending:false}).limit(50);
-    if(error){root.textContent=error.message;return;}root.replaceChildren();
-    if(!data?.length){root.textContent='هنوز یادداشتی ثبت نشده است.';return;}
-    data.forEach(note=>{const card=document.createElement('div');card.className='limo-v2-note';const title=document.createElement('b');title.textContent=note.title;const body=document.createElement('p');body.textContent=note.body;card.append(title,body);root.append(card);});
+    const root = $('space-notes');
+    if (!root || !activeSpace || activeSpace.id !== spaceId) return;
+    const { data, error } = await db.from('limo_space_notes').select('id,title,body,created_at').eq('space_id',spaceId).order('created_at',{ascending:false}).limit(50);
+    if (error) { root.innerHTML = '<div class="ls-empty">' + esc(error.message) + '</div>'; return; }
+    root.replaceChildren();
+    if (!data?.length) { root.innerHTML = '<div class="ls-empty"><i class="fa-regular fa-note-sticky"></i>هنوز یادداشتی ثبت نشده است.</div>'; return; }
+    data.forEach(note => {
+      const card = document.createElement('article'); card.className = 'ls-note-card';
+      const title = document.createElement('b'); title.textContent = note.title;
+      const body = document.createElement('p'); body.textContent = note.body || '';
+      const date = document.createElement('small'); date.style.cssText = 'display:block;margin-top:8px;color:var(--muted);font-size:9px'; date.textContent = timeLocal(note.created_at);
+      card.append(title,body,date); root.append(card);
+    });
   }
   async function addNote(spaceId) {
-    const title=$('note-title')?.value.trim(),body=$('note-body')?.value.trim()||'';if(!title)return toast('عنوان یادداشت را وارد کن.');
-    const {error}=await db.from('limo_space_notes').insert({space_id:spaceId,created_by:user().uid,title,body});if(error)return toast(error.message);
-    $('note-title').value='';$('note-body').value='';loadSpaceNotes(spaceId);
+    const title = $('note-title')?.value.trim(), body = $('note-body')?.value.trim() || '';
+    if (!title) return toast('عنوان یادداشت را وارد کن.');
+    const { error } = await db.from('limo_space_notes').insert({space_id:spaceId,created_by:user().uid,title,body});
+    if (error) return toast('ذخیره یادداشت انجام نشد: ' + error.message);
+    $('note-title').value = ''; $('note-body').value = '';
+    loadSpaceNotes(spaceId); toast('یادداشت ذخیره شد.');
   }
-  async function copySpaceInvite(code) { try{await navigator.clipboard.writeText(code);toast('کد دعوت کپی شد.');}catch{toast(code);} }
-
-  // ------------------------- LIMO AI (private, in-browser helpers) -------------------------
+  async function copySpaceInvite(code) {
+    if (!code) return toast('کد دعوت در دسترس نیست.');
+    try { await navigator.clipboard.writeText(code); toast('کد دعوت کپی شد.'); }
+    catch { toast('کد دعوت: ' + code); }
+  }
+  // ----------------------------------------------------------------------  // ------------------------- LIMO AI (private, in-browser helpers) -------------------------
   function renderAI() {
     featureHeader('Limo AI · دستیار هوشمند');
     setBody(`<div class="limo-v2-card"><h3>ابزارهای هوشمند محلی</h3><p class="limo-v2-muted">این ابزارها متن گفتگو را در همین مرورگر تحلیل می‌کنند و محتوای چت را به سرویس بیرونی نمی‌فرستند. این نسخه هنوز به مدل زبانی مولد متصل نیست.</p><div class="limo-v2-actions"><button class="limo-v2-btn" onclick="LimoV2.aiSummarize()">خلاصه گفتگو</button><button class="limo-v2-btn secondary" onclick="LimoV2.aiTasks()">استخراج کارها</button><button class="limo-v2-btn secondary" onclick="LimoV2.aiLinks()">استخراج لینک‌ها</button></div></div><div class="limo-v2-card"><h3>جستجوی معنایی ساده در متن</h3><input id="ai-query" class="limo-v2-input" placeholder="واژه یا عبارت موردنظر..."><button class="limo-v2-btn" onclick="LimoV2.aiSearch()">جستجو در تاریخچه</button></div><div class="limo-v2-card"><h3>قالب‌های آماده پاسخ (بدون مدل هوش مصنوعی)</h3><div class="limo-v2-actions"><button class="limo-v2-btn secondary" onclick="LimoV2.aiReply('formal')">رسمی</button><button class="limo-v2-btn secondary" onclick="LimoV2.aiReply('friendly')">دوستانه</button><button class="limo-v2-btn secondary" onclick="LimoV2.aiReply('short')">کوتاه</button></div><textarea id="ai-result" class="limo-v2-textarea" readonly placeholder="نتیجه ابزارها اینجا نمایش داده می‌شود..."></textarea><button class="limo-v2-btn secondary" onclick="LimoV2.copyAI()">کپی نتیجه</button></div><div class="limo-v2-note">برای پاسخ‌سازی مولد، ترجمه خودکار و خلاصه‌سازی ابری باید یک Edge Function امن در Supabase و کلید ارائه‌دهنده در Secret سمت سرور نصب شود؛ قرار دادن کلید API در فایل عمومی GitHub ناامن است.</div>`);
@@ -601,45 +889,198 @@
   }
   async function loadScheduled(){const root=$('schedule-list');if(!root)return;const {data,error}=await db.from('limo_scheduled_messages').select('id,destination_type,body,scheduled_at,status,last_error').order('scheduled_at',{ascending:false}).limit(50);if(error){root.textContent=error.message;return;}root.replaceChildren();if(!data?.length){root.textContent='پیام زمان‌بندی‌شده‌ای وجود ندارد.';return;}data.forEach(row=>{const card=document.createElement('div');card.className='limo-v2-note';const text=document.createElement('div');text.textContent=`${row.body}\n${timeLocal(row.scheduled_at)} · ${row.status}`;card.append(text);if(row.status==='pending'){const cancel=document.createElement('button');cancel.className='limo-v2-btn danger';cancel.textContent='لغو';cancel.onclick=async()=>{const {error}=await db.from('limo_scheduled_messages').update({status:'cancelled'}).eq('id',row.id);if(error)toast(error.message);else loadScheduled();};card.append(cancel);}if(row.last_error){const e=document.createElement('small');e.textContent=row.last_error;card.append(e);}root.append(card);});}
 
+  
+  const VOICE_MAX_BYTES=200*1024,VOICE_STOP_AT_BYTES=156*1024,VOICE_MAX_DURATION_MS=180000;
+  function createVoiceCapture(stream){
+    const mimeType=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported?.(t))||'';
+    const options={audioBitsPerSecond:6400};if(mimeType)options.mimeType=mimeType;
+    let recorder;try{recorder=new MediaRecorder(stream,options);}catch(error){console.warn('Low bitrate recorder options unavailable; byte guard remains active.',error);recorder=new MediaRecorder(stream,mimeType?{mimeType}:undefined);}
+    const chunks=[];let totalBytes=0,sizeLimitReached=false,recorderError=null;
+    recorder.addEventListener('dataavailable',event=>{if(!event.data?.size)return;chunks.push(event.data);totalBytes+=event.data.size;if(totalBytes>=VOICE_STOP_AT_BYTES&&recorder.state==='recording'){sizeLimitReached=true;try{recorder.stop();}catch(error){console.warn('Voice byte-limit stop:',error);}}});
+    recorder.addEventListener('error',event=>{recorderError=event.error||new Error('خطای ضبط صدا رخ داد.');});
+    return {recorder,chunks,mimeType,get sizeLimitReached(){return sizeLimitReached;},get error(){return recorderError;}};
+  }
+  function voiceFileExtension(type){const mime=String(type||'').split(';')[0].toLowerCase();if(mime==='audio/mp4')return'm4a';if(mime==='audio/ogg')return'ogg';if(mime==='audio/aac')return'aac';if(mime==='audio/mpeg')return'mp3';return'webm';}
+  function voiceBlob(capture){return new Blob(capture.chunks,{type:capture.recorder.mimeType||capture.mimeType||'audio/webm'});}
   // ------------------------- VOICE NOTES FOR PRIVATE/GLOBAL CHAT -------------------------
   async function startMainVoiceNote(){
-    const c=chat();if(!user()||!c.id||!['private','global'].includes(c.type))return toast('برای ضبط پیام صوتی، گفتگوی خصوصی یا عمومی را باز کن.');
-    const button=$('voice-record-button');
-    if(mainRecorder?.state==='recording')return;
-    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return toast('ضبط صدا در این مرورگر پشتیبانی نمی‌شود.');
+    const c=chat(),me=user();if(!me?.uid||!c.id||!['private','global'].includes(c.type))return toast('برای ضبط ویس، گفتگوی خصوصی یا عمومی را باز کن.');
+    if(mainRecorder)return;if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return toast('ضبط صدا در این مرورگر پشتیبانی نمی‌شود.');
+    let stream=null;
     try{
-      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-      mainRecordingStream=stream;
-      const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(t=>MediaRecorder.isTypeSupported?.(t));
-      const recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
-      mainRecorder=recorder;const chunks=[];
-      recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-      recorder.onstop=async()=>{
-        if(mainRecordingStream===stream)mainRecordingStream=null;
-        stream.getTracks().forEach(t=>t.stop());
+      stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+      mainRecordingStream=stream;const capture=createVoiceCapture(stream),recorder=capture.recorder;mainRecorder=recorder;
+      let uploadedPath=null,completed=false,maxDurationTimer=null;
+      const finish=async()=>{
+        if(completed)return;completed=true;if(maxDurationTimer)clearTimeout(maxDurationTimer);
+        if(mainRecordingStream===stream)mainRecordingStream=null;stream.getTracks().forEach(track=>track.stop());
         try{
-          const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
-          if(!blob.size){toast('صدایی ضبط نشد؛ میکروفون را بررسی و دوباره امتحان کن.');return;}
-          if(blob.size>5*1024*1024){toast('حجم ویس بیشتر از ۵ مگابایت است.');return;}
-          const me=user(),ext=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm';
-          const path=`${c.type==='global'?'global':c.id}/${me.uid}/${crypto.randomUUID()}.${ext}`;
-          const safeMime=(blob.type||'audio/webm').split(';')[0];
-          const upload=await db.storage.from('chat-media').upload(path,blob,{contentType:safeMime,upsert:false});
-          if(upload.error)throw upload.error;
+          if(capture.error)throw capture.error;const blob=voiceBlob(capture);
+          if(!blob.size)throw new Error('صدایی ضبط نشد؛ میکروفون را بررسی کن.');
+          if(blob.size>VOICE_MAX_BYTES)throw new Error('حجم ویس بیشتر از ۲۰۰ کیلوبایت شد؛ کوتاه‌تر ضبط کن.');
+          const active=chat();if(active.id!==c.id||active.type!==c.type)throw new Error('گفتگوی مقصد هنگام ضبط تغییر کرده است؛ ویس ارسال نشد.');
+          const ext=voiceFileExtension(blob.type),mime=(blob.type||capture.mimeType||'audio/webm').split(';')[0];
+          uploadedPath=(c.type==='global'?'global':c.id)+'/'+me.uid+'/'+crypto.randomUUID()+'.'+ext;
+          const upload=await db.storage.from('chat-media').upload(uploadedPath,blob,{contentType:mime,upsert:false});if(upload.error)throw upload.error;
           const table=c.type==='global'?'global_messages':'messages';
-          const payload={sender_id:me.uid,sender_name:prefs().anonymous?'کاربر ناشناس':(me.displayName||me.username),text:'',attachment_path:path,attachment_type:'audio',attachment_name:'پیام صوتی',attachment_size:blob.size};
+          const payload={sender_id:me.uid,sender_name:prefs().anonymous?'کاربر ناشناس':(me.displayName||me.username),text:'',attachment_path:uploadedPath,attachment_type:'audio',attachment_name:'پیام صوتی',attachment_size:blob.size};
           if(c.type==='private')payload.chat_id=c.id;
-          const ttl=Number($('limo-expiry-select')?.value||0);payload.expires_in_seconds=ttl;payload.client_message_id=crypto.randomUUID();
-          const {data:voiceRow,error}=await db.from(table).insert(payload).select('id').single();
-          if(error){await db.storage.from('chat-media').remove([path]);throw error;}
-          window.requestPushDelivery?.(voiceRow?.id,table);
-          await core.refreshMessages?.(c.id);
-          toast('پیام صوتی ارسال شد.');
-        }catch(error){console.error('Voice message upload/send failed:',error);toast(`ارسال ویس ناموفق بود: ${error?.message||'خطای شبکه یا دسترسی'}`);}
+          payload.expires_in_seconds=Number($('limo-expiry-select')?.value||0);payload.client_message_id=crypto.randomUUID();
+          const {data:voiceRow,error}=await db.from(table).insert(payload).select('id').single();if(error)throw error;
+          uploadedPath=null;window.requestPushDelivery?.(voiceRow?.id,table);await core.refreshMessages?.(c.id);
+          toast(capture.sizeLimitReached?'ویس فشرده تا سقف حجم ارسال شد.':'ویس فشرده ارسال شد.');
+        }catch(error){if(uploadedPath)await db.storage.from('chat-media').remove([uploadedPath]).catch(()=>{});console.error('Voice message upload/send failed:',error);toast('ارسال ویس ناموفق بود: '+(error?.message||'خطای شبکه یا دسترسی'));}
+        finally{if(mainRecorder===recorder)mainRecorder=null;$('voice-record-button')?.classList.remove('recording');window.setComposerRecordingUI?.(false);}
       };
-      mainRecordingStartedAt=Date.now();recorder.start(250);button?.classList.add('recording');window.setComposerRecordingUI?.(true);toast('در حال ضبط صدا؛ با رهاکردن دکمه، پیام ارسال می‌شود.');
-      setTimeout(()=>{if(recorder.state==='recording'){recorder.stop();button?.classList.remove('recording');window.setComposerRecordingUI?.(false);toast('ضبط به سقف ۳ دقیقه رسید.');}},180000);
-    }catch(e){console.error(e);toast('دسترسی میکروفون داده نشد.');}
+      recorder.addEventListener('stop',()=>{void finish();},{once:true});
+      maxDurationTimer=setTimeout(()=>{if(recorder.state==='recording'){recorder.stop();toast('ضبط به سقف ۳ دقیقه رسید؛ ویس ارسال می‌شود.');}},VOICE_MAX_DURATION_MS);
+      mainRecordingStartedAt=Date.now();recorder.start(250);$('voice-record-button')?.classList.add('recording');window.setComposerRecordingUI?.(true);
+      toast('در حال ضبط ویس؛ با رهاکردن دکمه ارسال می‌شود. سقف فایل ۲۰۰ کیلوبایت است.');
+    }catch(error){stream?.getTracks?.().forEach(track=>track.stop());if(mainRecordingStream===stream)mainRecordingStream=null;mainRecorder=null;console.error('Voice recording start failed:',error);toast('شروع ضبط ویس ناموفق بود: '+(error?.message||'دسترسی میکروفون را بررسی کن.'));window.setComposerRecordingUI?.(false);}
+  }
+
+
+
+  // ------------------------- PROFILE STORIES AND POSTS -------------------------
+  const PROFILE_CONTENT_BUCKET='limo-profile-content';
+  let profileStoryRows=[],profilePostRows=[],profileContentChannel=null,profileContentEpoch=0,profileStoryTimer=null,profileStoryIndex=0;
+  async function profileContentMediaUrl(path,expiresAt){
+    if(!path)return '';
+    const remaining=expiresAt?Math.min(3600,Math.floor((Date.parse(expiresAt)-Date.now())/1000)-1):3600;
+    if(!Number.isFinite(remaining)||remaining<1)return '';
+    const {data,error}=await db.storage.from(PROFILE_CONTENT_BUCKET).createSignedUrl(path,remaining);
+    if(error)throw error;
+    return data?.signedUrl||'';
+  }
+  function profileContentDate(value){try{return new Date(value).toLocaleString(prefs().locale==='en'?'en-GB':prefs().locale==='ar'?'ar':'fa-IR');}catch{return '—';}}
+  async function compressProfileContentImage(file){
+    if(!file||!/^image\/(jpeg|png|webp)$/i.test(file.type))throw new Error('فقط تصویر JPG، PNG یا WebP قابل انتشار است.');
+    if(file.size>12*1024*1024)throw new Error('حجم تصویر اولیه باید کمتر از ۱۲ مگابایت باشد.');
+    let bitmap,objectUrl='';
+    try{
+      if(typeof createImageBitmap==='function')bitmap=await createImageBitmap(file);
+      else{objectUrl=URL.createObjectURL(file);bitmap=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('خواندن تصویر ممکن نشد.'));image.src=objectUrl;});}
+    }catch{if(objectUrl)URL.revokeObjectURL(objectUrl);throw new Error('فایل تصویر معتبر نیست یا قابل خواندن نیست.');}
+    try{
+      for(const maxSide of [1600,1280,1080,900,720,560]){
+        const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+        const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+        const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('پردازش تصویر در این مرورگر پشتیبانی نمی‌شود.');
+        ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+        for(const quality of [.84,.76,.68,.60,.52,.44]){const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(blob&&blob.size<=500*1024)return blob;}
+      }
+      throw new Error('تصویر به سقف ۵۰۰ کیلوبایت نرسید؛ تصویر کوچک‌تری انتخاب کن.');
+    }finally{bitmap.close?.();if(objectUrl)URL.revokeObjectURL(objectUrl);}
+  }
+  function profileContentStatus(message,isError=false){
+    const node=$('profile-content-status');if(!node)return;node.textContent=message;node.classList.toggle('is-error',!!isError);node.hidden=false;
+  }
+  function closeProfileStoryViewer(){
+    clearTimeout(profileStoryTimer);profileStoryTimer=null;
+    const viewer=$('profile-story-viewer');if(viewer){viewer.hidden=true;viewer.setAttribute('aria-hidden','true');}
+  }
+  async function openProfileStory(id){
+    const index=profileStoryRows.findIndex(row=>row.id===id);if(index<0)return;profileStoryIndex=index;
+    const viewer=$('profile-story-viewer');if(!viewer)return;document.body.append(viewer);viewer.hidden=false;viewer.setAttribute('aria-hidden','false');
+    const media=$('profile-story-media'),caption=$('profile-story-caption'),date=$('profile-story-date');
+    if(media)media.replaceChildren();if(caption)caption.textContent=profileStoryRows[index].body||'';if(date)date.textContent=profileContentDate(profileStoryRows[index].created_at);
+    const row=profileStoryRows[index];
+    if(row.media_path&&media){const image=document.createElement('img');image.alt='استوری';image.loading='eager';media.append(image);try{image.src=await profileContentMediaUrl(row.media_path,row.expires_at);}catch{media.textContent='تصویر استوری بارگذاری نشد.';}}
+    else if(media){const quote=document.createElement('div');quote.className='profile-story-text';quote.textContent=row.body||'استوری';media.append(quote);}
+    const remove=$('profile-story-delete');if(remove)remove.hidden=row.user_id!==user()?.uid;
+    const progress=$('profile-story-progress');if(progress){progress.style.animation='none';void progress.offsetWidth;progress.style.animation='profileStoryProgress 8s linear forwards';}
+    clearTimeout(profileStoryTimer);profileStoryTimer=setTimeout(()=>{if(profileStoryIndex+1<profileStoryRows.length)void openProfileStory(profileStoryRows[profileStoryIndex+1].id);else closeProfileStoryViewer();},8000);
+  }
+  function renderProfileStoryList(rootId,canAdd){
+    const root=$(rootId);if(!root)return;root.replaceChildren();
+    if(canAdd){const add=document.createElement('button');add.type='button';add.className='profile-story-add';add.innerHTML='<span class="profile-story-add-icon"><i class="fa-solid fa-plus"></i></span><b>افزودن استوری</b>';add.onclick=()=>{$('profile-story-composer').hidden=!$('profile-story-composer').hidden;};root.append(add);}
+    if(!profileStoryRows.length){const empty=document.createElement('span');empty.className='profile-story-empty';empty.textContent=canAdd?'استوری فعالی نداری؛ استوری‌ها پس از ۲۴ ساعت از نمایش خارج می‌شوند.':'استوری فعالی منتشر نشده است.';root.append(empty);return;}
+    profileStoryRows.forEach(row=>{
+      const button=document.createElement('button');button.type='button';button.className='profile-story-item';
+      const ring=document.createElement('span');ring.className='profile-story-ring';
+      if(row.media_path){const image=document.createElement('img');image.alt='استوری';ring.append(image);profileContentMediaUrl(row.media_path,row.expires_at).then(url=>{if(image.isConnected)image.src=url;}).catch(()=>{image.alt='تصویر در دسترس نیست';});}
+      else{const text=document.createElement('span');text.className='profile-story-initial';text.textContent=(row.body||'ل').slice(0,1);ring.append(text);}
+      const label=document.createElement('b');label.textContent=row.user_id===user()?.uid?'استوری من':(row.owner_name||'استوری');
+      button.append(ring,label);button.onclick=()=>void openProfileStory(row.id);root.append(button);
+    });
+  }
+  async function renderProfilePostList(rootId,canDelete){
+    const root=$(rootId);if(!root)return;root.replaceChildren();
+    if(!profilePostRows.length){const empty=document.createElement('div');empty.className='profile-content-empty';empty.textContent=canDelete?'هنوز پستی منتشر نکرده‌ای.':'هنوز پستی منتشر نشده است.';root.append(empty);return;}
+    for(const row of profilePostRows){
+      const card=document.createElement('article');card.className='profile-post-card';
+      const head=document.createElement('div');head.className='profile-post-head';
+      const title=document.createElement('b');title.textContent=row.user_id===user()?.uid?'پست من':(row.owner_name||'پست');
+      const date=document.createElement('small');date.textContent=profileContentDate(row.created_at);head.append(title,date);card.append(head);
+      if(row.body){const body=document.createElement('p');body.className='profile-post-body';body.textContent=row.body;card.append(body);}
+      if(row.media_path){const image=document.createElement('img');image.className='profile-post-image';image.alt='تصویر پست';image.loading='lazy';card.append(image);profileContentMediaUrl(row.media_path).then(url=>{if(image.isConnected)image.src=url;}).catch(()=>{image.alt='تصویر پست در دسترس نیست';});}
+      const foot=document.createElement('div');foot.className='profile-post-foot';const visibility=document.createElement('span');visibility.textContent=row.visibility==='public'?'عمومی':'فقط من';foot.append(visibility);
+      if(canDelete&&row.user_id===user()?.uid){const remove=document.createElement('button');remove.type='button';remove.className='profile-content-delete';remove.textContent='حذف';remove.onclick=()=>void deleteProfileContent(row);foot.append(remove);}
+      card.append(foot);root.append(card);
+    }
+  }
+  async function loadProfileContent(ownerId,canManage,storyRoot,postRoot){
+    if(!ownerId)return;const epoch=++profileContentEpoch,now=new Date().toISOString();
+    if(canManage){
+      const expired=await db.from('limo_profile_content').delete().eq('user_id',ownerId).eq('content_type','story').lte('expires_at',now).select('media_path');
+      if(!expired.error){const paths=(expired.data||[]).map(row=>row.media_path).filter(Boolean);if(paths.length){const {error:removeError}=await db.storage.from(PROFILE_CONTENT_BUCKET).remove(paths);if(removeError)console.warn('Expired story media cleanup:',removeError);}}
+    }
+    const [stories,posts]=await Promise.all([
+      db.from('limo_profile_content').select('id,user_id,content_type,body,media_path,media_type,visibility,expires_at,created_at').eq('user_id',ownerId).eq('content_type','story').gt('expires_at',now).order('created_at',{ascending:false}).limit(30),
+      db.from('limo_profile_content').select('id,user_id,content_type,body,media_path,media_type,visibility,expires_at,created_at').eq('user_id',ownerId).eq('content_type','post').order('created_at',{ascending:false}).limit(50)
+    ]);
+    if(epoch!==profileContentEpoch)return;
+    if(stories.error||posts.error){
+      const error=stories.error||posts.error,message=/limo_profile_content|relation|does not exist/i.test(error.message||'')?'برای فعال‌سازی استوری و پست، Migration نسخه ۲.۲۲.۶ را اجرا کن.':'بارگذاری استوری و پست ناموفق بود: '+error.message;
+      const status=$('profile-content-status');if(status){status.textContent=message;status.classList.add('is-error');status.hidden=false;}else{const root=$(storyRoot);if(root)root.textContent=message;}return;
+    }
+    profileStoryRows=stories.data||[];profilePostRows=posts.data||[];
+    renderProfileStoryList(storyRoot,canManage);await renderProfilePostList(postRoot,canManage);
+  }
+  async function saveProfileContent(type){
+    const story=type==='story',body=$('profile-'+type+'-text')?.value.trim()||'',file=$('profile-'+type+'-image')?.files?.[0]||null,visibility=$('profile-'+type+'-visibility')?.value==='private'?'private':'public';
+    if(!body&&!file)return profileContentStatus('متن یا تصویر برای انتشار انتخاب کن.',true);
+    if(body.length>(story?500:3000))return profileContentStatus('متن این محتوا بیش از حد طولانی است.',true);
+    const button=$('profile-'+type+'-publish');if(button)button.disabled=true;profileContentStatus('در حال فشرده‌سازی تصویر و انتشار محتوا…');
+    let mediaPath=null;
+    try{
+      const me=user();if(!me?.uid)throw new Error('نشست کاربری معتبر نیست.');
+      if(file){const blob=await compressProfileContentImage(file);mediaPath=me.uid+'/'+crypto.randomUUID()+'.webp';const upload=await db.storage.from(PROFILE_CONTENT_BUCKET).upload(mediaPath,blob,{contentType:'image/webp',cacheControl:'3600',upsert:false});if(upload.error)throw upload.error;}
+      const payload={user_id:me.uid,content_type:type,body,media_path:mediaPath,media_type:mediaPath?'image':null,visibility,expires_at:story?new Date(Date.now()+24*60*60*1000).toISOString():null};
+      const {error}=await db.from('limo_profile_content').insert(payload);if(error)throw error;
+      if($('profile-'+type+'-text'))$('profile-'+type+'-text').value='';if($('profile-'+type+'-image'))$('profile-'+type+'-image').value='';
+      const form=$('profile-'+type+'-composer');if(form)form.hidden=true;
+      profileContentStatus(story?'استوری با موفقیت منتشر شد و تا ۲۴ ساعت نمایش داده می‌شود.':'پست با موفقیت در پروفایل منتشر شد.');
+      await loadProfileContent(me.uid,true,'profile-stories-list','profile-posts-list');
+    }catch(error){if(mediaPath)await db.storage.from(PROFILE_CONTENT_BUCKET).remove([mediaPath]).catch(()=>{});console.error('Profile content publish failed:',error);profileContentStatus('انتشار محتوا ناموفق بود: '+(error?.message||'خطای سرور یا دسترسی'),true);}
+    finally{if(button)button.disabled=false;}
+  }
+  async function deleteProfileContent(row){
+    if(!row?.id||row.user_id!==user()?.uid||!confirm('این محتوا از پروفایل حذف شود؟'))return;
+    try{
+      const {error}=await db.from('limo_profile_content').delete().eq('id',row.id).eq('user_id',user().uid);if(error)throw error;
+      if(row.media_path){const {error:removeError}=await db.storage.from(PROFILE_CONTENT_BUCKET).remove([row.media_path]);if(removeError)console.warn('Profile media cleanup:',removeError);}
+      closeProfileStoryViewer();profileContentStatus('محتوا حذف شد.');await loadProfileContent(user().uid,true,'profile-stories-list','profile-posts-list');
+    }catch(error){profileContentStatus('حذف محتوا ناموفق بود: '+(error?.message||''),true);}
+  }
+  function renderProfileContent(){
+    if(!user()?.uid||!$('screen-profile'))return;
+    $('profile-add-story').onclick=()=>{$('profile-story-composer').hidden=!$('profile-story-composer').hidden;};
+    $('profile-add-post').onclick=()=>{$('profile-post-composer').hidden=!$('profile-post-composer').hidden;};
+    $('profile-story-cancel').onclick=()=>{$('profile-story-composer').hidden=true;};$('profile-post-cancel').onclick=()=>{$('profile-post-composer').hidden=true;};
+    $('profile-story-publish').onclick=()=>void saveProfileContent('story');$('profile-post-publish').onclick=()=>void saveProfileContent('post');
+    $('profile-story-viewer-close').onclick=closeProfileStoryViewer;
+    $('profile-story-next').onclick=()=>{if(profileStoryIndex+1<profileStoryRows.length)void openProfileStory(profileStoryRows[profileStoryIndex+1].id);else closeProfileStoryViewer();};
+    $('profile-story-delete').onclick=()=>{const row=profileStoryRows[profileStoryIndex];if(row?.user_id===user()?.uid)void deleteProfileContent(row);};
+    $('profile-story-viewer').onclick=event=>{if(event.target===$('profile-story-viewer'))closeProfileStoryViewer();};
+    if(profileContentChannel){void db.removeChannel(profileContentChannel);profileContentChannel=null;}
+    profileContentChannel=db.channel('limo-profile-content-'+user().uid).on('postgres_changes',{event:'*',schema:'public',table:'limo_profile_content',filter:'user_id=eq.'+user().uid},()=>void loadProfileContent(user().uid,true,'profile-stories-list','profile-posts-list')).subscribe();
+    void loadProfileContent(user().uid,true,'profile-stories-list','profile-posts-list');
+  }
+  async function renderPublicProfileContent(ownerId,root){
+    if(!ownerId||!root)return;
+    root.innerHTML='<section class="profile-content-card"><div class="profile-content-heading"><b>استوری‌ها</b><small>استوری‌های فعال این کاربر</small></div><div class="profile-story-list" id="limo-public-stories">در حال بارگذاری…</div></section><section class="profile-content-card"><div class="profile-content-heading"><b>پست‌ها</b><small>انتشارهای پروفایل</small></div><div class="profile-posts-list" id="limo-public-posts">در حال بارگذاری…</div></section>';
+    await loadProfileContent(ownerId,false,'limo-public-stories','limo-public-posts');
   }
 
   // ------------------------- PREMIUM / LANGUAGE / PROFILE -------------------------
@@ -1205,10 +1646,10 @@
   // Expose a very small, explicit feature API for static HTML handlers.
   window.LimoV2={
     renderWorld,loadWorld,filterWorld,openCreateRoom,closeCreateRoom,createRoom,openRoom,sendRoomMessage,leaveRoom,createPoll,toggleRoomVoice,beginRoomExpiryHold,endRoomExpiryHold,cancelRoomExpiryHold,handleRoomSendClick,openRoomExpiryMenu,closeRoomExpiryMenu,setRoomMessageExpiry,
-    renderSpace,createSpace,joinSpace,copySpaceInvite,addTask,addNote,renderAI,aiSummarize,aiTasks,aiLinks,aiSearch,aiReply,copyAI,
+    renderSpace,createSpace,joinSpace,copySpaceInvite,addTask,addNote,sendSpaceMessage,setSpaceTab,toggleSpacePanel,filterSpaces,toggleSpaceInfo,handleSpaceMessageKeydown,resizeSpaceComposer,renderAI,aiSummarize,aiTasks,aiLinks,aiSearch,aiReply,copyAI,
     renderMini,miniDice,miniCalculator,calcRun,miniText,textStats,miniPicker,pickOption,
     renderSchedule,saveScheduled,renderPremium,selectPremiumPlan,renderLanguage,saveLanguage,renderProfileId,renderInstall,renderDiagnostics,runDiagnostics,copyText,startMainVoiceNote,applyBasicLocale,openUser,chooseRoomMedia,uploadRoomMedia,requestPremium,copyPremiumRequest,startPrivateChat,loadOlderRoomMessages,
-    installApp,flushOutbox,loadRoomMessages
+    installApp,flushOutbox,loadRoomMessages,renderProfileContent,renderPublicProfileContent,openProfileStory,closeProfileStoryViewer
   };
 
   const featureRender=(key)=>{
