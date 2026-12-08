@@ -295,7 +295,7 @@ check('2.16.8 service worker uses a fresh accent-fix cache key',sw.includes('lim
 
 const appCenter=read('src/limo-app-center.js');
 const road=read('src/limo-v2-17-5.js'),migration=read('supabase/migrations/20261203120000_limo_v2_17_5_roadmap.sql'),adminPage=read('admin.html');
-check('2.17 App Center loads only for App Center routes',app.includes('limo-app-center.js?build=22205-scheduled-ads')&&app.includes("loadLimoModule('appcenter')")&&appCenter.includes('Limo App Center 2.17.5 ready'));
+check('2.17 App Center loads only for App Center routes',app.includes('limo-app-center.js?build=22207-scheduled-ads-editor-orientation')&&app.includes("loadLimoModule('appcenter')")&&appCenter.includes('Limo App Center 2.17.5 ready'));
 check('App Center submenu leaves the persistent bottom navigation visible',read('index.html').includes('inset:0 0 calc(72px + env(safe-area-inset-bottom))')&&read('index.html').includes('id="bottom-nav"'));
 check('App Center content expands to the available viewport and Spotify iframe flexes to fill its player',appCenter.includes('app-center-view')&&appCenter.includes('app-center-music')&&appCenter.includes('la-spotify-frame')&&appCenter.includes('flex:1;width:100%;height:auto!important;min-height:320px'));
 check('2.17 App Center includes four native categories and 20 game entries',(appCenter.includes("['games','🎮','Game Center'")&&appCenter.includes("['shop','🛍️','Shop Center'")&&appCenter.includes("['music','🎵','Music Center'")&&appCenter.includes("['news','📰','News Center'"))&&((appCenter.match(/\['(?:dice|guess|coin|rps|reaction|math|memory|ttt|word|color|tap|higher|parity|sequence|count|typing|maze|lights|shuffle|lucky)'/g)||[]).length===20));
@@ -318,7 +318,7 @@ check('2.17.1 service worker cache is bumped for the new wallpaper release',sw.i
 
 
 check('2.17.4 document title is the clean LimoChat brand without version text',app.includes('<title>LimoChat</title>')&&!/<title>[^<]*2\\.17\\.4/i.test(app.slice(0,1200)));
-check('2.17.4 App Center uses a fresh module build URL',app.includes('limo-app-center.js?build=22205-scheduled-ads'));
+check('2.17.4 App Center uses a fresh module build URL',app.includes('limo-app-center.js?build=22207-scheduled-ads-editor-orientation'));
 check('2.17.4 App Center has native app search and persisted recent apps',appCenter.includes('la-app-search')&&appCenter.includes('limo.appcenter.prefs.v1')&&appCenter.includes('la-recent'));
 check('2.17.4 game arcade supports local best-score persistence and complete memory pairs',appCenter.includes('limo.arcade.best.v1')&&appCenter.includes('st.memoryOpen')&&appCenter.includes('همه جفت‌ها پیدا شدند'));
 check('2.17.4 tic-tac-toe has win, draw and computer turns',appCenter.includes("id==='ttt'")&&appCenter.includes('const wins=')&&appCenter.includes('رایانه برنده شد.'));
