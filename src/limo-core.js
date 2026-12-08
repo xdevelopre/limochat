@@ -140,6 +140,7 @@ let currentChatType = null;
 let currentChatKind = 'private';
 let currentChatMeta = {};
 let communityInviteHandled = false;
+const communityAvatarUrlCache = new Map();
 let currentChatName = '';
 let currentChatAvatar = '';
 let currentChatParticipants = [];
@@ -2097,11 +2098,12 @@ async function fetchAndRenderChatList() {
         type: 'private', chatKind: chat.chat_type, updatedAt: chat.updated_at,
         description: chat.description || '', avatarPath: chat.avatar_path || '',
         autoDeleteSeconds: Number(chat.auto_delete_seconds || 0), isPublic: !!chat.is_public,
-        inviteCode: chat.invite_code || '', createdBy: chat.created_by || ''
+        inviteCode: chat.invite_code || '', createdBy: chat.created_by || '', avatarUrl: ''
       };
     });
     if (window.LimoOffline) void window.LimoOffline.cacheChatList(ownerId, rows);
     renderChatList(rows);
+    void hydrateCommunityAvatars(rows);
     void renderChatStoryRail();
     void consumeNotificationDeepLink();
     ensureChatListChannel();
@@ -2132,7 +2134,7 @@ function renderChatList(chats = []) {
   const pinned = getSet(pinKey());
   const hidden = getSet(hiddenKey());
   const archived = archivedChatKeys.size ? archivedChatKeys : getSet(archivedKey());
-  const signature = JSON.stringify([chatInboxFilter,chats.map(c => [c.id,c.name,c.avatar,c.lastMessage,c.updatedAt,(c.participants||[]).join(',')]),[...pinned],[...hidden],[...archived],[...unreadCounts],blockedUsers]);
+  const signature = JSON.stringify([chatInboxFilter,chats.map(c => [c.id,c.name,c.avatar,c.avatarUrl,c.lastMessage,c.updatedAt,(c.participants||[]).join(',')]),[...pinned],[...hidden],[...archived],[...unreadCounts],blockedUsers]);
   if (signature === lastChatListSig && container.querySelector('.chat-row')) return;
   lastChatListSig = signature;
   const renderId = ++chatRenderEpoch;
@@ -2217,7 +2219,7 @@ window.addInboxFilter=async()=>{const name=prompt('نام بخش جدید را �
 window.setInboxFilter = filter => { if(!['all','private','public','bot','archived'].includes(filter))return;chatInboxFilter=filter;lastChatListSig='';renderInboxTabs();renderChatList(chatListCache); };
 function makeChatRow(info) {
   const row=document.createElement('div');row.className='chat-row';row.dataset.chatId=info.id;
-  const avatar=document.createElement('div');avatar.className='avatar';createAvatar(avatar,info.avatar||'ل');if(info.otherUid){avatar.style.cursor='pointer';avatar.title='نمایش پروفایل';avatar.addEventListener('click',event=>{event.stopPropagation();window.LimoV2?.openUser(info.otherUid);});}
+  const avatar=document.createElement('div');avatar.className='avatar';createAvatar(avatar,info.avatarUrl||info.avatar||'ل');if(info.otherUid){avatar.style.cursor='pointer';avatar.title='نمایش پروفایل';avatar.addEventListener('click',event=>{event.stopPropagation();window.LimoV2?.openUser(info.otherUid);});}
   const body=document.createElement('div');body.className='chat-details';
   const top=document.createElement('div');top.className='chat-topline';
   const name=document.createElement('span');name.className='chat-name';name.textContent=info.name;if(info.officialBadge){const tick=document.createElement('span');tick.className='official-check';tick.title=info.officialBadge;tick.innerHTML='<i class="fa-solid fa-circle-check"></i>';name.append(tick);}
@@ -2253,12 +2255,12 @@ window.openChatRoom = async (id, name, avatar, participants = [], type = null, c
   }
   if(reportSelectionMode)window.cancelReportSelection();
   currentChatId = id; currentChatType = type || (id === 'global' ? 'global' : id === 'bot' ? 'bot' : 'private'); currentChatMeta = (chatListCache || []).find(row => String(row.id) === String(id)) || {}; currentChatKind = chatKind || currentChatMeta.chatKind || (currentChatType === 'global' ? 'global' : currentChatType === 'bot' ? 'bot' : 'private'); window.__limoNotificationChatKey = id; void markChatRead(id);
-  currentChatName = name || 'گفتگو'; currentChatAvatar = avatar || 'ل'; currentChatParticipants = participants;
+  currentChatName = name || 'گفتگو'; currentChatAvatar = currentChatMeta.avatarUrl || avatar || 'ل'; currentChatParticipants = participants;
   window.applyChatWallpaper?.();
   createAvatar($('room-avatar'), currentChatAvatar); $('room-name').textContent = currentChatName;
   $('room-status').textContent = currentChatKind === 'group' ? ('گروه · ' + currentChatParticipants.length + ' عضو') : currentChatKind === 'channel' ? ('کانال · ' + currentChatParticipants.length + ' عضو') : currentChatType === 'bot' ? 'دستیار داخل برنامه' : currentChatType === 'global' ? 'گفتگوی عمومی' : 'گفتگوی خصوصی';
-  const callButton=$('call-button');
-  const updateCallButton=()=>{if(!callButton)return;callButton.style.display=currentChatType==='private'&&currentChatKind==='private'?'grid':'none';callButton.disabled=currentChatType!=='private'||currentChatKind!=='private'||currentChatParticipants.length!==2;callButton.title=callButton.disabled?'تماس فقط در گفتگوی خصوصی دونفره فعال است':'شروع تماس صوتی';callButton.setAttribute('aria-label',callButton.title);};
+  const callButton=$('call-button'),videoCallButton=$('call-video-button');
+  const updateCallButton=()=>{const direct=currentChatType==='private'&&currentChatKind==='private';if(callButton){callButton.style.display=direct?'grid':'none';callButton.disabled=!direct||currentChatParticipants.length!==2;callButton.title=callButton.disabled?'تماس فقط در گفتگوی خصوصی دونفره فعال است':'شروع تماس صوتی';callButton.setAttribute('aria-label',callButton.title);}if(videoCallButton){videoCallButton.style.display=direct?'grid':'none';videoCallButton.disabled=!direct||currentChatParticipants.length!==2;}};
   updateCallButton();
   replyTarget = null; $('reply-preview').classList.remove('show');
   // Show the conversation immediately. Participant, presence and optional
@@ -3052,6 +3054,21 @@ window.pickChatWallpaper=()=>{if(!currentChatId||!currentUserData?.uid)return sh
 window.clearChatWallpaper=()=>{const k=chatWallpaperKey();if(!k)return;localStorage.removeItem(k);applyChatWallpaper();showToast('پس‌زمینه گفتگو حذف شد.');};
 function communityInviteHref(row){
  const url=new URL('./',location.href);url.searchParams.set('join',row.invite_code||'');return url.href;
+}
+async function hydrateCommunityAvatars(rows){
+ const targets=(rows||[]).filter(row=>['group','channel'].includes(row.chatKind)&&row.avatarPath&&!row.avatarUrl);
+ if(!targets.length)return;
+ let changed=false;
+ await Promise.all(targets.map(async row=>{
+  try{
+   const cached=communityAvatarUrlCache.get(row.avatarPath);
+   if(cached&&cached.expiresAt>Date.now()){row.avatarUrl=cached.url;changed=true;return;}
+   const {data,error}=await supabase.storage.from('chat-media').createSignedUrl(row.avatarPath,3600);
+   if(error||!data?.signedUrl)return;
+   row.avatarUrl=data.signedUrl;communityAvatarUrlCache.set(row.avatarPath,{url:data.signedUrl,expiresAt:Date.now()+50*60*1000});changed=true;
+  }catch(error){console.warn('Community avatar signing:',error);}
+ }));
+ if(changed&&currentUserData){lastChatListSig='';renderChatList(rows);if(String(currentChatId||'')===String(rows.find(x=>x.avatarPath&&x.avatarUrl)?.id||'')){const active=rows.find(x=>String(x.id)===String(currentChatId));if(active){currentChatAvatar=active.avatarUrl||currentChatAvatar;createAvatar($('room-avatar'),currentChatAvatar);}}}
 }
 async function handleCommunityInvite(){
  if(communityInviteHandled||!currentUserData||!window.location?.search)return;
