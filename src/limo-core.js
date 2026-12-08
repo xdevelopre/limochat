@@ -2066,7 +2066,7 @@ async function fetchAndRenderChatList() {
   const ownerId = currentUserData.uid;
   const container = $('chat-list');
   try {
-    const { data: memberships, error: memberError } = await supabase.from('chat_members').select('chat_id,user_id,role').eq('user_id', ownerId);
+    const { data: memberships, error: memberError } = await supabase.from('chat_members').select('chat_id,user_id,role,permissions').eq('user_id', ownerId);
     if (memberError) throw memberError;
     const ids = (memberships || []).map(row => row.chat_id);
     let chats = [];
@@ -2083,6 +2083,7 @@ async function fetchAndRenderChatList() {
     }
     const participantsByChat = new Map();
     const myRoleByChat = new Map((memberships||[]).map(row=>[row.chat_id,row.role||'member']));
+    const myPermissionsByChat = new Map((memberships||[]).map(row=>[row.chat_id,row.permissions||{}]));
     members.forEach(row=>{
       if(!participantsByChat.has(row.chat_id))participantsByChat.set(row.chat_id,[]);
       participantsByChat.get(row.chat_id).push(row.user_id);
@@ -2117,7 +2118,7 @@ async function fetchAndRenderChatList() {
         type: 'private', chatKind: chat.chat_type, updatedAt: chat.updated_at,
         description: chat.description || '', avatarPath: chat.avatar_path || '',
         autoDeleteSeconds: Number(chat.auto_delete_seconds || 0), isPublic: !!chat.is_public,
-        inviteCode: chat.invite_code || '', createdBy: chat.created_by || '', avatarUrl: '', myRole: myRoleByChat.get(chat.id)||'member', canPost: chat.chat_type!=='channel'||['owner','admin'].includes(myRoleByChat.get(chat.id)||'')
+        inviteCode: chat.invite_code || '', createdBy: chat.created_by || '', avatarUrl: '', myRole: myRoleByChat.get(chat.id)||'member', canPost: chat.chat_type!=='channel'||myRoleByChat.get(chat.id)==='owner'||(myRoleByChat.get(chat.id)==='admin'&&myPermissionsByChat.get(chat.id)?.post_messages===true)
       };
     });
     if (window.LimoOffline) void window.LimoOffline.cacheChatList(ownerId, rows);
@@ -2295,9 +2296,9 @@ window.openChatRoom = async (id, name, avatar, participants = [], type = null, c
   updateCallButton();
   updateChannelComposerAccess();
   if(currentChatKind==='channel'&&currentChatMeta.myRole==null){
-    void supabase.from('chat_members').select('role').eq('chat_id',id).eq('user_id',currentUserData.uid).maybeSingle().then(({data,error})=>{
+    void supabase.from('chat_members').select('role,permissions').eq('chat_id',id).eq('user_id',currentUserData.uid).maybeSingle().then(({data,error})=>{
       if(error)throw error;if(currentChatId!==id)return;
-      currentChatMeta.myRole=data?.role||'';currentChatCanPost=['owner','admin'].includes(currentChatMeta.myRole);updateChannelComposerAccess();
+      currentChatMeta.myRole=data?.role||'';currentChatMeta.permissions=data?.permissions||{};currentChatCanPost=currentChatMeta.myRole==='owner'||(currentChatMeta.myRole==='admin'&&currentChatMeta.permissions.post_messages===true);updateChannelComposerAccess();
     }).catch(error=>{console.warn('Channel posting role:',error);if(currentChatId===id){currentChatCanPost=false;updateChannelComposerAccess();}});
   }
   replyTarget = null; $('reply-preview').classList.remove('show');
