@@ -1,4 +1,4 @@
-const CACHE_NAME = 'limo-chat-v2.22.4-apps-ads-carousel';
+const CACHE_NAME = 'limo-chat-v2.22.5-apps-ads-16-9';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
 const CORE_ENTRY = './src/limo-core.js?build=22206-voice-profile';
@@ -12,7 +12,7 @@ const APP_SHELL = [
   './offline.html',
   './src/offline.js',
   './src/limo-app-ads.js?build=22209-apps-tab-ads',
-  './src/limo-app-ads.css?build=22209-apps-tab-ads',
+  './src/limo-app-ads.css?build=22210-apps-ads-16-9',
   CORE_ENTRY,
   './src/limo-logger.js?build=21812-logger',
   './src/limo-v2.js?build=22206-voice-profile',
