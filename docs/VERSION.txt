@@ -11,3 +11,7 @@ Limo Chat 2.22.7 — App Center ad management polish
 - Support landscape and portrait carousel layouts.
 - Add one additive Supabase migration; existing ads default to landscape and all existing data is preserved.
 - Apply supabase/migrations/20261208111500_limo_v2_22_7_app_ads_editor_orientation.sql after the App Ads migration.
+
+Limo Chat 2.22.8 — Space trigger permission hardening
+- Restrict direct execution of the Space message sender-name trigger function to prevent public RPC invocation.
+- Existing trigger behavior and Space message data remain unchanged.

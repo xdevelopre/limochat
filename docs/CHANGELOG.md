@@ -76,3 +76,8 @@
 - Add landscape (16:6) and portrait (3:4) ad layouts with responsive carousel sizing.
 - Add an additive Supabase migration for the orientation field; existing ads default to landscape and existing data is retained.
 - Apply `supabase/migrations/20261208111500_limo_v2_22_7_app_ads_editor_orientation.sql` after the App Ads migration.
+
+# 2.22.8 — Space trigger permission hardening
+
+- Revoke direct API execution of the internal Space message sender-name trigger function; trigger-based message validation remains intact.
+- No existing message, account or media data is modified.
