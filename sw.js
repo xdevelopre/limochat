@@ -1,4 +1,4 @@
-const CACHE_NAME = 'limo-chat-v2.22.5-apps-ads-16-9';
+const CACHE_NAME = 'limo-chat-v2.22.6-admin-ads-16-9';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
 const CORE_ENTRY = './src/limo-core.js?build=22206-voice-profile';
