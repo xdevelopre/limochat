@@ -991,6 +991,17 @@
     const progress=$('profile-story-progress');if(progress){progress.style.animation='none';void progress.offsetWidth;progress.style.animation='profileStoryProgress 8s linear forwards';}
     clearTimeout(profileStoryTimer);profileStoryTimer=setTimeout(()=>{if(profileStoryIndex+1<profileStoryRows.length)void openProfileStory(profileStoryRows[profileStoryIndex+1].id);else closeProfileStoryViewer();},8000);
   }
+  async function openStoryForUser(ownerId,storyId){
+    if(!ownerId||!storyId)return toast('استوری پیدا نشد.');
+    const {data,error}=await db.from('limo_profile_content')
+      .select('id,user_id,content_type,body,media_path,media_type,visibility,expires_at,created_at')
+      .eq('user_id',ownerId).eq('content_type','story').gt('expires_at',new Date().toISOString())
+      .order('created_at',{ascending:false}).limit(30);
+    if(error)return toast('دریافت استوری ناموفق بود: '+error.message);
+    profileStoryRows=data||[];
+    if(!profileStoryRows.some(row=>row.id===storyId))return toast('این استوری دیگر در دسترس نیست یا حذف شده است.');
+    await openProfileStory(storyId);
+  }
   function renderProfileStoryList(rootId,canAdd){
     const root=$(rootId);if(!root)return;root.replaceChildren();
     if(canAdd){const add=document.createElement('button');add.type='button';add.className='profile-story-add';add.innerHTML='<span class="profile-story-add-icon"><i class="fa-solid fa-plus"></i></span><b>افزودن استوری</b>';add.onclick=()=>{$('profile-story-composer').hidden=!$('profile-story-composer').hidden;};root.append(add);}
@@ -1649,7 +1660,7 @@
     renderSpace,createSpace,joinSpace,copySpaceInvite,addTask,addNote,sendSpaceMessage,setSpaceTab,toggleSpacePanel,filterSpaces,toggleSpaceInfo,handleSpaceMessageKeydown,resizeSpaceComposer,renderAI,aiSummarize,aiTasks,aiLinks,aiSearch,aiReply,copyAI,
     renderMini,miniDice,miniCalculator,calcRun,miniText,textStats,miniPicker,pickOption,
     renderSchedule,saveScheduled,renderPremium,selectPremiumPlan,renderLanguage,saveLanguage,renderProfileId,renderInstall,renderDiagnostics,runDiagnostics,copyText,startMainVoiceNote,applyBasicLocale,openUser,chooseRoomMedia,uploadRoomMedia,requestPremium,copyPremiumRequest,startPrivateChat,loadOlderRoomMessages,
-    installApp,flushOutbox,loadRoomMessages,renderProfileContent,renderPublicProfileContent,openProfileStory,closeProfileStoryViewer
+    installApp,flushOutbox,loadRoomMessages,renderProfileContent,renderPublicProfileContent,openProfileStory,openStoryForUser,closeProfileStoryViewer
   };
 
   const featureRender=(key)=>{
