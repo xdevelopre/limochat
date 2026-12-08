@@ -1,7 +1,7 @@
 /* Limo Chat — live promotional carousel for the primary Apps tab. */
 (function () {
   'use strict';
-  const state={rows:[],index:0,timer:0,poll:0,channel:null,loading:false,request:0,installed:false};
+  const state={rows:[],index:0,timer:0,poll:0,channel:null,request:0,installed:false};
   const getRoot=()=>document.getElementById('limo-apps-ad-carousel');
   const getClient=()=>window.LimoCore?.supabase;
   function stopRotation(){if(state.timer)window.clearTimeout(state.timer);state.timer=0;}
@@ -46,8 +46,8 @@
     root.append(track,dots);scheduleRotation();
   }
   async function loadAds(){
-    const client=getClient();if(!client||state.loading)return;
-    const request=++state.request;state.loading=true;
+    const client=getClient();if(!client)return;
+    const request=++state.request;
     try{
       const now=new Date().toISOString();
       const {data,error}=await client.from('limo_app_ads')
@@ -58,8 +58,7 @@
       if(error)throw error;
       state.rows=(data||[]).filter(ad=>typeof ad.image_path==='string'&&ad.image_path.length>0);
       state.index=0;paint();
-    }catch(error){console.warn('Limo Apps advertisements could not be loaded:',error?.message||error);state.rows=[];paint();}
-    finally{if(request===state.request)state.loading=false;}
+    }catch(error){if(request!==state.request)return;console.warn('Limo Apps advertisements could not be loaded:',error?.message||error);state.rows=[];paint();}
   }
   function startLiveUpdates(){
     const client=getClient();if(!client)return;
