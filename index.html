@@ -763,6 +763,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 
 </style>
 <link rel="stylesheet" href="./src/limo-motion.css">
+<link rel="stylesheet" href="./src/limo-app-ads.css?build=22209-apps-tab-ads">
 </head>
 <body>
 <div id="app">
@@ -789,6 +790,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
       <div class="apps-search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input id="apps-search" type="search" placeholder="جستجوی برنامه‌های کاربردی" oninput="filterLimoApps(this.value)"></div>
       <div class="apps-categories" role="tablist"><button class="active" data-app-filter="all" onclick="setLimoAppCategory('all',this)">همه</button><button data-app-filter="entertainment" onclick="setLimoAppCategory('entertainment',this)">سرگرمی</button><button data-app-filter="shopping" onclick="setLimoAppCategory('shopping',this)">فروشگاه</button><button data-app-filter="utility" onclick="setLimoAppCategory('utility',this)">ابزارها</button></div>
       <div class="apps-section-title"><div><h3>برنامه‌های کاربردی</h3><small>سرگرمی، خرید و ابزارهای روزمره</small></div><span>لیمو چت</span></div>
+      <div id="limo-apps-ad-carousel" class="limo-apps-ad-carousel" aria-label="تبلیغات ویژه" hidden></div>
       <div class="apps-catalog" id="apps-catalog">
         <button class="app-store-card" data-category="utility" data-search="Limo Life زندگی دیجیتال لحظه علایق دستاوردها" onclick="openSubMenu('life')"><span class="app-store-icon tone-green"><i class="fa-solid fa-leaf"></i></span><span class="app-store-info"><b>Limo Life</b><small>فضای شخصی، نبض روزانه، لحظه‌ها و دستاوردها</small><em>ابزار · همگام با حساب</em></span></button>
         <button class="app-store-card" data-category="entertainment" data-search="بازی games dice number" onclick="openSubMenu('games')"><span class="app-store-icon tone-purple"><i class="fa-solid fa-gamepad"></i></span><span class="app-store-info"><b>بازی‌های لیمو</b><small>بازی تاس و حدس عدد</small><em>سرگرمی · داخلی</em></span></button>
@@ -1215,5 +1217,6 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 })();
 </script>
 
+<script src="./src/limo-app-ads.js?build=22209-apps-tab-ads"></script>
 </body>
 </html>

@@ -112,6 +112,12 @@ check('session Edge validates JWT and uses fixed CORS',sessionEdge.includes('use
 check('session Edge has no duplicate registration call',((sessionEdge.match(/limo_register_device_session/g)||[]).length===1));
 check('2.16.6 Settings uses colored Telegram-inspired icon rows in grouped cards',app.includes('tg-settings-card')&&app.includes('tg-settings-row')&&app.includes('tg-settings-icon tg-blue')&&app.includes('tg-settings-icon tg-green'));
 check('Apps uses searchable store catalogue',app.includes('apps-catalog')&&app.includes('filterLimoApps')&&app.includes('apps-featured'));
+const primaryAppsAdsHtml=read('index.html'),primaryAppsAdsJs=read('src/limo-app-ads.js'),primaryAppsAdsCss=read('src/limo-app-ads.css');
+check('primary Apps tab places the scheduled ad carousel before the app icon catalogue',primaryAppsAdsHtml.indexOf('id="limo-apps-ad-carousel"')<primaryAppsAdsHtml.indexOf('<div class="apps-catalog" id="apps-catalog">')&&primaryAppsAdsHtml.includes('limo-app-ads.js?build=22209-apps-tab-ads')&&primaryAppsAdsHtml.includes('limo-app-ads.css?build=22209-apps-tab-ads'));
+check('primary Apps carousel loads scheduled active ads, public images and realtime updates',primaryAppsAdsJs.includes("from('limo_app_ads')")&&primaryAppsAdsJs.includes(".eq('is_active',true)")&&primaryAppsAdsJs.includes("postgres_changes")&&primaryAppsAdsJs.includes("storage.from('limo-app-ads')")&&primaryAppsAdsJs.includes('safeTarget'));
+check('primary Apps carousel CSS supports hidden state and portrait orientation',primaryAppsAdsCss.includes('.limo-apps-ad-carousel[hidden]')&&primaryAppsAdsCss.includes('data-orientation="portrait"')&&primaryAppsAdsCss.includes('.limo-apps-ad-slide[hidden]'));
+nodeCheck(primaryAppsAdsJs,'primary Apps advertisement module syntax');
+
 check('New Message page provides direct group and channel actions without the obsolete create menu',app.includes("window.openCommunityCreateDialog('group')")&&app.includes("window.openCommunityCreateDialog('channel')")&&!app.includes('create-menu-overlay'));
 check('archive state and customizable inbox filters exist',app.includes('archivedChatKeys')&&app.includes('renderInboxTabs')&&app.includes('addInboxFilter')&&sql205.includes('archived boolean'));
 check('unread counters and read cursors exist',app.includes('unread-count')&&app.includes('chat_read_states')&&sql205.includes('last_read_at'));
