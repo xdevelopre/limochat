@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const baseURL = process.env.LIMO_TEST_URL || 'https://xdevelopre.github.io/limochat/';
 const artifactDir = path.resolve('browser-test-artifacts');
-const expectedRelease = '2.22.2';
+const expectedRelease = '2.22.4';
 fs.mkdirSync(artifactDir, { recursive: true });
 
 const scenarios = [
@@ -120,6 +120,39 @@ try {
         // not a transport failure; authenticated table reads are covered by DB logs.
         check('Supabase PostgREST gateway is reachable and its OpenAPI root remains restricted',
           backend.restStatus === 401 && backend.restBody.includes('Secret API key required'), JSON.stringify(backend));
+
+        const adsMarkup = await page.evaluate(() => {
+          const carousel = document.getElementById('limo-apps-ad-carousel');
+          const catalog = document.getElementById('apps-catalog');
+          return {
+            exists: !!carousel,
+            positionedBeforeIcons: !!carousel && !!catalog &&
+              !!(carousel.compareDocumentPosition(catalog) & Node.DOCUMENT_POSITION_FOLLOWING),
+            rendererReady: typeof window.LimoAppsAds?.refresh === 'function'
+          };
+        });
+        check('primary Apps tab includes the ad carousel above the app icons', adsMarkup.exists && adsMarkup.positionedBeforeIcons, JSON.stringify(adsMarkup));
+        check('primary Apps advertisement renderer script is loaded', adsMarkup.rendererReady, JSON.stringify(adsMarkup));
+        if (adsMarkup.rendererReady && adsMarkup.exists) {
+          const loadedAds = await page.evaluate(async () => {
+            await window.LimoAppsAds.refresh();
+            const carousel = document.getElementById('limo-apps-ad-carousel');
+            return {
+              visible: !!carousel && !carousel.hidden,
+              count: carousel?.querySelectorAll('.limo-apps-ad-slide').length || 0
+            };
+          });
+          await page.waitForFunction(() => {
+            const image = document.querySelector('#limo-apps-ad-carousel .limo-apps-ad-slide img');
+            return !!image && image.complete;
+          }, null, { timeout: 20000 }).catch(() => {});
+          const loadedImage = await page.evaluate(() => {
+            const image = document.querySelector('#limo-apps-ad-carousel .limo-apps-ad-slide img');
+            return { complete: !!image?.complete, width: image?.naturalWidth || 0, height: image?.naturalHeight || 0 };
+          });
+          check('active scheduled Supabase ads are loaded into the primary Apps carousel', loadedAds.visible && loadedAds.count > 0, JSON.stringify(loadedAds));
+          check('public App Ads Storage image loads successfully', loadedImage.complete && loadedImage.width > 0 && loadedImage.height > 0, JSON.stringify(loadedImage));
+        }
 
         const modulesResult = await page.evaluate(async () => {
           const groups = [
