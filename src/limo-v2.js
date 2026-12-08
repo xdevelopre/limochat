@@ -1062,7 +1062,7 @@
       if($('profile-'+type+'-text'))$('profile-'+type+'-text').value='';if($('profile-'+type+'-image'))$('profile-'+type+'-image').value='';
       const form=$('profile-'+type+'-composer');if(form)form.hidden=true;
       profileContentStatus(story?'استوری با موفقیت منتشر شد و تا ۲۴ ساعت نمایش داده می‌شود.':'پست با موفقیت در پروفایل منتشر شد.');
-      await loadProfileContent(me.uid,true,'profile-stories-list','profile-posts-list');
+      await loadProfileContent(me.uid,true,'profile-stories-list','profile-posts-list');if(story)window.renderChatStoryRail?.();
     }catch(error){if(mediaPath)await db.storage.from(PROFILE_CONTENT_BUCKET).remove([mediaPath]).catch(()=>{});console.error('Profile content publish failed:',error);profileContentStatus('انتشار محتوا ناموفق بود: '+(error?.message||'خطای سرور یا دسترسی'),true);}
     finally{if(button)button.disabled=false;}
   }
