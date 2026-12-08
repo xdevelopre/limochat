@@ -137,6 +137,8 @@ let currentUserData = null;
 let currentAuthUser = null;
 let currentChatId = null;
 let currentChatType = null;
+let currentChatKind = 'private';
+let currentChatMeta = {};
 let currentChatName = '';
 let currentChatAvatar = '';
 let currentChatParticipants = [];
@@ -215,28 +217,109 @@ window.showToast = message => {
   window.toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
 };
 
-// Create launcher: contact search plus group/channel creation. Group RPC is supplied by v2.03 SQL.
+// Telegram-style community creation. Uses the authenticated contact book and existing membership records.
 window.openCreateMenu=()=>window.openNewMessagePage();
-function openCommunityCreateDialog(kind){
-  const overlay=document.createElement('div');overlay.className='modal-overlay';overlay.id='community-create-overlay';
-  const noun=kind==='channel'?'کانال':'گروه';
-  overlay.innerHTML=`<form class="modal-card community-create-card" id="community-create-form"><div class="modal-head"><b>ساخت ${noun} جدید</b><button class="icon-btn" type="button" id="community-create-close">×</button></div><label>نام ${noun}</label><input class="plain-input" id="community-create-name" maxlength="60" required placeholder="نام قابل نمایش"><label>آیدی اعضا (اختیاری، با ویرگول جدا کنید)</label><input class="plain-input" id="community-create-members" dir="ltr" placeholder="ali, sara"><p class="help">برای ساخت ${noun} فقط با حساب خودتان، فهرست اعضا را خالی بگذارید.</p><button class="btn full" type="submit">ایجاد ${noun}</button></form>`;
-  document.body.append(overlay);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
-  document.getElementById('community-create-close').onclick=()=>overlay.remove();
-  document.getElementById('community-create-form').addEventListener('submit',async e=>{e.preventDefault();const name=document.getElementById('community-create-name').value.trim();const raw=document.getElementById('community-create-members').value;overlay.remove();await createPrivateCommunity(kind,name,raw);});
+let communityWizardState=null, communityWizardObjectUrl=null, communityDetailState=null;
+const communityAutoDeleteOptions=[{value:0,label:'خاموش'},{value:86400,label:'۱ روز'},{value:604800,label:'۱ هفته'},{value:2592000,label:'۱ ماه'}];
+function communityMemberOptions(){
+ const map=new Map();
+ (newMessageContacts||[]).forEach(item=>{
+  const id=item.linkedUserId||item.otherUid||'';
+  if(!id||id===currentUserData?.uid)return;
+  const old=map.get(id)||{};
+  map.set(id,{id,name:item.name||old.name||'کاربر لیمو',username:item.username||old.username||'',avatar:item.avatar||old.avatar||''});
+ });
+ return [...map.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name),'fa'));
 }
-window.openCommunityCreateDialog = openCommunityCreateDialog;
-window.createPrivateCommunity = async (kind,name,raw='') => {
-  if(!name?.trim())return;
-  const usernames=(raw||'').split(',').map(x=>x.trim().replace(/^@/,'').toLowerCase()).filter(Boolean);
-  try {
-    let memberIds=[];
-    if(usernames.length){const {data,error}=await supabase.from('profiles').select('id,username').in('username',usernames);if(error)throw error;memberIds=(data||[]).map(x=>x.id);if(memberIds.length!==usernames.length)throw new Error('یک یا چند آیدی پیدا نشد یا پروفایل قابل مشاهده نیست.');}
-    const {data:chatId,error}=await supabase.rpc('create_limo_group',{group_name:name.trim(),member_ids:memberIds,make_channel:kind==='channel'});if(error)throw error;
-    await loadChatList();
-    const participants=[currentUserData.uid,...memberIds];
-    await window.openChatRoom(chatId,name.trim(),name.trim()[0]||'L',participants,'private');
-  } catch(error){console.error('Create community:',error);showToast('ساخت گروه/کانال انجام نشد: '+(error.message||'خطای سرور'));}
+function closeCommunityWizard(){
+ $('community-create-overlay')?.remove();
+ if(communityWizardObjectUrl){URL.revokeObjectURL(communityWizardObjectUrl);communityWizardObjectUrl=null;}
+ communityWizardState=null;
+}
+function openCommunityCreateDialog(kind){
+ if(!currentUserData)return openAuth();
+ communityWizardState={kind:kind==='channel'?'channel':'group',step:kind==='channel'?'intro':'members',selected:new Set(),avatarFile:null,avatarUrl:'',query:''};
+ renderCommunityWizard();
+}
+window.openCommunityCreateDialog=openCommunityCreateDialog;
+function renderCommunityWizard(){
+ if(!communityWizardState)return;
+ let overlay=$('community-create-overlay');
+ if(!overlay){overlay=document.createElement('div');overlay.id='community-create-overlay';overlay.className='community-wizard-overlay';document.body.append(overlay);}
+ const s=communityWizardState,channel=s.kind==='channel',noun=channel?'کانال':'گروه';
+ const head=(title,sub)=>'<header class="community-wizard-head"><button type="button" class="community-wizard-back" data-cw-back><i class="fa-solid fa-arrow-right"></i></button><div><b>'+title+'</b><small>'+sub+'</small></div><span class="community-wizard-head-spacer"></span><button type="button" class="community-wizard-close" data-cw-close><i class="fa-solid fa-xmark"></i></button></header>';
+ if(s.step==='intro'){
+  overlay.innerHTML='<section class="community-wizard-page community-channel-intro">'+head('کانال جدید','پخش پیام برای مخاطبان')+'<div class="community-intro-art"><span><i class="fa-solid fa-bullhorn"></i></span><i class="fa-solid fa-users"></i><i class="fa-solid fa-paper-plane"></i></div><div class="community-intro-copy"><h2>کانال چیست؟</h2><p>کانال راهی برای انتشار پیام، تصویر و اطلاعیه برای مخاطبان است. فقط مدیران کانال پیام منتشر می‌کنند.</p></div><footer class="community-wizard-footer"><button type="button" class="community-primary" data-cw-next>ساخت کانال <i class="fa-solid fa-arrow-left"></i></button></footer></section>';
+  overlay.querySelector('[data-cw-next]').onclick=()=>{s.step='details';renderCommunityWizard();};
+ }else if(s.step==='members'){
+  const picked=[...s.selected].map(id=>communityMemberOptions().find(x=>x.id===id)).filter(Boolean);
+  overlay.innerHTML='<section class="community-wizard-page">'+head('گروه جدید','انتخاب اعضا')+'<div class="community-wizard-content"><div class="community-step-caption"><b>چه کسانی را اضافه کنیم؟</b><small>اعضا را انتخاب کن؛ بعداً هم می‌توانی افراد دیگری اضافه کنی.</small></div><label class="community-search"><i class="fa-solid fa-magnifying-glass"></i><input id="community-member-search" type="search" placeholder="جستجوی نام یا آیدی…" value="'+safe(s.query)+'"></label><div class="community-selected-strip" id="community-selected-strip"></div><div class="community-member-options" id="community-member-options"></div></div><footer class="community-wizard-footer"><button type="button" class="community-primary" data-cw-next>بعدی <i class="fa-solid fa-arrow-left"></i></button></footer></section>';
+  const renderPicked=()=>{
+   const strip=overlay.querySelector('#community-selected-strip');if(!strip)return;
+   const rows=[...s.selected].map(id=>communityMemberOptions().find(x=>x.id===id)).filter(Boolean);
+   strip.innerHTML=rows.length?rows.map(x=>'<button type="button" data-cw-unselect="'+safe(x.id)+'"><span>'+safe(x.name.slice(0,1))+'</span><b>'+safe(x.name)+'</b><i class="fa-solid fa-xmark"></i></button>').join(''):'<small>هنوز عضوی انتخاب نشده است.</small>';
+   strip.querySelectorAll('[data-cw-unselect]').forEach(b=>b.onclick=()=>{s.selected.delete(b.dataset.cwUnselect);renderRows();renderPicked();updateNext();});
+  };
+  const renderRows=()=>{
+   const root=overlay.querySelector('#community-member-options');if(!root)return;
+   const q=String(s.query||'').trim().toLocaleLowerCase();
+   const rows=communityMemberOptions().filter(x=>[x.name,x.username].join(' ').toLocaleLowerCase().includes(q));
+   root.innerHTML=rows.length?rows.map(x=>'<button type="button" class="community-member-option '+(s.selected.has(x.id)?'is-selected':'')+'" data-cw-member="'+safe(x.id)+'" aria-pressed="'+s.selected.has(x.id)+'"><span class="community-member-avatar">'+(x.avatar&&/^https:\/\//i.test(x.avatar)?'<img src="'+safe(x.avatar)+'" alt="">':safe(x.name.slice(0,1)))+'</span><span class="community-member-copy"><b>'+safe(x.name)+'</b><small dir="ltr">'+(x.username?'@'+safe(x.username):'کاربر لیمو')+'</small></span><span class="community-member-check"><i class="fa-solid fa-check"></i></span></button>').join(''):'<div class="community-empty">مخاطب قابل‌افزودنی پیدا نشد.<br><small>از دفترچه مخاطبان لیمو یا گفتگوهای قبلی استفاده کن.</small></div>';
+   root.querySelectorAll('[data-cw-member]').forEach(b=>b.onclick=()=>{const id=b.dataset.cwMember;s.selected.has(id)?s.selected.delete(id):s.selected.add(id);renderRows();renderPicked();updateNext();});
+  };
+  const updateNext=()=>{const b=overlay.querySelector('[data-cw-next]');if(b)b.innerHTML='بعدی'+(s.selected.size?' · '+s.selected.size+' نفر':'')+' <i class="fa-solid fa-arrow-left"></i>';};
+  overlay.querySelector('#community-member-search').oninput=e=>{s.query=e.target.value;renderRows();};
+  renderRows();renderPicked();updateNext();
+  overlay.querySelector('[data-cw-next]').onclick=()=>{s.step='details';renderCommunityWizard();};
+ }else{
+  const picked=[...s.selected].map(id=>communityMemberOptions().find(x=>x.id===id)).filter(Boolean);
+  overlay.innerHTML='<section class="community-wizard-page">'+head(channel?'کانال جدید':'گروه جدید',channel?'اطلاعات کانال':'نام و تنظیمات گروه')+'<div class="community-wizard-content"><form id="community-wizard-form" class="community-details-form"><div class="community-avatar-picker-row"><button type="button" class="community-avatar-picker" id="community-avatar-picker">'+(s.avatarUrl?'<img src="'+safe(s.avatarUrl)+'" alt="">':'<i class="fa-solid fa-camera"></i><i class="fa-solid fa-plus community-camera-plus"></i>')+'</button><div><b>تصویر '+noun+'</b><small>اختیاری · JPG، PNG یا WebP</small><button type="button" class="community-avatar-remove" id="community-avatar-remove" '+(s.avatarUrl?'':'hidden')+'>حذف تصویر</button></div><input id="community-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" hidden></div><label class="community-field-label">نام '+noun+'</label><input class="community-field" id="community-name" maxlength="70" required placeholder="'+(channel?'نام کانال':'نام گروه')+'"><label class="community-field-label">'+(channel?'توضیحات کانال':'درباره گروه')+' <small>اختیاری</small></label><textarea class="community-field community-description" id="community-description" maxlength="500" placeholder="'+(channel?'موضوع و توضیح کوتاه کانال…':'درباره این گروه بنویس…')+'"></textarea>'+(channel?'<div class="community-setting-row"><span><b>نوع کانال</b><small>دعوت از طریق لینک اختصاصی</small></span><select class="community-field community-select" id="community-public"><option value="false">خصوصی</option><option value="true">عمومی</option></select></div>':'<div class="community-setting-row"><span><b>حذف خودکار پیام‌ها</b><small>برای همه اعضا اعمال می‌شود</small></span><select class="community-field community-select" id="community-auto-delete">'+communityAutoDeleteOptions.map(x=>'<option value="'+x.value+'" '+(x.value===604800?'selected':'')+'>'+x.label+'</option>').join('')+'</select></div>')+'<div class="community-picked-members"><b>'+picked.length+' عضو انتخاب‌شده</b><div>'+(picked.length?picked.map(x=>'<span>'+safe(x.name.slice(0,1))+' '+safe(x.name)+'</span>').join(''):'<small>فقط خودت</small>')+'</div></div><p class="community-form-note">لینک دعوت بعد از ساخت در صفحه اطلاعات '+noun+' قرار می‌گیرد. تصویر با دسترسی اعضای همین گفتگو ذخیره خواهد شد.</p><button class="community-primary community-submit" type="submit">ایجاد '+noun+' <i class="fa-solid fa-check"></i></button></form></div></section>';
+  const file=overlay.querySelector('#community-avatar-file'),picker=overlay.querySelector('#community-avatar-picker');
+  picker.onclick=()=>file.click();
+  file.onchange=()=>{
+   const selectedFile=file.files?.[0];if(!selectedFile)return;
+   if(!/^image\/(jpeg|png|webp)$/i.test(selectedFile.type)||selectedFile.size>8*1024*1024){showToast('تصویر باید JPG، PNG یا WebP و حداکثر ۸ مگابایت باشد.');file.value='';return;}
+   s.avatarFile=selectedFile;if(communityWizardObjectUrl)URL.revokeObjectURL(communityWizardObjectUrl);
+   communityWizardObjectUrl=URL.createObjectURL(selectedFile);s.avatarUrl=communityWizardObjectUrl;
+   picker.innerHTML='<img src="'+safe(s.avatarUrl)+'" alt="">';overlay.querySelector('#community-avatar-remove').hidden=false;
+  };
+  overlay.querySelector('#community-avatar-remove').onclick=()=>{s.avatarFile=null;s.avatarUrl='';file.value='';if(communityWizardObjectUrl){URL.revokeObjectURL(communityWizardObjectUrl);communityWizardObjectUrl=null;}renderCommunityWizard();};
+  overlay.querySelector('#community-wizard-form').onsubmit=e=>{e.preventDefault();void createCommunityFromWizard();};
+ }
+ overlay.querySelector('[data-cw-close]')?.addEventListener('click',closeCommunityWizard);
+ overlay.querySelector('[data-cw-back]')?.addEventListener('click',()=>{if(s.step==='details'){s.step=channel?'intro':'members';renderCommunityWizard();}else closeCommunityWizard();});
+}
+async function compressCommunityAvatar(file){
+ let bitmap;try{bitmap=typeof createImageBitmap==='function'?await createImageBitmap(file):await new Promise((resolve,reject)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(u);resolve(img);};img.onerror=()=>{URL.revokeObjectURL(u);reject(new Error('خواندن تصویر ناموفق بود.'));};img.src=u;});}catch{throw new Error('تصویر انتخاب‌شده معتبر نیست.');}
+ try{const scale=Math.min(1,640/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');if(!ctx)throw new Error('پردازش تصویر پشتیبانی نمی‌شود.');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);for(const q of [.86,.78,.70,.62,.54,.46]){const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',q));if(blob&&blob.size<=500*1024)return blob;}throw new Error('حجم تصویر پس از فشرده‌سازی بیشتر از ۵۰۰ کیلوبایت است.');}finally{bitmap.close?.();}
+}
+async function saveCommunityAvatar(chatId,file){
+ const blob=await compressCommunityAvatar(file),path=chatId+'/'+currentUserData.uid+'/'+crypto.randomUUID()+'.webp';
+ const {error:uploadError}=await supabase.storage.from('chat-media').upload(path,blob,{contentType:'image/webp',cacheControl:'3600',upsert:false});if(uploadError)throw uploadError;
+ const {error:updateError}=await supabase.rpc('limo_update_chat_details',{p_chat_id:chatId,p_avatar_path:path});
+ if(updateError){await supabase.storage.from('chat-media').remove([path]).catch(()=>{});throw updateError;}return path;
+}
+async function createCommunityFromWizard(){
+ const s=communityWizardState;if(!s||!currentUserData)return;
+ const name=$('community-name')?.value.trim()||'',description=$('community-description')?.value.trim()||'';
+ if(name.length<2)return showToast('نام باید حداقل دو نویسه داشته باشد.');
+ const isChannel=s.kind==='channel',isPublic=isChannel&&$('community-public')?.value==='true',autoDelete=isChannel?0:Number($('community-auto-delete')?.value||0);
+ const submit=$('community-wizard-form')?.querySelector('[type=submit]');if(submit){submit.disabled=true;submit.textContent='در حال ساخت…';}
+ try{
+  const memberIds=[...s.selected],{data:chatId,error}=await supabase.rpc('limo_create_community',{p_name:name,p_member_ids:memberIds,p_is_channel:isChannel,p_description:description,p_auto_delete_seconds:autoDelete,p_is_public:isPublic});
+  if(error)throw error;
+  let avatarWarning='';if(s.avatarFile){try{await saveCommunityAvatar(chatId,s.avatarFile);}catch(error){console.warn('Community image upload failed:',error);avatarWarning='گروه ساخته شد، اما تصویر ذخیره نشد: '+(error.message||'خطای بارگذاری');}}
+  const kind=isChannel?'channel':'group';closeCommunityWizard();await loadChatList();
+  const row=(chatListCache||[]).find(x=>String(x.id)===String(chatId));
+  await window.openChatRoom(chatId,name,row?.avatar||name.slice(0,1),[currentUserData.uid,...memberIds],'private',kind);
+  showToast(avatarWarning||((isChannel?'کانال':'گروه')+' با موفقیت ساخته شد.'));
+ }catch(error){console.error('Create community:',error);if(submit){submit.disabled=false;submit.textContent='تلاش دوباره';}showToast('ساخت '+(isChannel?'کانال':'گروه')+' انجام نشد: '+(error.message||'خطای سرور'));}
+}
+window.createPrivateCommunity=async(kind,name,raw='')=>{
+ const usernames=String(raw||'').split(',').map(x=>x.trim().replace(/^@/,'').toLowerCase()).filter(Boolean);
+ try{let memberIds=[];if(usernames.length){const {data,error}=await supabase.from('profiles').select('id,username').in('username',usernames);if(error)throw error;memberIds=(data||[]).map(x=>x.id);if(memberIds.length!==usernames.length)throw new Error('یک یا چند آیدی پیدا نشد.');}
+ const {data:chatId,error}=await supabase.rpc('limo_create_community',{p_name:name,p_member_ids:memberIds,p_is_channel:kind==='channel'});if(error)throw error;await loadChatList();await window.openChatRoom(chatId,name,name?.slice(0,1)||'ل',[currentUserData.uid,...memberIds],'private',kind==='channel'?'channel':'group');
+ }catch(error){showToast('ساخت گفتگو ناموفق بود: '+(error.message||''));}
 };
 
 window.navigateTo = name => {
