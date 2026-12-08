@@ -145,6 +145,8 @@ let currentChatName = '';
 let currentChatAvatar = '';
 let currentChatParticipants = [];
 let chatChannel = null;
+let storyRailChannel = null;
+let storyRailRefreshTimer = null;
 let notificationChannel = null;
 let notificationFeedChannel = null;
 let notificationSeenIds = new Set();
@@ -508,7 +510,7 @@ window.LimoPerformanceDiagnostics = {
   snapshot: () => ({modules:limoModuleLoadHistory.map(item=>({...item})),longTasks:limoLongTaskHistory.map(item=>({...item})),longTaskSupported:limoLongTaskSupported})
 };
 const limoModuleDefinitions = {
-  core: { file: './limo-v2.js?build=22209-telegram-community', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
+  core: { file: './limo-v2.js?build=22210-telegram-stories', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
   workspace: { file: './limo-v2-14.js?build=22201-workspace-retry', global: 'LimoV214', label: 'فضای کاری' },
   roadmap: { file: './limo-v2-17-5.js?build=21806-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
   appcenter: { file: './limo-app-center.js?build=22207-scheduled-ads-editor-orientation', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
@@ -1997,6 +1999,14 @@ function ensureChatListChannel() {
       .subscribe();
   }
   ensureNotificationChannel(uid);
+  if (!storyRailChannel) {
+    storyRailChannel = supabase.channel(uniqueTopic('story-rail-' + uid))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'limo_profile_content' }, () => {
+        clearTimeout(storyRailRefreshTimer);
+        storyRailRefreshTimer = setTimeout(() => { void window.renderChatStoryRail?.(); }, 420);
+      })
+      .subscribe(status => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.warn('Story rail realtime:', status); });
+  }
 }
 // One authenticated Realtime listener keeps private, group, channel and global message alerts in sync.
 function ensureNotificationChannel(uid) {
@@ -3085,9 +3095,18 @@ async function handleCommunityInvite(){
  const query=params.toString();history.replaceState(history.state,'',location.pathname+(query?'?'+query:'')+location.hash);
  try{
   const {data:chatId,error}=await supabase.rpc('limo_join_chat_by_invite',{p_invite_code:code});if(error)throw error;
-  await loadChatList();const row=(chatListCache||[]).find(x=>String(x.id)===String(chatId));
-  if(row)await window.openChatRoom(row.id,row.name,row.avatar,row.participants||[],'private',row.chatKind);
-  showToast('با موفقیت به '+(row?.chatKind==='channel'?'کانال':'گروه')+' پیوستی.');
+  const [chatResult,memberResult]=await Promise.all([
+   supabase.from('chats').select('id,name,chat_type,avatar_path').eq('id',chatId).maybeSingle(),
+   supabase.from('chat_members').select('user_id').eq('chat_id',chatId)
+  ]);
+  if(chatResult.error)throw chatResult.error;if(!chatResult.data)throw new Error('گفتگو پیدا نشد.');
+  if(memberResult.error)throw memberResult.error;
+  const row=chatResult.data,memberIds=(memberResult.data||[]).map(x=>x.user_id);
+  let avatar=row.name||'ل';
+  if(row.avatar_path){const signed=await supabase.storage.from('chat-media').createSignedUrl(row.avatar_path,3600);if(!signed.error)avatar=signed.data?.signedUrl||avatar;}
+  void loadChatList();
+  await window.openChatRoom(chatId,row.name,avatar,memberIds,'private',row.chat_type);
+  showToast('با موفقیت به '+(row.chat_type==='channel'?'کانال':'گروه')+' پیوستی.');
  }catch(error){console.warn('Community invite:',error);showToast('پیوستن به گفتگو ناموفق بود: '+(error.message||'لینک نامعتبر یا منقضی است.'));}
 }
 window.openCurrentChatInfo=async()=>{
