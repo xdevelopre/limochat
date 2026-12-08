@@ -124,6 +124,9 @@ check('New Message page provides direct group and channel actions without the ob
 
 const communityUi=read('src/limo-core.js')+'\n'+read('src/limo-v2.js')+'\n'+read('index.html');
 const communitySql=read('supabase/migrations/20261208164058_limo_v2_22_9_telegram_community_workflows.sql');
+const communityInviteGuardSql=read('supabase/migrations/20261208164500_limo_v2_22_9_invite_scope_guard.sql');
+const chatMuteSyncSql=read('supabase/migrations/20261208165000_limo_v2_22_9_chat_mute_sync.sql');
+const pushMuteEdge=read('supabase/functions/limo-push/index.ts');
 check('2.22.9 Telegram-style group wizard includes member selection, avatar, description and auto-delete',communityUi.includes('community-member-options')&&communityUi.includes('community-avatar-picker')&&communityUi.includes('community-auto-delete')&&communityUi.includes('community-description'));
 check('2.22.9 Telegram-style channel introduction and editable channel privacy are present',communityUi.includes('کانال چیست؟')&&communityUi.includes('community-public')&&communityUi.includes('p_is_public'));
 check('2.22.9 community info screen exposes invite, members, media, files and links tabs',communityUi.includes('community-info-page')&&communityUi.includes('data-info-invite')&&communityUi.includes('data-info-tab="members"')&&communityUi.includes('data-info-tab="media"')&&communityUi.includes('data-info-tab="files"')&&communityUi.includes('data-info-tab="links"'));
@@ -131,6 +134,9 @@ check('2.22.9 stories are shown in the chats rail and reuse the authenticated pr
 check('2.22.9 group mute state is per-user and incoming notifications respect it',communityUi.includes('limo_muted_chats_')&&communityUi.includes('if (!isCurrentVisibleChat && !isMuted)'));
 check('2.22.9 community invite links require authenticated server-side membership insertion',communitySql.includes('limo_join_chat_by_invite')&&communitySql.includes('grant execute on function public.limo_join_chat_by_invite(text) to authenticated')&&communityUi.includes("supabase.rpc('limo_join_chat_by_invite'"));
 check('2.22.9 group auto-delete is enforced by a database trigger on message inserts',communitySql.includes('limo_messages_group_auto_delete')&&communitySql.includes('before insert on public.messages')&&communitySql.includes('expires_at'));
+check('2.22.9 invite redemption rejects private chats and only joins group/channel conversations',communityInviteGuardSql.includes("v_chat.chat_type not in ('group','channel')")&&communityInviteGuardSql.includes("raise exception 'INVITE_NOT_ALLOWED'")&&communityInviteGuardSql.includes('grant execute on function public.limo_join_chat_by_invite(text) to authenticated'));
+check('2.22.9 mute preferences are stored per user in chat_states and restored at sign-in',chatMuteSyncSql.includes('add column if not exists muted boolean not null default false')&&communityUi.includes("select('chat_key,pinned,hidden,archived,muted')")&&communityUi.includes('saveChatState(row.id'));
+check('2.22.9 background push delivery respects per-chat mute and names group/channel notifications',pushMuteEdge.includes("select('user_id,muted')")&&pushMuteEdge.includes('mutedUserIds.has(recipientId)')&&pushMuteEdge.includes('communityChat')&&pushMuteEdge.includes('chatIcon'));
 check('2.22.9 community metadata RPCs restrict mutation to chat managers',communitySql.includes('limo_can_manage_chat(p_chat_id)')&&communitySql.includes('revoke all on function public.limo_update_chat_details')&&communitySql.includes('grant execute on function public.limo_update_chat_details'));
 check('2.22.9 chat header opens group info and group calls are not exposed as direct calls',communityUi.includes('openCurrentChatInfo()')&&communityUi.includes('currentChatKind===\'private\''));
 check('2.22.9 service worker uses fresh community release and core module cache keys',read('sw.js').includes('limo-chat-v2.22.9-telegram-community')&&read('sw.js').includes('22209-telegram-community'));
