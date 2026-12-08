@@ -65,11 +65,16 @@ Deno.serve(async (req) => {
 
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
     let recipientIds: string[] = [];
+    let chatDetails: { name?: string; chat_type?: string; avatar_path?: string | null } | null = null;
     if (table === 'messages') {
       if (!message.chat_id || !uuidPattern.test(message.chat_id)) return json({ error: 'Invalid chat reference' }, 400);
-      const { data: members, error: membersError } = await admin.from('chat_members')
-        .select('user_id').eq('chat_id', message.chat_id).neq('user_id', user.id);
+      const [{ data: members, error: membersError }, { data: details, error: detailsError }] = await Promise.all([
+        admin.from('chat_members').select('user_id').eq('chat_id', message.chat_id).neq('user_id', user.id),
+        admin.from('chats').select('name,chat_type,avatar_path').eq('id', message.chat_id).maybeSingle(),
+      ]);
       if (membersError) throw membersError;
+      if (detailsError) throw detailsError;
+      chatDetails = details;
       recipientIds = [...new Set((members || []).map((row: { user_id: string }) => row.user_id).filter(Boolean))];
     } else {
       // Global messages are broadcast only to users who explicitly enabled Push and registered a device.
@@ -80,22 +85,33 @@ Deno.serve(async (req) => {
     }
     if (!recipientIds.length) return json({ ok: true, delivered: 0, reason: 'No subscribed recipients' });
 
-    const [{ data: profile }, { data: subscriptions, error: subscriptionsError }, { data: preferences }] = await Promise.all([
+    const [{ data: profile }, { data: subscriptions, error: subscriptionsError }, { data: preferences }, { data: chatStates, error: chatStatesError }] = await Promise.all([
       admin.from('profiles').select('display_name,username,avatar_url').eq('id', user.id).maybeSingle(),
       admin.from('push_subscriptions').select('id,user_id,endpoint,p256dh,auth').in('user_id', recipientIds).limit(2000),
       admin.from('user_settings').select('user_id,preferences').in('user_id', recipientIds),
+      table === 'messages'
+        ? admin.from('chat_states').select('user_id,muted').in('user_id', recipientIds).eq('chat_key', message.chat_id)
+        : Promise.resolve({ data: [], error: null }),
     ]);
     if (subscriptionsError) throw subscriptionsError;
+    if (chatStatesError) throw chatStatesError;
 
     const names = profile?.display_name || profile?.username || 'کاربر لیمو';
     const anonymous = (message as Record<string, unknown>).sender_name === 'کاربر ناشناس';
-    const title = anonymous ? 'کاربر ناشناس' : names;
+    const communityChat = chatDetails?.chat_type === 'group' || chatDetails?.chat_type === 'channel';
+    const title = communityChat ? (chatDetails?.name || 'گفتگوی لیمو') : (anonymous ? 'کاربر ناشناس' : names);
+    let chatIcon = '';
+    if (chatDetails?.avatar_path) {
+      const signed = await admin.storage.from('chat-media').createSignedUrl(chatDetails.avatar_path, 3600);
+      if (!signed.error) chatIcon = signed.data?.signedUrl || '';
+    }
     const attachment = message.attachment_type === 'audio' ? 'پیام صوتی' :
       message.attachment_type === 'video' ? 'ویدئو' :
       (message.attachment_type === 'image' || message.image_path) ? 'تصویر' :
       (message.attachment_type === 'file' || message.attachment_path) ? `فایل: ${String(message.attachment_name || 'پیوست')}` : '';
     const content = String(message.text || attachment || 'پیام جدید دریافت شد').slice(0, 180);
     const prefByUser = new Map((preferences || []).map((row: { user_id: string; preferences: Record<string, unknown> }) => [row.user_id, row.preferences || {}]));
+    const mutedUserIds = new Set((chatStates || []).filter((row: { muted?: boolean }) => row.muted === true).map((row: { user_id: string }) => row.user_id));
     webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
     const subscriptionByUser = new Map<string, unknown[]>();
     for (const sub of subscriptions || []) {
@@ -106,8 +122,8 @@ Deno.serve(async (req) => {
     const jobs: Promise<unknown>[] = [];
     for (const [recipientId, list] of subscriptionByUser) {
       const prefs = prefByUser.get(recipientId) as Record<string, unknown> | undefined;
-      if (prefs?.pushNotifications === false) continue;
-      const preview = prefs?.notificationPreview === false ? 'پیام جدید دریافت شد' : content;
+      if (prefs?.pushNotifications === false || mutedUserIds.has(recipientId)) continue;
+      const preview = prefs?.notificationPreview === false ? 'پیام جدید دریافت شد' : (communityChat ? (anonymous ? 'کاربر ناشناس' : names) + ': ' + content : content);
       for (const raw of list) {
         const sub = raw as { id: string; endpoint: string; p256dh: string; auth: string };
         const payload = JSON.stringify({
