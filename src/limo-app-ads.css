@@ -3,6 +3,7 @@
 .limo-apps-ad-carousel[hidden]{display:none!important}
 .limo-apps-ad-track{position:absolute;inset:0}
 .limo-apps-ad-slide{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:hidden;opacity:0;pointer-events:none;transform:scale(1.02);transition:opacity .4s ease,transform .55s ease;background:var(--primary-soft)}
+.limo-apps-ad-slide[hidden]{display:none!important}
 .limo-apps-ad-slide.is-active{opacity:1;pointer-events:auto;transform:scale(1)}
 .limo-apps-ad-slide img{display:block;width:100%;height:100%;object-fit:cover}
 .limo-apps-ad-dots{position:absolute;z-index:2;right:0;bottom:8px;left:0;display:flex;align-items:center;justify-content:center;gap:5px;pointer-events:auto}
