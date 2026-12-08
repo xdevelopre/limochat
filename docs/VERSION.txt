@@ -5,3 +5,9 @@ Limo Chat 2.22.3 — Profile, scrolling and Limo Space
 - Bump frontend, module and service-worker caches to the 2.22.3 build.
 - Existing accounts, spaces, members, tasks, notes and chat data are preserved.
 - Apply supabase/migrations/20261207120500_limo_v2_22_3_space_messages.sql once in Supabase SQL Editor before using Space chat.
+
+Limo Chat 2.22.7 — App Center ad management polish
+- Edit scheduled ads without re-uploading their existing images.
+- Support landscape and portrait carousel layouts.
+- Add one additive Supabase migration; existing ads default to landscape and all existing data is preserved.
+- Apply supabase/migrations/20261208111500_limo_v2_22_7_app_ads_editor_orientation.sql after the App Ads migration.

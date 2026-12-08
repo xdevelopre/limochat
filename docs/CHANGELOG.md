@@ -68,3 +68,11 @@
 - Rebuild Limo Space as a chat-first workspace with searchable space rows, invitation flow, realtime chat and dedicated task/note tabs.
 - Add member-scoped Supabase Realtime messages with row-level security and server-validated sender identity.
 - Add an additive database migration only; existing user and workspace data are retained.
+
+# 2.22.7 — App Center ad management polish
+
+- Add editing for existing promotional slides, including schedule, active state, destination URL, order and duration.
+- Allow replacing an ad image without re-uploading when editing metadata; old assets are cleaned up after successful replacement.
+- Add landscape (16:6) and portrait (3:4) ad layouts with responsive carousel sizing.
+- Add an additive Supabase migration for the orientation field; existing ads default to landscape and existing data is retained.
+- Apply `supabase/migrations/20261208111500_limo_v2_22_7_app_ads_editor_orientation.sql` after the App Ads migration.
