@@ -3225,11 +3225,16 @@ function renderCommunityInfo(){
 async function renderCommunityInfoTab(){
  const state=communityDetailState,root=$('community-info-tab-content');if(!state||!root)return;
  if(state.tab==='members'){
+  const actor=state.members.find(x=>x.user_id===currentUserData.uid);
+  const canManage=!!actor&&(actor.role==='owner'||(actor.role==='admin'&&actor.permissions?.manage_members===true));
   root.innerHTML='<div class="community-member-list">'+state.members.map(member=>{
    const profile=state.profiles.get(member.user_id)||{},isMe=member.user_id===currentUserData.uid;
    const avatar=profile.avatar_url&&/^https:\/\//i.test(profile.avatar_url)?'<img src="'+safe(profile.avatar_url)+'" alt="">':safe((profile.display_name||profile.username||'ل').slice(0,1));
-   return '<div class="community-info-member"><span class="community-member-avatar">'+avatar+'</span><span class="community-member-copy"><b>'+safe(profile.display_name||profile.username||'کاربر لیمو')+(isMe?' (شما)':'')+'</b><small>'+safe(profile.username?'@'+profile.username:'کاربر لیمو')+'</small></span><span class="community-member-role">'+(member.role==='owner'?'مالک':member.role==='admin'?'مدیر':state.row.chat_type==='channel'?'مشترک':'عضو')+'</span></div>';
+   const role=member.role==='owner'?'مالک':member.role==='admin'?'مدیر':state.row.chat_type==='channel'?'مشترک':'عضو';
+   const canControl=canManage&&!isMe&&member.role!=='owner'&&(member.role!=='admin'||actor.role==='owner');
+   return '<div class="community-info-member"><span class="community-member-avatar">'+avatar+'</span><span class="community-member-copy"><b>'+safe(profile.display_name||profile.username||'کاربر لیمو')+(isMe?' (شما)':'')+'</b><small>'+safe(profile.username?'@'+profile.username:'کاربر لیمو')+'</small></span><span class="community-member-role">'+role+'</span>'+(canControl?'<button type="button" class="community-member-manage" data-community-member="'+safe(member.user_id)+'" aria-label="مدیریت عضو"><i class="fa-solid fa-ellipsis"></i></button>':'')+'</div>';
   }).join('')+'</div>';
+  root.querySelectorAll('[data-community-member]').forEach(button=>button.onclick=()=>renderCommunityMemberManager(button.dataset.communityMember));
   return;
  }
  root.innerHTML='<div class="community-tab-loading"><i class="fa-solid fa-circle-notch fa-spin"></i> در حال دریافت '+(state.tab==='media'?'رسانه':state.tab==='files'?'فایل‌ها':state.tab==='links'?'پیوندها':'GIFها')+'…</div>';
@@ -3245,8 +3250,57 @@ async function renderCommunityInfoTab(){
  if(!rows.length){root.innerHTML='<div class="community-empty">هنوز موردی در این بخش وجود ندارد.</div>';return;}
  root.innerHTML='<div class="community-archive-list">'+rows.map(item=>'<article class="community-archive-item"><b>'+safe(item.sender_name||'کاربر')+'</b><p>'+safe(item.attachment_name||item.text||'رسانه')+'</p><small>'+safe(new Date(item.created_at).toLocaleString('fa-IR'))+'</small></article>').join('')+'</div>';
 }
+const communityAdminRights=[
+ {key:'manage_members',label:'مدیریت اعضا'},
+ {key:'promote_members',label:'ارتقای اعضا'},
+ {key:'ban_users',label:'حذف اعضا'},
+ {key:'invite_users',label:'افزودن اعضا'},
+ {key:'change_info',label:'تغییر اطلاعات و تصویر'},
+ {key:'delete_messages',label:'حذف پیام‌ها'},
+ {key:'pin_messages',label:'سنجاق پیام‌ها'},
+ {key:'manage_calls',label:'مدیریت تماس‌ها'},
+ {key:'manage_topics',label:'مدیریت موضوع‌ها'}
+];
+function renderCommunityMemberManager(userId){
+ const state=communityDetailState;if(!state)return;
+ const target=state.members.find(x=>x.user_id===userId),actor=state.members.find(x=>x.user_id===currentUserData.uid);
+ if(!target||!actor||!(actor.role==='owner'||(actor.role==='admin'&&actor.permissions?.manage_members===true)))return showToast('اجازه مدیریت این عضو را نداری.');
+ if(target.role==='admin'&&actor.role!=='owner')return showToast('فقط مالک می‌تواند دسترسی مدیران را تغییر دهد.');
+ const canRemove=target.role!=='owner'&&(actor.role==='owner'||actor.permissions?.ban_users===true);
+ const root=$('community-info-tab-content');if(!root)return;
+ const profile=state.profiles.get(target.user_id)||{},name=profile.display_name||profile.username||'کاربر لیمو';
+ const editRights=target.role==='admin'&&actor.role==='owner',delegated=actor.role==='owner'?null:(actor.permissions||{});
+ root.innerHTML='<div class="community-permission-editor"><div class="community-permission-editor-head"><span class="community-member-avatar">'+(profile.avatar_url&&/^https:\/\//i.test(profile.avatar_url)?'<img src="'+safe(profile.avatar_url)+'" alt="">':safe(name.slice(0,1)))+'</span><span><b>'+safe(name)+'</b><small>'+(target.role==='admin'?'مدیر فعلی':'عضو فعلی')+' · تعیین نقش و سطح دسترسی</small></span></div><div class="community-rights-grid">'+communityAdminRights.map(right=>{
+  const checked=target.role==='admin'&&target.permissions?.[right.key]===true,disabled=actor.role!=='owner'&&delegated?.[right.key]!==true;
+  return '<label class="community-right-item"><input type="checkbox" data-community-right="'+right.key+'" '+(checked?'checked ':'')+(disabled?'disabled ':'')+'><span>'+right.label+'</span></label>';
+ }).join('')+'</div><p class="help">'+(actor.role==='owner'?'برای هر مدیر فقط دسترسی‌های موردنیاز را فعال کن.':'فقط می‌توانی دسترسی‌هایی را واگذار کنی که خودت داری.')+'</p><div class="community-permission-actions"><button type="button" class="community-primary" data-rights-save>'+(editRights?'ذخیره دسترسی‌ها':'ارتقا به مدیر و ذخیره دسترسی‌ها')+'</button><button type="button" class="community-secondary" data-rights-cancel>بازگشت</button></div>'+(editRights?'<button type="button" class="community-secondary" data-member-demote>تنزل به عضو</button>':'')+(canRemove?'<button type="button" class="community-secondary" data-member-remove style="color:var(--danger)">حذف از '+(state.row.chat_type==='channel'?'کانال':'گروه')+'</button>':'')+'</div>';
+ root.querySelector('[data-rights-cancel]').onclick=()=>{state.tab='members';renderCommunityInfoTab();};
+ root.querySelector('[data-rights-save]').onclick=async()=>{
+  const button=root.querySelector('[data-rights-save]');button.disabled=true;button.textContent='در حال ذخیره…';
+  const permissions={};root.querySelectorAll('[data-community-right]').forEach(input=>{permissions[input.dataset.communityRight]=input.checked;});
+  try{
+   const {error}=await supabase.rpc('limo_manage_chat_member',{p_chat_id:state.row.id,p_target_user_id:target.user_id,p_action:editRights?'permissions':'promote',p_permissions:permissions});
+   if(error)throw error;
+   showToast(editRights?'دسترسی مدیر ذخیره شد.':'عضو با موفقیت به مدیر ارتقا یافت.');await window.openCurrentChatInfo();
+  }catch(error){button.disabled=false;button.textContent='تلاش دوباره';showToast('ذخیره نقش و دسترسی ناموفق بود: '+(error.message||''));}
+ };
+ root.querySelector('[data-member-demote]')?.addEventListener('click',async()=>{
+  if(!confirm('این مدیر به عضو عادی تنزل پیدا کند؟'))return;
+  const {error}=await supabase.rpc('limo_manage_chat_member',{p_chat_id:state.row.id,p_target_user_id:target.user_id,p_action:'demote',p_permissions:{}});
+  if(error)return showToast('تنزل مدیر ناموفق بود: '+error.message);
+  showToast('نقش مدیر به عضو تغییر کرد.');await window.openCurrentChatInfo();
+ });
+ root.querySelector('[data-member-remove]')?.addEventListener('click',async()=>{
+  if(!confirm(name+' از '+(state.row.chat_type==='channel'?'کانال':'گروه')+' حذف شود؟'))return;
+  const {error}=await supabase.rpc('limo_manage_chat_member',{p_chat_id:state.row.id,p_target_user_id:target.user_id,p_action:'remove',p_permissions:{}});
+  if(error)return showToast('حذف عضو ناموفق بود: '+error.message);
+  showToast('عضو از گفتگو حذف شد.');await window.openCurrentChatInfo();
+ });
+}
+
 async function renderCommunityAddMembers(){
  const state=communityDetailState;if(!state)return;
+ if(!(state.members.find(x=>x.user_id===currentUserData.uid)?.role==='owner'||state.members.find(x=>x.user_id===currentUserData.uid)?.permissions?.invite_users===true))return showToast('برای افزودن عضو، دسترسی دعوت لازم است.');
  await loadNewMessageContacts();
  const already=new Set(state.members.map(x=>x.user_id));
  const available=communityMemberOptions().filter(x=>!already.has(x.id));
@@ -3265,6 +3319,7 @@ async function renderCommunityAddMembers(){
 }
 function renderCommunityEditForm(){
  const state=communityDetailState;if(!state)return;
+ const actor=state.members.find(x=>x.user_id===currentUserData.uid);if(!(actor?.role==='owner'||(actor?.role==='admin'&&actor.permissions?.change_info===true)))return showToast('برای ویرایش مشخصات، دسترسی تغییر اطلاعات لازم است.');
  const row=state.row,channel=row.chat_type==='channel',overlay=$('community-detail-overlay'),content=overlay?.querySelector('#community-info-tab-content');if(!content)return;
  content.innerHTML='<form class="community-edit-form" id="community-edit-form"><h3>ویرایش '+(channel?'کانال':'گروه')+'</h3><label>نام</label><input class="community-field" id="community-edit-name" maxlength="70" required value="'+safe(row.name)+'"><label>توضیحات</label><textarea class="community-field community-description" id="community-edit-description" maxlength="500">'+safe(row.description||'')+'</textarea>'+(channel?'<label>نوع کانال</label><select class="community-field" id="community-edit-public"><option value="false" '+(!row.is_public?'selected':'')+'>خصوصی</option><option value="true" '+(row.is_public?'selected':'')+'>عمومی</option></select>':'<label>حذف خودکار پیام‌ها</label><select class="community-field" id="community-edit-expiry">'+communityAutoDeleteOptions.map(x=>'<option value="'+x.value+'" '+(Number(row.auto_delete_seconds||0)===x.value?'selected':'')+'>'+x.label+'</option>').join('')+'</select>')+'<label>تصویر تازه (اختیاری)</label><input class="community-field" type="file" id="community-edit-avatar" accept="image/jpeg,image/png,image/webp"><div class="community-edit-buttons"><button type="submit" class="community-primary">ذخیره تغییرات</button><button type="button" class="community-secondary" data-edit-cancel>انصراف</button></div></form>';
  content.querySelector('[data-edit-cancel]').onclick=()=>{state.tab='members';renderCommunityInfo();};
