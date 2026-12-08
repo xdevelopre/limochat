@@ -3257,10 +3257,7 @@ const communityAdminRights=[
  {key:'ban_users',label:'حذف اعضا'},
  {key:'invite_users',label:'افزودن اعضا'},
  {key:'change_info',label:'تغییر اطلاعات و تصویر'},
- {key:'delete_messages',label:'حذف پیام‌ها'},
- {key:'pin_messages',label:'سنجاق پیام‌ها'},
- {key:'manage_calls',label:'مدیریت تماس‌ها'},
- {key:'manage_topics',label:'مدیریت موضوع‌ها'}
+ {key:'post_messages',label:'ارسال پیام در کانال'}
 ];
 function renderCommunityMemberManager(userId){
  const state=communityDetailState;if(!state)return;
@@ -3271,10 +3268,12 @@ function renderCommunityMemberManager(userId){
  const root=$('community-info-tab-content');if(!root)return;
  const profile=state.profiles.get(target.user_id)||{},name=profile.display_name||profile.username||'کاربر لیمو';
  const editRights=target.role==='admin'&&actor.role==='owner',delegated=actor.role==='owner'?null:(actor.permissions||{});
- root.innerHTML='<div class="community-permission-editor"><div class="community-permission-editor-head"><span class="community-member-avatar">'+(profile.avatar_url&&/^https:\/\//i.test(profile.avatar_url)?'<img src="'+safe(profile.avatar_url)+'" alt="">':safe(name.slice(0,1)))+'</span><span><b>'+safe(name)+'</b><small>'+(target.role==='admin'?'مدیر فعلی':'عضو فعلی')+' · تعیین نقش و سطح دسترسی</small></span></div><div class="community-rights-grid">'+communityAdminRights.map(right=>{
+ const canPromote=(target.role==='member'||target.role==='subscriber')&&(actor.role==='owner'||actor.permissions?.promote_members===true);
+ const rightsForChat=communityAdminRights.filter(right=>right.key!=='post_messages'||state.row.chat_type==='channel');
+ root.innerHTML='<div class="community-permission-editor"><div class="community-permission-editor-head"><span class="community-member-avatar">'+(profile.avatar_url&&/^https:\/\//i.test(profile.avatar_url)?'<img src="'+safe(profile.avatar_url)+'" alt="">':safe(name.slice(0,1)))+'</span><span><b>'+safe(name)+'</b><small>'+(target.role==='admin'?'مدیر فعلی':'عضو فعلی')+' · تعیین نقش و سطح دسترسی</small></span></div><div class="community-rights-grid">'+rightsForChat.map(right=>{
   const checked=target.role==='admin'&&target.permissions?.[right.key]===true,disabled=actor.role!=='owner'&&delegated?.[right.key]!==true;
   return '<label class="community-right-item"><input type="checkbox" data-community-right="'+right.key+'" '+(checked?'checked ':'')+(disabled?'disabled ':'')+'><span>'+right.label+'</span></label>';
- }).join('')+'</div><p class="help">'+(actor.role==='owner'?'برای هر مدیر فقط دسترسی‌های موردنیاز را فعال کن.':'فقط می‌توانی دسترسی‌هایی را واگذار کنی که خودت داری.')+'</p><div class="community-permission-actions"><button type="button" class="community-primary" data-rights-save>'+(editRights?'ذخیره دسترسی‌ها':'ارتقا به مدیر و ذخیره دسترسی‌ها')+'</button><button type="button" class="community-secondary" data-rights-cancel>بازگشت</button></div>'+(editRights?'<button type="button" class="community-secondary" data-member-demote>تنزل به عضو</button>':'')+(canRemove?'<button type="button" class="community-secondary" data-member-remove style="color:var(--danger)">حذف از '+(state.row.chat_type==='channel'?'کانال':'گروه')+'</button>':'')+'</div>';
+ }).join('')+'</div><p class="help">'+(actor.role==='owner'?'برای هر مدیر فقط دسترسی‌های موردنیاز را فعال کن.':(canPromote?'فقط می‌توانی دسترسی‌هایی را واگذار کنی که خودت داری.':'مجوز ارتقای اعضا برای حساب شما فعال نیست.'))+'</p><div class="community-permission-actions"><button type="button" class="community-primary" data-rights-save '+(!editRights&&!canPromote?'disabled':'')+'>'+(editRights?'ذخیره دسترسی‌ها':'ارتقا به مدیر و ذخیره دسترسی‌ها')+'</button><button type="button" class="community-secondary" data-rights-cancel>بازگشت</button></div>'+(editRights?'<button type="button" class="community-secondary" data-member-demote>تنزل به عضو</button>':'')+(canRemove?'<button type="button" class="community-secondary" data-member-remove style="color:var(--danger)">حذف از '+(state.row.chat_type==='channel'?'کانال':'گروه')+'</button>':'')+'</div>';
  root.querySelector('[data-rights-cancel]').onclick=()=>{state.tab='members';renderCommunityInfoTab();};
  root.querySelector('[data-rights-save]').onclick=async()=>{
   const button=root.querySelector('[data-rights-save]');button.disabled=true;button.textContent='در حال ذخیره…';
