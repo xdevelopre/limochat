@@ -460,15 +460,16 @@ th{background:#f4f8ef}
 <div class="grid">
 <label>عنوان تبلیغ<input id="appAdTitle" maxlength="120" placeholder="مثلاً معرفی Limo Premium" style="width:100%;margin-top:7px"></label>
 <label>لینک مقصد (اختیاری)<input id="appAdUrl" type="url" dir="ltr" placeholder="https://example.com" style="width:100%;margin-top:7px"></label>
-<label>تصویر تبلیغ (PNG / JPG / WebP)<input id="appAdImage" type="file" accept="image/png,image/jpeg,image/webp" style="width:100%;margin-top:7px"></label>
+<label>تصویر تبلیغ (PNG / JPG / WebP؛ هنگام ویرایش اختیاری)<input id="appAdImage" type="file" accept="image/png,image/jpeg,image/webp" style="width:100%;margin-top:7px"></label>
 <label>شروع نمایش<input id="appAdStart" type="datetime-local" style="width:100%;margin-top:7px"></label>
 <label>پایان نمایش<input id="appAdEnd" type="datetime-local" style="width:100%;margin-top:7px"></label>
 <label>مدت نمایش هر اسلاید (ثانیه)<input id="appAdDuration" type="number" min="3" max="30" value="6" style="width:100%;margin-top:7px"></label>
+<label>قالب نمایش<select id="appAdOrientation" style="width:100%;margin-top:7px"><option value="landscape">افقی (۱۶:۶)</option><option value="portrait">عمودی (۳:۴)</option></select></label>
 <label>ترتیب نمایش<input id="appAdOrder" type="number" min="0" max="9999" value="100" style="width:100%;margin-top:7px"></label>
 <label style="display:flex;align-items:center;gap:8px"><input id="appAdEnabled" type="checkbox" checked> تبلیغ پس از ثبت فعال باشد</label>
 </div>
 <div id="appAdPreviewWrap" class="hidden" style="margin-top:12px"><small>پیش‌نمایش تصویر</small><img id="appAdPreview" alt="پیش‌نمایش تبلیغ" style="display:block;width:100%;max-height:220px;object-fit:contain;background:#f4f7f0;border-radius:12px;margin-top:7px"></div>
-<div class="toolbar" style="margin-top:14px"><button id="saveAppAdBtn" type="button">ثبت تبلیغ و بارگذاری تصویر</button><button id="clearAppAdFormBtn" class="secondary" type="button">پاک‌کردن فرم</button></div>
+<div class="toolbar" style="margin-top:14px"><button id="saveAppAdBtn" type="button">ثبت تبلیغ و بارگذاری تصویر</button><button id="clearAppAdFormBtn" class="secondary" type="button">پاک‌کردن فرم</button><button id="cancelEditAppAdBtn" class="secondary" type="button" hidden>انصراف از ویرایش</button></div>
 <div id="appAdsStatus" class="status">تصویر حداکثر ۵ مگابایت باشد. زمان شروع و پایان را مشخص کنید.</div>
 </section>
 <section class="card">
@@ -496,6 +497,7 @@ auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
 
 const $=id=>document.getElementById(id);
 let busy=false,admin=null;
+let appAdEditingId=null,appAdEditingOldPath='',appAdPreviewObjectUrl='';
 let usersLoadRequestId=0,reportsLoadRequestId=0;
 
 const status=(id,msg,type='')=>{
@@ -1281,15 +1283,55 @@ async function savePremiumPricing(){
 }
 
 
+function setAppAdPreview(src,objectUrl=false){
+ if(appAdPreviewObjectUrl){URL.revokeObjectURL(appAdPreviewObjectUrl);appAdPreviewObjectUrl='';}
+ const image=$('appAdPreview');
+ if(src){image.src=src;if(objectUrl)appAdPreviewObjectUrl=src;$('appAdPreviewWrap').classList.remove('hidden');}
+ else{image.removeAttribute('src');$('appAdPreviewWrap').classList.add('hidden');}
+}
 function clearAppAdForm(){
+ appAdEditingId=null;appAdEditingOldPath='';
  $('appAdTitle').value='';$('appAdUrl').value='';$('appAdImage').value='';
- $('appAdStart').value='';$('appAdEnd').value='';$('appAdDuration').value='6';$('appAdOrder').value='100';$('appAdEnabled').checked=true;
- $('appAdPreviewWrap').classList.add('hidden');
+ $('appAdStart').value='';$('appAdEnd').value='';$('appAdDuration').value='6';$('appAdOrder').value='100';$('appAdOrientation').value='landscape';$('appAdEnabled').checked=true;
+ setAppAdPreview('');
+ $('saveAppAdBtn').textContent='ثبت تبلیغ جدید';
+ $('cancelEditAppAdBtn').hidden=true;
+}
+function appAdDateTimeLocal(value){
+ const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';
+ return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+function beginEditAppAd(ad){
+ appAdEditingId=ad.id;appAdEditingOldPath=ad.image_path||'';
+ $('appAdTitle').value=ad.title||'';
+ $('appAdUrl').value=ad.target_url||'';
+ $('appAdStart').value=appAdDateTimeLocal(ad.starts_at);
+ $('appAdEnd').value=appAdDateTimeLocal(ad.ends_at);
+ $('appAdDuration').value=String(ad.display_seconds||6);
+ $('appAdOrder').value=String(ad.sort_order??100);
+ $('appAdOrientation').value=ad.orientation==='portrait'?'portrait':'landscape';
+ $('appAdEnabled').checked=!!ad.is_active;
+ $('appAdImage').value='';
+ const publicUrl=appAdEditingOldPath?db.storage.from('limo-app-ads').getPublicUrl(appAdEditingOldPath).data?.publicUrl:'';
+ setAppAdPreview(publicUrl||'');
+ $('saveAppAdBtn').textContent='ذخیره تغییرات تبلیغ';
+ $('cancelEditAppAdBtn').hidden=false;
+ status('appAdsStatus','حالت ویرایش فعال است. برای حفظ تصویر فعلی، انتخاب تصویر جدید را خالی بگذارید.','success');
+ $('appAdsSection').scrollIntoView({behavior:'smooth',block:'start'});
+ $('appAdTitle').focus({preventScroll:true});
 }
 $('appAdImage').addEventListener('change',()=>{
- const file=$('appAdImage').files?.[0];if(!file){$('appAdPreviewWrap').classList.add('hidden');return;}
- if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024){status('appAdsStatus','تصویر باید PNG/JPG/WebP و حداکثر ۵ مگابایت باشد.','error');$('appAdImage').value='';return;}
- $('appAdPreview').src=URL.createObjectURL(file);$('appAdPreviewWrap').classList.remove('hidden');
+ const file=$('appAdImage').files?.[0];
+ if(!file){
+  if(appAdEditingId&&appAdEditingOldPath){const url=db.storage.from('limo-app-ads').getPublicUrl(appAdEditingOldPath).data?.publicUrl;setAppAdPreview(url||'');}
+  else setAppAdPreview('');
+  return;
+ }
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024){
+  status('appAdsStatus','تصویر باید PNG/JPG/WebP و حداکثر ۵ مگابایت باشد.','error');
+  $('appAdImage').value='';return;
+ }
+ setAppAdPreview(URL.createObjectURL(file),true);
 });
 async function loadAppAds(){
  status('appAdsListStatus','در حال دریافت تبلیغات...');
@@ -1303,48 +1345,66 @@ async function loadAppAds(){
    const head=document.createElement('div');head.className='admin-chat-item-head';
    const name=document.createElement('b');name.textContent=ad.title||'تبلیغ بدون عنوان';
    const state=document.createElement('span');state.className='pill';
-   const now=Date.now(),start=new Date(ad.starts_at).getTime(),end=new Date(ad.ends_at).getTime();
-   state.textContent=!ad.is_active?'غیرفعال':now<start?'زمان‌بندی‌شده':now>=end?'پایان‌یافته':'در حال نمایش';
+   const now=Date.now(),startAt=new Date(ad.starts_at).getTime(),endAt=new Date(ad.ends_at).getTime();
+   state.textContent=!ad.is_active?'غیرفعال':now<startAt?'زمان‌بندی‌شده':now>=endAt?'پایان‌یافته':'در حال نمایش';
    head.append(name,state);card.append(head);
    const {data:asset}=db.storage.from('limo-app-ads').getPublicUrl(ad.image_path);
-   if(asset?.publicUrl){const img=document.createElement('img');img.src=asset.publicUrl;img.alt=ad.title||'تبلیغ';img.loading='lazy';img.style.cssText='width:100%;max-height:210px;object-fit:contain;border-radius:12px;background:#f4f7f0';card.append(img);}
-   const meta=document.createElement('small');meta.textContent='شروع: '+date(ad.starts_at)+' · پایان: '+date(ad.ends_at)+' · '+Number(ad.display_seconds||6)+' ثانیه · ترتیب '+Number(ad.sort_order||0);card.append(meta);
+   if(asset?.publicUrl){const img=document.createElement('img');img.src=asset.publicUrl;img.alt=ad.title||'تبلیغ';img.loading='lazy';img.style.cssText='width:100%;max-height:230px;object-fit:contain;border-radius:12px;background:var(--panel)';card.append(img);}
+   const meta=document.createElement('small');meta.textContent='شروع: '+date(ad.starts_at)+' · پایان: '+date(ad.ends_at)+' · '+Number(ad.display_seconds||6)+' ثانیه · '+(ad.orientation==='portrait'?'عمودی':'افقی')+' · ترتیب '+Number(ad.sort_order||0);card.append(meta);
    if(ad.target_url){const link=document.createElement('a');link.href=ad.target_url;link.target='_blank';link.rel='noopener noreferrer';link.dir='ltr';link.textContent=ad.target_url;link.style.cssText='font-size:11px;overflow-wrap:anywhere;color:var(--gd)';card.append(link);}
    const actions=document.createElement('div');actions.className='toolbar';
+   const edit=document.createElement('button');edit.className='secondary';edit.textContent='ویرایش';edit.onclick=()=>beginEditAppAd(ad);
    const toggle=document.createElement('button');toggle.className='secondary';toggle.textContent=ad.is_active?'غیرفعال‌کردن':'فعال‌کردن';
-   toggle.onclick=async()=>{toggle.disabled=true;try{const {error}=await db.from('limo_app_ads').update({is_active:!ad.is_active}).eq('id',ad.id);if(error)throw error;await loadAppAds();}catch(e){err('appAdsListStatus',e);toggle.disabled=false;}};
+   toggle.onclick=async()=>{toggle.disabled=true;try{const {error}=await db.from('limo_app_ads').update({is_active:!ad.is_active,updated_at:new Date().toISOString()}).eq('id',ad.id);if(error)throw error;await loadAppAds();}catch(e){err('appAdsListStatus',e);toggle.disabled=false;}};
    const remove=document.createElement('button');remove.className='danger';remove.textContent='حذف تبلیغ';
-   remove.onclick=async()=>{if(!confirm('این تبلیغ و تصویر بارگذاری‌شده آن حذف شوند؟'))return;remove.disabled=true;try{const {error}=await db.from('limo_app_ads').delete().eq('id',ad.id);if(error)throw error;const {error:storageError}=await db.storage.from('limo-app-ads').remove([ad.image_path]);if(storageError)console.warn('Ad image cleanup failed:',storageError);await loadAppAds();}catch(e){err('appAdsListStatus',e);remove.disabled=false;}};
-   actions.append(toggle,remove);card.append(actions);root.append(card);
+   remove.onclick=async()=>{if(!confirm('این تبلیغ و تصویر بارگذاری‌شده آن حذف شوند؟'))return;remove.disabled=true;try{const {error}=await db.from('limo_app_ads').delete().eq('id',ad.id);if(error)throw error;const {error:storageError}=await db.storage.from('limo-app-ads').remove([ad.image_path]);if(storageError)console.warn('Ad image cleanup failed:',storageError);if(appAdEditingId===ad.id)clearAppAdForm();await loadAppAds();}catch(e){err('appAdsListStatus',e);remove.disabled=false;}};
+   actions.append(edit,toggle,remove);card.append(actions);root.append(card);
   }
   status('appAdsListStatus',data.length+' تبلیغ ثبت‌شده بارگذاری شد.','success');
  }catch(e){err('appAdsListStatus',e);}
 }
 async function saveAppAd(){
  const title=$('appAdTitle').value.trim(),url=$('appAdUrl').value.trim(),file=$('appAdImage').files?.[0];
- const start=$('appAdStart').value,end=$('appAdEnd').value,duration=Number($('appAdDuration').value),order=Number($('appAdOrder').value);
+ const start=$('appAdStart').value,end=$('appAdEnd').value,duration=Number($('appAdDuration').value),order=Number($('appAdOrder').value),orientation=$('appAdOrientation').value;
+ const editing=!!appAdEditingId;
  if(!title)return status('appAdsStatus','عنوان تبلیغ را وارد کنید.','error');
- if(!file)return status('appAdsStatus','تصویر تبلیغ را انتخاب کنید.','error');
- if(!start||!end||new Date(end)<=new Date(start))return status('appAdsStatus','زمان شروع و پایان معتبر نیست؛ پایان باید بعد از شروع باشد.','error');
- if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024)return status('appAdsStatus','تصویر باید PNG/JPG/WebP و حداکثر ۵ مگابایت باشد.','error');
+ if(!file&&!editing)return status('appAdsStatus','تصویر تبلیغ را انتخاب کنید.','error');
+ if(!start||!end||!Number.isFinite(new Date(start).getTime())||!Number.isFinite(new Date(end).getTime())||new Date(end)<=new Date(start))return status('appAdsStatus','زمان شروع و پایان معتبر نیست؛ پایان باید بعد از شروع باشد.','error');
+ if(file&&(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024))return status('appAdsStatus','تصویر باید PNG/JPG/WebP و حداکثر ۵ مگابایت باشد.','error');
  if(!Number.isInteger(duration)||duration<3||duration>30||!Number.isInteger(order)||order<0||order>9999)return status('appAdsStatus','مدت نمایش باید ۳ تا ۳۰ ثانیه و ترتیب عددی معتبر باشد.','error');
- if(url){try{const parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol))throw Error();}catch{return status('appAdsStatus','لینک مقصد باید یک نشانی معتبر HTTPS یا HTTP باشد.','error');}}
- const button=$('saveAppAdBtn');button.disabled=true;status('appAdsStatus','در حال بارگذاری تصویر و ثبت زمان‌بندی...');
- let path='';
+ if(!['landscape','portrait'].includes(orientation))return status('appAdsStatus','قالب نمایش معتبر نیست.','error');
+ if(url){try{const parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol)||!parsed.hostname)throw Error();}catch{return status('appAdsStatus','لینک مقصد باید یک نشانی معتبر HTTPS یا HTTP باشد.','error');}}
+ const button=$('saveAppAdBtn');button.disabled=true;status('appAdsStatus',editing?'در حال ذخیره ویرایش تبلیغ...':'در حال بارگذاری تصویر و ثبت زمان‌بندی...');
+ let uploadedPath='';
  try{
-  const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
-  path=admin.id+'/'+crypto.randomUUID()+'.'+ext;
-  const {error:uploadError}=await db.storage.from('limo-app-ads').upload(path,file,{contentType:file.type,cacheControl:'300',upsert:false});
-  if(uploadError)throw uploadError;
-  const {error}=await db.from('limo_app_ads').insert({title,image_path:path,target_url:url||null,starts_at:new Date(start).toISOString(),ends_at:new Date(end).toISOString(),display_seconds:duration,sort_order:order,is_active:$('appAdEnabled').checked,created_by:admin.id});
-  if(error)throw error;
-  status('appAdsStatus','تبلیغ با موفقیت ثبت شد. در بازه زمانی تعیین‌شده در بخش برنامه‌ها نمایش داده می‌شود.','success');
+  if(file){
+   const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+   uploadedPath=admin.id+'/'+crypto.randomUUID()+'.'+ext;
+   const {error:uploadError}=await db.storage.from('limo-app-ads').upload(uploadedPath,file,{contentType:file.type,cacheControl:'300',upsert:false});
+   if(uploadError)throw uploadError;
+  }
+  const payload={title,target_url:url||null,starts_at:new Date(start).toISOString(),ends_at:new Date(end).toISOString(),display_seconds:duration,sort_order:order,orientation,is_active:$('appAdEnabled').checked,updated_at:new Date().toISOString()};
+  if(editing){
+   if(uploadedPath)payload.image_path=uploadedPath;
+   const {error}=await db.from('limo_app_ads').update(payload).eq('id',appAdEditingId);
+   if(error)throw error;
+   if(uploadedPath&&appAdEditingOldPath){const {error:removeError}=await db.storage.from('limo-app-ads').remove([appAdEditingOldPath]);if(removeError)console.warn('Old ad image cleanup failed:',removeError);}
+  }else{
+   payload.image_path=uploadedPath;
+   payload.created_by=admin.id;
+   const {error}=await db.from('limo_app_ads').insert(payload);
+   if(error)throw error;
+  }
+  status('appAdsStatus',editing?'تغییرات تبلیغ ذخیره شد.':'تبلیغ با موفقیت ثبت شد. در بازه زمانی تعیین‌شده در بخش برنامه‌ها نمایش داده می‌شود.','success');
   clearAppAdForm();await loadAppAds();
- }catch(e){if(path)await db.storage.from('limo-app-ads').remove([path]).catch(()=>{});err('appAdsStatus',e);}
- finally{button.disabled=false;}
+ }catch(e){
+  if(uploadedPath)await db.storage.from('limo-app-ads').remove([uploadedPath]).catch(()=>{});
+  err('appAdsStatus',e);
+ }finally{button.disabled=false;}
 }
 $('saveAppAdBtn').onclick=saveAppAd;
 $('clearAppAdFormBtn').onclick=clearAppAdForm;
+$('cancelEditAppAdBtn').onclick=clearAppAdForm;
 $('reloadAppAdsBtn').onclick=loadAppAds;
 
 async function refreshAll(){
