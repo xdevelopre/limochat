@@ -3234,7 +3234,6 @@ window.renderChatStoryRail=async()=>{
   const profileMap=new Map((profilesResult.data||[]).map(x=>[x.id,x]));
   const own=latest.get(uid),items=[{id:'own-story',own:true,row:own,profile:profileMap.get(uid)||{display_name:currentUserData.displayName||'استوری من',avatar_url:currentUserData.avatar||''}}];
   for(const [id,row] of latest){if(id===uid)continue;items.push({id,own:false,row,profile:profileMap.get(id)||{display_name:'کاربر لیمو'}});}
-  if(items.length===1&&!own){root.innerHTML='<div class="chat-story-empty">استوری تازه‌ای نیست</div>';return;}
   root.replaceChildren();
   for(const item of items){
    const button=document.createElement('button');button.type='button';button.className='chat-story-item'+(item.own?' is-own':'');
@@ -3247,7 +3246,7 @@ window.renderChatStoryRail=async()=>{
    }else{const initial=document.createElement('span');initial.className='chat-story-initial';initial.textContent=(item.profile.display_name||'ل').slice(0,1);ring.append(initial);}
    if(item.own&&!item.row){const plus=document.createElement('i');plus.className='fa-solid fa-plus chat-story-plus';ring.append(plus);}
    const label=document.createElement('b');label.textContent=item.own?'استوری من':(item.profile.display_name||item.profile.username||'کاربر');
-   button.append(ring,label);button.onclick=()=>{if(item.own)void openOwnStoryComposer();else void window.ensureLimoV2('core').then(api=>api.openStoryForUser?.(item.id,item.row?.id)).catch(error=>showToast('بازکردن استوری ناموفق بود: '+error.message));};root.append(button);
+   button.append(ring,label);button.onclick=()=>{if(item.own&&!item.row)void openOwnStoryComposer();else void window.ensureLimoV2('core').then(api=>api.openStoryForUser?.(item.own?uid:item.id,item.row?.id)).catch(error=>showToast('بازکردن استوری ناموفق بود: '+error.message));};root.append(button);
   }
  }catch(error){console.warn('Chat story rail:',error);root.innerHTML='<div class="chat-story-empty">استوری‌ها اکنون در دسترس نیستند.</div>';}
 };
