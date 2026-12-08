@@ -2677,6 +2677,27 @@ function buildMessageEl(message, animate) {
     });
     bubble.appendChild(author);
   }
+  if ((currentChatKind === 'group' || currentChatKind === 'channel') && !isMe) {
+    const author = document.createElement('button');
+    author.type = 'button'; author.className = 'msg-group-author';
+    const name = document.createElement('b'); name.className = 'msg-group-author-name';
+    name.textContent = message.senderAnonymous ? 'کاربر ناشناس' : (message.senderName || 'کاربر لیمو');
+    if (message.officialBadge) {
+      const tick = document.createElement('span'); tick.className = 'official-check'; tick.title = message.officialBadge;
+      tick.innerHTML = '<i class="fa-solid fa-circle-check"></i>'; name.appendChild(tick);
+    }
+    author.appendChild(name);
+    if (message.senderUsername && !message.senderAnonymous) {
+      const handle = document.createElement('small'); handle.className = 'msg-group-author-handle';
+      handle.textContent = '@' + message.senderUsername; author.appendChild(handle);
+    }
+    author.addEventListener('click', event => {
+      event.stopPropagation();
+      if (message.senderAnonymous) return showToast('این پیام به‌صورت ناشناس ارسال شده است.');
+      if (message.senderId) void window.ensureLimoV2('core').then(api => api.openUser?.(message.senderId)).catch(error => showToast('بازکردن پروفایل ناموفق بود: ' + (error.message || '')));
+    });
+    bubble.appendChild(author);
+  }
   if (message.replyTo?.text) { const quote = document.createElement('div'); quote.className = 'reply-quote'; quote.textContent = 'پاسخ به: ' + message.replyTo.text.slice(0, 100); bubble.appendChild(quote); }
   if (message.imagePath) {
     const frame = document.createElement('div'); frame.className = 'img-frame';
@@ -2730,6 +2751,18 @@ function buildMessageEl(message, animate) {
     window.openMessageActions(message);
   });
   bubble.addEventListener('contextmenu', event => { event.preventDefault(); if(reportSelectionMode)toggleSelectedReportMessage(message);else window.openMessageActions(message); });
+  if ((currentChatKind === 'group' || currentChatKind === 'channel') && !isMe) {
+    wrap.classList.add('group-message-incoming');
+    const avatarButton = document.createElement('button'); avatarButton.type = 'button';
+    avatarButton.className = 'msg-group-avatar'; avatarButton.setAttribute('aria-label', 'نمایش پروفایل ' + (message.senderName || 'فرستنده'));
+    createAvatar(avatarButton, message.senderAnonymous ? '؟' : (message.senderAvatar || message.senderName || 'ل'));
+    avatarButton.addEventListener('click', event => {
+      event.stopPropagation();
+      if (message.senderAnonymous) return showToast('این پیام به‌صورت ناشناس ارسال شده است.');
+      if (message.senderId) void window.ensureLimoV2('core').then(api => api.openUser?.(message.senderId)).catch(error => showToast('بازکردن پروفایل ناموفق بود: ' + (error.message || '')));
+    });
+    wrap.appendChild(avatarButton);
+  }
   wrap.appendChild(bubble);
   if(message.reactions&&Object.keys(message.reactions).length){
     const reactions=document.createElement('div');reactions.className='reactions';const counts=new Map();Object.values(message.reactions).forEach(emoji=>counts.set(emoji,(counts.get(emoji)||0)+1));
@@ -3138,7 +3171,7 @@ window.openCurrentChatInfo=async()=>{
  try{
   const [chatResult,memberResult]=await Promise.all([
    supabase.from('chats').select('id,name,chat_type,created_by,description,avatar_path,auto_delete_seconds,is_public,invite_code,created_at').eq('id',chatId).maybeSingle(),
-   supabase.from('chat_members').select('user_id,role,created_at').eq('chat_id',chatId).order('created_at',{ascending:true})
+   supabase.from('chat_members').select('user_id,role,permissions,created_at').eq('chat_id',chatId).order('created_at',{ascending:true})
   ]);
   if(chatResult.error)throw chatResult.error;if(!chatResult.data)throw new Error('گفتگو پیدا نشد.');
   if(memberResult.error)throw memberResult.error;
