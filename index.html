@@ -902,6 +902,74 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 @media(max-width:380px){.community-info-actions{gap:5px}.community-info-actions button{min-height:80px}.community-info-actions button b{font-size:10px}.community-wizard-head{padding-inline:12px}.community-wizard-content{padding-inline:13px}}
 @media(prefers-reduced-motion:reduce){.community-wizard-page,.community-info-page{scroll-behavior:auto}}
 </style>
+
+<style id="limo-v2-22-10-profile-groups-performance">
+/* Refined profile publishing, group sender identity, and low-power rendering */
+#screen-profile .profile-content-heading{align-items:center}
+#screen-profile .profile-content-heading>button{flex:none}
+.profile-composer-card{padding:14px!important;gap:11px!important;background:var(--panel-solid)!important;border:1px solid var(--border)!important;border-radius:19px!important;box-shadow:0 8px 26px rgba(16,35,12,.07)}
+.profile-composer-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.profile-composer-top>div{display:grid;gap:4px}
+.profile-composer-top>div b{font-size:14px;font-weight:900;color:var(--text)}
+.profile-composer-top>div small{font-size:10px;color:var(--muted)}
+.profile-composer-kind{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;font-size:16px;background:var(--primary-soft);color:var(--primary-dark)}
+.profile-composer-kind.post{background:color-mix(in srgb,#6f8cff 15%,var(--panel-solid));color:#6380e6}
+.profile-composer-card textarea{min-height:108px;max-height:220px;padding:14px;border-radius:15px;border:1px solid var(--border);background:var(--bg);font-size:13px;line-height:1.9;resize:vertical}
+.profile-composer-card textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.profile-composer-meter{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:-5px;color:var(--muted);font-size:10px}
+.profile-composer-meter b{font-weight:750;font-variant-numeric:tabular-nums}
+.profile-composer-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(106px,.48fr);gap:8px;align-items:stretch}
+.profile-media-picker{min-width:0;min-height:55px;display:flex;align-items:center;gap:10px;padding:8px 11px;border:1px solid var(--border);border-radius:14px;background:var(--bg);color:var(--text);cursor:pointer}
+.profile-media-picker-icon{width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center;background:var(--primary-soft);color:var(--primary-dark);font-size:15px}
+.profile-media-picker>span:nth-child(2){min-width:0;display:grid;gap:3px}
+.profile-media-picker b{font-size:11px}
+.profile-media-picker small{font-size:9px;color:var(--muted);white-space:normal;line-height:1.4}
+.profile-media-picker>i{margin-inline-start:auto;color:var(--muted);font-size:10px}
+.profile-visibility-select{width:100%;min-width:0;max-width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:14px;background:var(--bg);color:var(--text);font:inherit;font-size:11px}
+.profile-composer-preview{display:flex;align-items:center;gap:10px;padding:9px;border:1px solid var(--border);border-radius:14px;background:var(--bg);min-width:0}
+.profile-composer-preview[hidden]{display:none!important}
+.profile-composer-preview>img{width:56px;height:56px;flex:none;object-fit:cover;border-radius:10px;background:var(--panel)}
+.profile-composer-preview>span{min-width:0;flex:1;display:grid;gap:4px}
+.profile-composer-preview b{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-composer-preview small{font-size:10px;color:var(--muted)}
+.profile-composer-preview button{width:32px;height:32px;flex:none;border:0;border-radius:10px;background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--danger)}
+.profile-content-form-actions button{min-height:45px}
+.profile-content-form-actions button:disabled{opacity:.48;filter:saturate(.5);cursor:not-allowed}
+.profile-content-form-actions .profile-content-primary{box-shadow:0 4px 15px color-mix(in srgb,var(--primary) 18%,transparent)}
+.profile-post-card{overflow:hidden;border-radius:18px;padding:14px;background:var(--panel-solid)}
+.profile-post-image{max-height:460px;aspect-ratio:auto;border-radius:14px;background:var(--bg)}
+.profile-post-body{font-size:13px;line-height:2}
+.profile-post-foot{margin-top:8px}
+.profile-story-item:active,.profile-story-add:active,.profile-media-picker:active{transform:scale(.97)}
+.msg-wrap.group-message-incoming{display:flex;flex-direction:row;align-items:flex-end;gap:7px;width:100%;direction:ltr}
+.msg-group-avatar{width:31px;height:31px;flex:0 0 31px;border:0;border-radius:50%;padding:0;overflow:hidden;display:grid;place-items:center;background:var(--panel-solid);color:var(--text);font:700 12px inherit;box-shadow:0 1px 4px rgba(0,0,0,.14);cursor:pointer}
+.msg-group-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.msg-wrap.group-message-incoming .message{max-width:min(82%,calc(100% - 40px));direction:rtl;text-align:start}
+.msg-group-author{display:flex;align-items:center;gap:6px;min-width:0;margin:0 0 5px;padding:0 1px;color:var(--primary-dark);font-size:11px;font-weight:850;line-height:1.4}
+.msg-group-author-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg-group-author-handle{font-size:9px;font-weight:550;color:var(--muted);direction:ltr;unicode-bidi:plaintext}
+.msg-group-author .official-check{font-size:10px;flex:none}
+.community-info-member{gap:9px}
+.community-member-manage{width:34px;height:34px;flex:none;border:1px solid var(--border);border-radius:11px;background:var(--bg);color:var(--muted);display:grid;place-items:center}
+.community-member-manage:active{transform:scale(.95)}
+.community-permission-editor{padding:14px;border:1px solid var(--border);border-radius:16px;background:var(--panel-solid)}
+.community-permission-editor-head{display:flex;align-items:center;gap:10px;margin-bottom:13px}
+.community-permission-editor-head>span:last-child{display:grid;gap:3px;min-width:0}
+.community-permission-editor-head b{font-size:13px}
+.community-permission-editor-head small{font-size:10px;color:var(--muted)}
+.community-rights-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.community-right-item{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 9px;border:1px solid var(--border);border-radius:12px;background:var(--bg);font-size:10px;color:var(--text)}
+.community-right-item input{accent-color:var(--primary);width:17px;height:17px;flex:none}
+.community-permission-actions{display:flex;gap:8px;margin-top:13px}
+.community-permission-actions>*{flex:1}
+html.limo-reduced-motion *,html.limo-reduced-motion *::before,html.limo-reduced-motion *::after{animation:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important;scroll-snap-type:none!important;will-change:auto!important}
+html.limo-reduced-motion .screen,html.limo-reduced-motion .submenu,html.limo-reduced-motion .overlay,html.limo-reduced-motion .community-wizard-page,html.limo-reduced-motion .community-info-page{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.limo-reduced-motion .profile-content-card,html.limo-reduced-motion .profile-post-card,html.limo-reduced-motion .message,html.limo-reduced-motion .community-info-actions button,html.limo-reduced-motion .community-member-list{box-shadow:none!important}
+html.limo-reduced-motion .message.enter,html.limo-reduced-motion .msg-wrap.leaving{animation:none!important;opacity:1!important;transform:none!important}
+html.limo-reduced-motion .profile-story-viewer{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+@media(max-width:420px){.profile-composer-card{padding:11px!important}.profile-composer-tools{grid-template-columns:1fr}.profile-visibility-select{min-height:43px}.profile-content-form-actions{gap:7px}.profile-content-form-actions button{font-size:10px;padding-inline:7px}.msg-group-avatar{width:27px;height:27px;flex-basis:27px}.msg-wrap.group-message-incoming .message{max-width:calc(100% - 34px)}.community-rights-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.profile-story-item,.profile-story-add,.profile-media-picker{transition:none!important}}
+</style>
 </head>
 <body>
 <div id="app">
@@ -1026,18 +1094,32 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 <section class="profile-content-card" id="profile-stories-section">
  <div class="profile-content-heading"><div><b>استوری‌های من</b><small>استوری‌ها بعد از ۲۴ ساعت از نمایش خارج می‌شوند</small></div><button type="button" class="profile-content-primary" id="profile-add-story"><i class="fa-solid fa-plus"></i> افزودن استوری</button></div>
  <div class="profile-story-list" id="profile-stories-list"><span class="profile-story-empty">در حال بارگذاری استوری‌ها…</span></div>
- <div class="profile-content-composer" id="profile-story-composer" hidden>
-  <textarea id="profile-story-text" maxlength="500" placeholder="برای استوری چیزی بنویس…"></textarea>
-  <div class="profile-content-form-row"><input id="profile-story-image" type="file" accept="image/jpeg,image/png,image/webp"><select id="profile-story-visibility" aria-label="حریم خصوصی استوری"><option value="public">نمایش عمومی</option><option value="private">فقط من</option></select></div>
-  <div class="profile-content-form-actions"><button type="button" class="profile-content-primary" id="profile-story-publish">انتشار استوری</button><button type="button" class="profile-content-secondary" id="profile-story-cancel">انصراف</button></div>
+ <div class="profile-content-composer profile-composer-card" id="profile-story-composer" hidden>
+  <div class="profile-composer-top"><div><b>استوری تازه</b><small>متن یا تصویر؛ نمایش تا ۲۴ ساعت</small></div><span class="profile-composer-kind story"><i class="fa-solid fa-circle-play"></i></span></div>
+  <textarea id="profile-story-text" maxlength="500" placeholder="چه لحظه‌ای را می‌خواهی به اشتراک بگذاری؟" oninput="window.LimoV2?.updateProfileComposerUI?.('story')"></textarea>
+  <div class="profile-composer-meter"><span>متن استوری</span><b id="profile-story-counter">۰ / ۵۰۰</b></div>
+  <div class="profile-composer-tools">
+   <label class="profile-media-picker" for="profile-story-image"><span class="profile-media-picker-icon"><i class="fa-solid fa-image"></i></span><span><b>افزودن تصویر</b><small>JPG، PNG یا WebP · حداکثر ۸ مگابایت</small></span><i class="fa-solid fa-chevron-left"></i></label>
+   <select id="profile-story-visibility" class="profile-visibility-select" aria-label="حریم خصوصی استوری"><option value="public">عمومی</option><option value="private">فقط من</option></select>
+  </div>
+  <input id="profile-story-image" class="profile-hidden-file" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="window.LimoV2?.updateProfileComposerUI?.('story')">
+  <div class="profile-composer-preview" id="profile-story-preview" hidden><img id="profile-story-preview-image" alt="پیش‌نمایش تصویر استوری"><span><b id="profile-story-preview-name">تصویر انتخاب‌شده</b><small id="profile-story-preview-size"></small></span><button type="button" aria-label="حذف تصویر" onclick="window.LimoV2?.clearProfileComposerImage?.('story')"><i class="fa-solid fa-xmark"></i></button></div>
+  <div class="profile-content-form-actions"><button type="button" class="profile-content-primary" id="profile-story-publish" disabled><i class="fa-solid fa-paper-plane"></i> انتشار استوری</button><button type="button" class="profile-content-secondary" id="profile-story-cancel">انصراف</button></div>
  </div>
 </section>
 <section class="profile-content-card" id="profile-posts-section">
  <div class="profile-content-heading"><div><b>پست‌های من</b><small>نوشته‌ها و تصاویر منتشرشده در پروفایل</small></div><button type="button" class="profile-content-primary" id="profile-add-post"><i class="fa-solid fa-pen"></i> پست جدید</button></div>
- <div class="profile-content-composer" id="profile-post-composer" hidden>
-  <textarea id="profile-post-text" maxlength="3000" placeholder="چه چیزی می‌خواهی به اشتراک بگذاری؟"></textarea>
-  <div class="profile-content-form-row"><input id="profile-post-image" type="file" accept="image/jpeg,image/png,image/webp"><select id="profile-post-visibility" aria-label="حریم خصوصی پست"><option value="public">نمایش عمومی</option><option value="private">فقط من</option></select></div>
-  <div class="profile-content-form-actions"><button type="button" class="profile-content-primary" id="profile-post-publish">انتشار پست</button><button type="button" class="profile-content-secondary" id="profile-post-cancel">انصراف</button></div>
+ <div class="profile-content-composer profile-composer-card" id="profile-post-composer" hidden>
+  <div class="profile-composer-top"><div><b>پست تازه</b><small>یک نوشته یا تصویر برای پروفایلت منتشر کن</small></div><span class="profile-composer-kind post"><i class="fa-solid fa-pen-nib"></i></span></div>
+  <textarea id="profile-post-text" maxlength="3000" placeholder="چه چیزی می‌خواهی به اشتراک بگذاری؟" oninput="window.LimoV2?.updateProfileComposerUI?.('post')"></textarea>
+  <div class="profile-composer-meter"><span>متن پست</span><b id="profile-post-counter">۰ / ۳۰۰۰</b></div>
+  <div class="profile-composer-tools">
+   <label class="profile-media-picker" for="profile-post-image"><span class="profile-media-picker-icon"><i class="fa-solid fa-image"></i></span><span><b>افزودن تصویر</b><small>JPG، PNG یا WebP · حداکثر ۸ مگابایت</small></span><i class="fa-solid fa-chevron-left"></i></label>
+   <select id="profile-post-visibility" class="profile-visibility-select" aria-label="حریم خصوصی پست"><option value="public">عمومی</option><option value="private">فقط من</option></select>
+  </div>
+  <input id="profile-post-image" class="profile-hidden-file" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="window.LimoV2?.updateProfileComposerUI?.('post')">
+  <div class="profile-composer-preview" id="profile-post-preview" hidden><img id="profile-post-preview-image" alt="پیش‌نمایش تصویر پست"><span><b id="profile-post-preview-name">تصویر انتخاب‌شده</b><small id="profile-post-preview-size"></small></span><button type="button" aria-label="حذف تصویر" onclick="window.LimoV2?.clearProfileComposerImage?.('post')"><i class="fa-solid fa-xmark"></i></button></div>
+  <div class="profile-content-form-actions"><button type="button" class="profile-content-primary" id="profile-post-publish" disabled><i class="fa-solid fa-paper-plane"></i> انتشار پست</button><button type="button" class="profile-content-secondary" id="profile-post-cancel">انصراف</button></div>
  </div>
  <div id="profile-posts-list" class="profile-posts-list"><div class="profile-content-empty">در حال بارگذاری پست‌ها…</div></div>
 </section>
