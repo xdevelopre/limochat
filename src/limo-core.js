@@ -479,7 +479,7 @@ async function sendLimoAssistantPrompt(options={}){
     const reveal=()=>{
       if(visibleAnswer.length>=pendingAnswer.length){stopTyping();return;}
       const remaining=pendingAnswer.slice(visibleAnswer.length);
-      const word=remaining.match(/^\\s*[^\\s]+\\s*/)?.[0]||remaining.slice(0,2);
+      const word=remaining.match(/^\s*[^\s]+\s*/)?.[0]||remaining.slice(0,2);
       visibleAnswer+=word;responseBubble.textContent=visibleAnswer;
       if(log)log.scrollTop=log.scrollHeight;
       if(visibleAnswer.length>=pendingAnswer.length)stopTyping();
