@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="limo-version" content="2.22.12">
+<meta name="limo-version" content="2.22.13">
 <meta name="theme-color" content="#a7ef45">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" id="limo-favicon" href="./favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://zvgpqakgaudtrxjgsrfk.supabase.co" crossorigin>
-<link rel="modulepreload" href="./src/limo-core.js?build=22212-deep-links" crossorigin fetchpriority="high">
+<link rel="modulepreload" href="./src/limo-core.js?build=22213-profile-social" crossorigin fetchpriority="high">
 <!-- Font uses font-display:swap; do not make a large optional font compete with the critical app module. -->
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" as="style" crossorigin="anonymous" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"></noscript>
@@ -708,7 +708,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 @media(prefers-reduced-motion:reduce){.limo-premium-plan{transition:none}}
 .limo-boot-recovery{width:min(440px,calc(100% - 28px));margin:12px auto 0;padding:13px 15px;border:1px solid var(--border);border-radius:16px;background:var(--panel-solid);color:var(--text);text-align:center;box-shadow:var(--shadow)}.limo-boot-recovery[hidden]{display:none}.limo-boot-recovery b{display:block;font-size:12px}.limo-boot-recovery p{font-size:11px;line-height:1.8;color:var(--muted);margin:5px 0 10px}.limo-boot-recovery .btn{min-height:38px;padding:8px 18px;font-size:11px}
 
-/* LimoChat 2.22.12 — profile layout and nested scroll reliability */
+/* LimoChat 2.22.13 — profile layout and nested scroll reliability */
 #screen-profile{min-height:0}
 #screen-profile>.topbar{flex:0 0 auto}
 #screen-profile .profile-page-scroll{box-sizing:border-box;flex:1 1 0%;height:0;min-height:0;width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:14px 14px calc(136px + env(safe-area-inset-bottom));scroll-padding-block-end:145px}
@@ -1305,6 +1305,51 @@ html[data-theme="carbon"]{
 }
 </style>
 <style id="limo-deep-links-v22212">.limo-premium-share{width:100%;min-height:44px;margin-top:9px;display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid var(--border);border-radius:13px;background:var(--panel-solid);color:var(--primary-dark);font:800 12px Vazirmatn,sans-serif}.limo-install-card{display:grid;justify-items:center;gap:9px}.limo-install-card h2{margin:4px 0 0;font-size:19px}.limo-install-card p{max-width:420px;line-height:1.9}.limo-install-card .limo-v2-btn{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}.limo-install-card .limo-myket-link{background:#20b86a;color:#fff}</style>
+<style id="limo-telegram-polish-v22213">
+/* Physical message alignment is independent of the page's RTL/LTR writing mode. */
+#messages{direction:ltr}
+#messages>.msg-wrap:not(.group-message-incoming){direction:ltr}
+#messages>.msg-wrap.me:not(.group-message-incoming){align-items:flex-end}
+#messages>.msg-wrap.them:not(.group-message-incoming){align-items:flex-start}
+html[dir="rtl"] #messages>.msg-wrap:not(.group-message-incoming) .message{direction:rtl;text-align:right}
+html[dir="ltr"] #messages>.msg-wrap:not(.group-message-incoming) .message{direction:ltr;text-align:left}
+#messages>.msg-wrap.me .reactions{align-self:flex-end}
+#messages>.msg-wrap.them .reactions{align-self:flex-start}
+/* High-contrast dark message palette: no pale bubbles behind white text. */
+html[data-theme="dark"]{--out:#294b32;--in:#202b25;--text:#f1f6ee;--muted:#aab7a7;--chat-bg:#101812}
+html[data-theme="carbon"]{--out:#293f30;--in:#1d252d;--text:#f2f5f8;--muted:#aab3bd;--chat-bg:#0b1015}
+html[data-theme="dark"] .msg-wrap.me .message,html[data-theme="carbon"] .msg-wrap.me .message{background:var(--out);color:var(--text);border-color:#ffffff14}
+html[data-theme="dark"] .msg-wrap.them .message,html[data-theme="carbon"] .msg-wrap.them .message{background:var(--in);color:var(--text);border-color:#ffffff12}
+html[data-theme="dark"] .message .msg-text,html[data-theme="carbon"] .message .msg-text{color:var(--text)}
+html[data-theme="dark"] .message .msg-meta,html[data-theme="carbon"] .message .msg-meta{color:#c0cdbd}
+html[data-theme="dark"] .message .sender,html[data-theme="carbon"] .message .sender{color:#b9e98a}
+/* Story viewer identity, timestamp and audience metric. */
+.profile-story-viewer-meta{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 10px;min-width:0}
+.profile-story-viewer-meta b{grid-column:1/-1}
+.profile-story-viewer-meta small{font-size:9px;color:#ffffffbd}
+#profile-story-views{white-space:nowrap}
+/* Post engagement actions and comments. */
+.profile-post-social{display:flex;align-items:center;gap:7px}
+.profile-post-like,.profile-post-comment-toggle{min-width:48px;min-height:32px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:5px 8px;border:1px solid var(--border);border-radius:999px;background:var(--bg);color:var(--muted);font:inherit;font-size:10px}
+.profile-post-like i,.profile-post-comment-toggle i{font-size:13px}
+.profile-post-like.is-liked{color:#e65b75;background:color-mix(in srgb,#e65b75 10%,var(--panel-solid));border-color:color-mix(in srgb,#e65b75 25%,var(--border))}
+.profile-post-like:disabled{opacity:.48;cursor:default}
+.profile-post-comments{padding:10px 13px 12px;border-top:1px solid var(--border);background:var(--panel-solid)}
+.profile-post-comments[hidden]{display:none!important}
+.profile-post-comment-list{display:grid;gap:8px;max-height:220px;overflow:auto}
+.profile-post-comment{position:relative;padding:8px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--border)}
+.profile-post-comment>b{display:block;margin-bottom:3px;color:var(--primary-dark);font-size:10px}
+.profile-post-comment>p{margin:0;padding-inline-end:36px;color:var(--text);font-size:11px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.profile-comment-delete{position:absolute;inset-inline-end:7px;top:6px;border:0;background:transparent;color:var(--danger);font:inherit;font-size:9px}
+.profile-comments-empty{display:block;padding:7px 2px;color:var(--muted);font-size:10px}
+.profile-post-comment-form{display:flex;align-items:flex-end;gap:7px;margin-top:9px}
+.profile-post-comment-form[hidden]{display:none!important}
+.profile-post-comment-form textarea{flex:1;min-width:0;min-height:38px;max-height:90px;resize:vertical;padding:9px 11px;border:1px solid var(--border);border-radius:13px;background:var(--bg);color:var(--text);font:inherit;font-size:11px;line-height:1.7}
+.profile-post-comment-form button{min-width:54px;min-height:38px;padding:7px 10px;border:0;border-radius:12px;background:var(--primary);color:var(--on-primary);font:inherit;font-size:10px;font-weight:800}
+.profile-post-comment-form button:disabled{opacity:.55}
+@media(max-width:420px){.profile-post-social{gap:4px}.profile-post-like,.profile-post-comment-toggle{min-width:42px;padding-inline:6px}}
+@media(prefers-reduced-motion:reduce){.profile-post-like,.profile-post-comment-toggle{transition:none!important}}
+</style>
 </head>
 <body>
 <div id="app">
@@ -1422,7 +1467,7 @@ html[data-theme="carbon"]{
         <span class="tg-settings-icon tg-green"><i class="fa-solid fa-shield-halved"></i></span><span class="tg-settings-row-copy"><b>حریم خصوصی</b><small>اطلاعات و کنترل‌های امنیتی حساب</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
     </section>
-    <div class="tg-settings-version">LimoChat 2.22.12<br><small>پیام‌رسان لیمو چت</small></div>
+    <div class="tg-settings-version">LimoChat 2.22.13<br><small>پیام‌رسان لیمو چت</small></div>
   </div>
 </section>
   <section id="screen-profile" class="screen"><header class="topbar"><button class="icon-btn" onclick="switchTab('settings')" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title" style="color:var(--text);font-size:19px">پروفایل من</div><button class="icon-btn" onclick="openSubMenu('account')" aria-label="ویرایش پروفایل"><i class="fa-solid fa-pen"></i></button></header><div class="profile-page-scroll"><div class="profile-hero-card"><button type="button" class="profile-avatar-button" onclick="openProfileAvatarPicker()" aria-label="تغییر تصویر پروفایل"><div class="avatar profile-page-avatar" id="profile-page-avatar">ل</div><span class="profile-camera-badge"><i class="fa-solid fa-camera"></i></span></button><h1 class="profile-hero-name" id="profile-page-name">کاربر لیمو</h1><p class="profile-hero-username" id="profile-page-username">@user</p><p class="profile-hero-bio" id="profile-page-bio">برای معرفی خود، بیوگرافی اضافه کنید.</p><span class="profile-status-pill" id="profile-page-status"><i class="fa-solid fa-user-check"></i> حساب رایگان</span><div class="profile-action-grid"><button class="btn" onclick="openSubMenu('account')"><i class="fa-solid fa-user-pen"></i> ویرایش پروفایل</button><button class="btn outline" onclick="shareMyProfile()"><i class="fa-solid fa-share-nodes"></i> اشتراک‌گذاری</button></div></div><div class="profile-info-card"><div class="profile-info-row"><span>نام نمایشی</span><b id="profile-info-name">—</b></div><div class="profile-info-row"><span>آیدی کاربری</span><b id="profile-info-username" dir="ltr">—</b></div><div class="profile-info-row"><span>شناسه Limo</span><b id="profile-info-id" dir="ltr">—</b></div><div class="profile-info-row"><span>وضعیت اشتراک</span><b id="profile-info-premium">رایگان</b></div></div>
@@ -1461,7 +1506,7 @@ html[data-theme="carbon"]{
 <div id="profile-content-status" class="profile-content-status" hidden></div>
 <div id="profile-story-viewer" class="profile-story-viewer" hidden aria-hidden="true">
  <div class="profile-story-viewer-card"><div class="profile-story-progress-track"><span id="profile-story-progress"></span></div>
-  <div class="profile-story-viewer-head"><span class="profile-story-viewer-meta"><b id="profile-story-owner">استوری من</b><small id="profile-story-date"></small></span><button type="button" id="profile-story-viewer-close" aria-label="بستن"><i class="fa-solid fa-xmark"></i></button></div>
+  <div class="profile-story-viewer-head"><span class="profile-story-viewer-meta"><b id="profile-story-owner">استوری من</b><small id="profile-story-date"></small><small id="profile-story-views">بازدید ۰</small></span><button type="button" id="profile-story-viewer-close" aria-label="بستن"><i class="fa-solid fa-xmark"></i></button></div>
   <button type="button" class="profile-story-step profile-story-step-prev" id="profile-story-step-prev" aria-label="استوری قبلی"><i class="fa-solid fa-chevron-left"></i></button>
   <button type="button" class="profile-story-step profile-story-step-next" id="profile-story-step-next" aria-label="استوری بعدی"><i class="fa-solid fa-chevron-right"></i></button>
   <div id="profile-story-media" class="profile-story-media"></div><p id="profile-story-caption" class="profile-story-caption"></p>
@@ -1575,7 +1620,7 @@ html[data-theme="carbon"]{
 })();
 </script>
 <script src="./src/offline.js"></script>
-<script type="module" src="./src/limo-core.js?build=22212-deep-links" onerror="window.__limoShowBootRecovery?.('بارگذاری هسته برنامه ناموفق شد. اتصال اینترنت را بررسی و دوباره تلاش کن.')"></script>
+<script type="module" src="./src/limo-core.js?build=22213-profile-social" onerror="window.__limoShowBootRecovery?.('بارگذاری هسته برنامه ناموفق شد. اتصال اینترنت را بررسی و دوباره تلاش کن.')"></script>
 
 
 
