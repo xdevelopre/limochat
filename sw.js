@@ -1,5 +1,5 @@
 const CACHE_NAME = 'limo-chat-v2.22.19-inbox-scroll-fix-r1';
-// Release 2.22.19: ensure the story rail, filters and chat rows share one vertical scroll surface.
+// Release 2.22.19: secure GapGPT integration for Limo AI and Limo Bot; refresh feature-module caches.
 // Browser smoke suite now waits for auth bootstrap and accepts protected ad data only when a session exists.
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
