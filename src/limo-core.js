@@ -4471,14 +4471,19 @@ window.clearLocalPreferences = () => {
 };
 
 // ربات محلی: متن‌های آن هم در جدول bot_messages حساب ذخیره می‌شوند.
-async function loadBotMessages() {
-  const { data, error } = await supabase.from('bot_messages').select('*').eq('user_id', currentUserData.uid).order('created_at', { ascending: true }).limit(150);
-  if (error) { console.warn(error); botMessages = []; }
-  else botMessages = (data || []).map(row => ({ id: row.id, text: row.text, senderId: row.sender_role === 'user' ? currentUserData.uid : 'bot', senderName: row.sender_role === 'user' ? currentUserData.displayName : 'لیمو بات', createdAt: row.created_at }));
-  if (!botMessages.length) {
-     const greeting = 'سلام! من لیمو بات هستم 🍋\nمی‌توانم درباره امکانات لیمو چت راهنمایی‌تان کنم و از طریق سرویس هوشمند لیمو به پرسش‌ها پاسخ بدهم.';
-    const { data: inserted } = await supabase.from('bot_messages').insert({ user_id: currentUserData.uid, sender_role: 'bot', text: greeting }).select('*').single();
-    if (inserted) botMessages = [{ id: inserted.id, text: inserted.text, senderId: 'bot', senderName: 'لیمو بات', createdAt: inserted.created_at }];
+const botLocalKey=()=> 'limo_bot_local_v1_'+String(currentUserData?.uid||'guest');
+function saveBotMessagesLocal(){
+  if(!currentUserData?.uid)return;
+  try{localStorage.setItem(botLocalKey(),JSON.stringify(botMessages.slice(-150)));}
+  catch(error){console.warn('Limo Bot local history save:',error);showToast('فضای ذخیره محلی لیمو بات کافی نیست.');}
+}
+async function loadBotMessages(){
+  try{const saved=JSON.parse(localStorage.getItem(botLocalKey())||'[]');botMessages=Array.isArray(saved)?saved.filter(item=>typeof item?.text==='string').slice(-150):[];}
+  catch{botMessages=[];}
+  if(!botMessages.length){
+    const greeting='سلام! من لیمو بات هستم 🍋\\nمی‌توانم درباره امکانات لیمو چت راهنمایی‌تان کنم و از طریق سرویس هوشمند لیمو به پرسش‌ها پاسخ بدهم.';
+    botMessages=[{id:'local-welcome',text:greeting,senderId:'bot',senderName:'لیمو بات',createdAt:new Date().toISOString()}];
+    saveBotMessagesLocal();
   }
   renderBotMessages();
 }
@@ -4505,9 +4510,8 @@ async function addBotMessage(text, fromMe) {
   const role = fromMe ? 'user' : 'bot';
   // Show feedback immediately, including while the user's message is being saved.
   if (fromMe) setBotThinking(true);
-  const { data, error } = await supabase.from('bot_messages').insert({ user_id: currentUserData.uid, sender_role: role, text }).select('*').single();
-  if (error) { if (fromMe) setBotThinking(false); showToast('ذخیره پیام لیمو بات در دیتابیس ناموفق بود'); return; }
-  botMessages.push({ id: data.id, text: data.text, senderId: fromMe ? currentUserData.uid : 'bot', senderName: fromMe ? currentUserData.displayName : 'لیمو بات', createdAt: data.created_at });
+  botMessages.push({id:'local-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),text,senderId:fromMe?currentUserData.uid:'bot',senderName:fromMe?currentUserData.displayName:'لیمو بات',createdAt:new Date().toISOString()});
+  saveBotMessagesLocal();
   botMessages = botMessages.slice(-150); renderBotMessages();
   if (fromMe) {
     setBotThinking(true);
@@ -4537,16 +4541,8 @@ async function addBotMessage(text, fromMe) {
         console.error('Limo Bot AI request failed:', error);
         answer = 'فعلاً نتوانستم به هوش مصنوعی وصل شوم. لطفاً چند لحظه دیگر تلاش کن. اگر این خطا ادامه داشت، مدیر باید اتصال GapGPT را در تنظیمات امن سرور بررسی کند.';
       }
-      const { data: answerRow, error: answerError } = await supabase.from('bot_messages').insert({ user_id: currentUserData.uid, sender_role: 'bot', text: answer }).select('*').single();
-      if (!answerError && answerRow) {
-        botMessages.push({ id: answerRow.id, text: answerRow.text, senderId: 'bot', senderName: 'لیمو بات', createdAt: answerRow.created_at });
-        botMessages = botMessages.slice(-150);
-        renderBotMessages();
-      } else {
-        setBotThinking(false);
-        console.warn('Limo Bot reply could not be saved:', answerError);
-        showToast('پاسخ لیمو تولید شد اما ذخیره نشد.');
-      }
+      botMessages.push({id:'local-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),text:answer,senderId:'bot',senderName:'لیمو بات',createdAt:new Date().toISOString()});
+      botMessages=botMessages.slice(-150);saveBotMessagesLocal();renderBotMessages();
     })();
   }
 }
