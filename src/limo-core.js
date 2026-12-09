@@ -199,7 +199,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.21', buildId: '22221-ai-chat-assistant-scroll-r1' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.21', buildId: '22221-ai-chat-assistant-scroll-r2' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -680,7 +680,7 @@ window.LimoPerformanceDiagnostics = {
   snapshot: () => ({modules:limoModuleLoadHistory.map(item=>({...item})),longTasks:limoLongTaskHistory.map(item=>({...item})),longTaskSupported:limoLongTaskSupported})
 };
 const limoModuleDefinitions = {
-  core: { file: './limo-v2.js?build=22221-ai-chat-assistant-scroll-r1', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
+  core: { file: './limo-v2.js?build=22221-ai-chat-assistant-scroll-r2', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
   workspace: { file: './limo-v2-14.js?build=22201-workspace-retry', global: 'LimoV214', label: 'فضای کاری' },
   roadmap: { file: './limo-v2-17-5.js?build=21806-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
   appcenter: { file: './limo-app-center.js?build=22207-scheduled-ads-editor-orientation', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
@@ -2623,14 +2623,14 @@ function scrollMessagesToBottom(smooth) {
   const root = $('messages');
   requestAnimationFrame(() => root.scrollTo({ top: root.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }));
 }
-function settleSentMessageViewport() {
+function settleSentMessageViewport(shouldStickToBottom) {
   const chatId = currentChatId, epoch = messageViewEpoch;
   const settle = () => {
     const root = $('messages');
     if (!root || currentChatId !== chatId || messageViewEpoch !== epoch || currentChatType === 'bot') return;
-    // The composer may shrink after sending a long message. Settle after its
-    // two layout passes so the newest message remains visible at the bottom.
-    root.scrollTop = root.scrollHeight;
+    // Keep the previous reading position when the user was browsing older
+    // messages. Only preserve bottom-following when they were already there.
+    if (shouldStickToBottom) root.scrollTop = root.scrollHeight;
   };
   requestAnimationFrame(() => requestAnimationFrame(settle));
 }
@@ -3063,6 +3063,7 @@ window.sendMessage = async () => {
   }
   if (!canSendMessageLocally()) return;
 
+  const shouldStickToBottomAfterSend = isNearBottom($('messages'));
   messageSendInProgress = true;
   const sendButton = $('voice-record-button');
   if (sendButton) sendButton.disabled = true;
@@ -3083,7 +3084,7 @@ window.sendMessage = async () => {
       void registerLimoBackgroundSync();
       window.resetMessageComposer(input);
       window.clearReply();
-      settleSentMessageViewport();
+      settleSentMessageViewport(shouldStickToBottomAfterSend);
       showToast('پیام در صف همین دستگاه ذخیره شد؛ پس از اتصال ارسال می‌شود.');
       return;
     }
@@ -3117,7 +3118,7 @@ window.sendMessage = async () => {
 
     window.resetMessageComposer(input);
     window.clearReply();
-      settleSentMessageViewport();
+      settleSentMessageViewport(shouldStickToBottomAfterSend);
     void sendPushForMessage(insertedRow.id, messageTable());
 
     if (currentChatType === 'private') {
@@ -3136,7 +3137,7 @@ window.sendMessage = async () => {
         await window.LimoOffline.enqueue({ ownerId: currentUserData.uid, table: messageTable(), payload });
         window.resetMessageComposer(input);
         window.clearReply();
-      settleSentMessageViewport();
+      settleSentMessageViewport(shouldStickToBottomAfterSend);
         showToast('اتصال ناپایدار است؛ پیام در صف محلی ذخیره شد و هنوز به مخاطب نرسیده است.');
         return;
       } catch (queueError) { console.error('Offline queue failed:', queueError); }
