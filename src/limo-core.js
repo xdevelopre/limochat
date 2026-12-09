@@ -4484,7 +4484,7 @@ async function loadBotMessages(){
   try{const saved=JSON.parse(localStorage.getItem(botLocalKey())||'[]');botMessages=Array.isArray(saved)?saved.filter(item=>typeof item?.text==='string').slice(-150):[];}
   catch{botMessages=[];}
   if(!botMessages.length){
-    const greeting='سلام! من لیمو بات هستم 🍋\\nمی‌توانم درباره امکانات لیمو چت راهنمایی‌تان کنم و از طریق سرویس هوشمند لیمو به پرسش‌ها پاسخ بدهم.';
+    const greeting='سلام! من لیمو بات هستم 🍋\nمی‌توانم درباره امکانات لیمو چت راهنمایی‌تان کنم و از طریق سرویس هوشمند لیمو به پرسش‌ها پاسخ بدهم.';
     botMessages=[{id:'local-welcome',text:greeting,senderId:'bot',senderName:'لیمو بات',createdAt:new Date().toISOString()}];
     saveBotMessagesLocal();
   }
@@ -4510,8 +4510,7 @@ function setBotThinking(active) {
 }
 
 async function addBotMessage(text, fromMe) {
-  const role = fromMe ? 'user' : 'bot';
-  // Show feedback immediately, including while the user's message is being saved.
+  // Show feedback immediately while the local conversation is updated.
   if (fromMe) setBotThinking(true);
   botMessages.push({id:'local-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),text,senderId:fromMe?currentUserData.uid:'bot',senderName:fromMe?currentUserData.displayName:'لیمو بات',createdAt:new Date().toISOString()});
   saveBotMessagesLocal();
