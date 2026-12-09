@@ -199,7 +199,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.20', buildId: '22220-ai-assistant-r1' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.20', buildId: '22221-ai-chat-assistant-scroll-r1' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -244,7 +244,7 @@ function ensureLimoAssistant() {
       '<header class="limo-ai-assistant-head"><span class="limo-ai-assistant-mark"><i class="fa-solid fa-wand-magic-sparkles"></i></span><div><b id="limo-ai-assistant-title">دستیار هوشمند لیمو</b><small>Limo AI · همراه هوشمند شما</small></div><button type="button" class="limo-ai-assistant-close" aria-label="بستن"><i class="fa-solid fa-xmark"></i></button></header>' +
       '<div class="limo-ai-assistant-intro"><b>چه کاری برایت انجام بدهم؟</b><span>سؤال بپرس، متن بساز یا با زبان طبیعی یک کار داخل لیمو را درخواست کن.</span></div>' +
       '<div class="limo-ai-assistant-log" id="limo-ai-assistant-log" aria-live="polite"><div class="limo-ai-bubble assistant">سلام! من دستیار هوشمند لیمو هستم. می‌توانم در نوشتن، ترجمه، خلاصه‌سازی و پیدا کردن مخاطب برای شروع گفتگو کمکت کنم.</div></div>' +
-      '<details class="limo-ai-assistant-guide"><summary><i class="fa-solid fa-circle-info"></i> قابلیت‌ها و راهنمای استفاده</summary><div class="limo-ai-guide-content"><b>قابلیت‌ها</b><ul><li>پاسخ به پرسش‌ها و توضیح امکانات لیمو چت</li><li>نوشتن، بازنویسی، ترجمه و خلاصه‌سازی متن</li><li>استخراج کارها و پیشنهاد پاسخ</li><li>پیدا کردن مخاطب ثبت‌شده و آماده‌سازی پیام در گفتگوی خصوصی</li></ul><b>ارسال پیام به مخاطب</b><p>مثلاً بنویس: «به مامانم پیام بده که الان در جلسه هستم». مخاطب باید در دفترچه مخاطبان لیمو یا گفتگوهای قبلی ثبت شده و به حساب لیمو متصل باشد. پیش از ارسال، نام مخاطب و متن را بررسی می‌کنی و ارسال را تأیید می‌کنی.</p><b>حریم خصوصی و محدودیت‌ها</b><p>دستیار برای پاسخ هوشمند، درخواست متنی را به سرویس هوش مصنوعی از مسیر امن سرور لیمو می‌فرستد. مخاطبان برای تطبیق در دفترچه لیمو بررسی می‌شوند. دستیار پیامک یا پیام خارج از لیمو ارسال نمی‌کند و بدون تأیید نهایی، پیامی نمی‌فرستد.</p><b>سازنده</b><p>طراحی و توسعه: امیرمحمد انصاری جبری · پروژه Limo Chat</p></div></details>' +
+      '<details class="limo-ai-assistant-guide"><summary><i class="fa-solid fa-circle-info"></i> راهنمای جامع، قابلیت‌ها و حریم خصوصی</summary><div class="limo-ai-guide-content"><b>چه کارهایی انجام می‌دهم؟</b><ul><li>پاسخ به پرسش‌ها و توضیح بخش‌ها و تنظیمات Limo Chat</li><li>نوشتن، بازنویسی، ایده‌پردازی، اصلاح لحن و ترجمه متن</li><li>خلاصه‌سازی، استخراج نکته‌ها، کارها و لینک‌ها از متن گفتگو</li><li>جستجوی مخاطب در دفترچه لیمو و گفتگوهای خصوصی قابل‌دسترسی</li><li>آماده‌سازی پیام برای مخاطب و بازکردن گفتگوی خصوصی پس از انتخاب و تأیید</li></ul><b>نمونه درخواست</b><p>«به مامانم پیام بده که الان در جلسه هستم» یا «این متن را رسمی‌تر کن» یا «این گفتگو را خلاصه کن».</p><b>نحوه ارسال پیام</b><p>برای ارسال داخل لیمو، مخاطب باید در دفترچه مخاطبان لیمو یا گفتگوهای قبلی قابل‌دسترسی باشد و حساب لیموی پیوندخورده داشته باشد. اگر چند مخاطب مشابه باشد، ابتدا یکی را انتخاب می‌کنی. سپس نام مخاطب و متن پیام نمایش داده می‌شود؛ پیام فقط پس از تأیید نهایی خودت ارسال خواهد شد.</p><b>حریم خصوصی و محدودیت‌ها</b><p>متن درخواست و محتوایی که برای تحلیل انتخاب می‌کنی، برای تولید پاسخ به سرویس هوش مصنوعی از مسیر سرور لیمو فرستاده می‌شود. اطلاعات حساس را ارسال نکن. دستیار به دفترچه تلفن دستگاه یا پیام‌رسان‌های بیرونی دسترسی ارسال ندارد؛ پیامک و ارسال خارج از Limo Chat پشتیبانی نمی‌شود. پاسخ‌های مدل ممکن است اشتباه باشند و باید بررسی شوند.</p><b>سازنده</b><p>طراحی و توسعه: امیرمحمد انصاری جبری · پروژه Limo Chat</p></div></details>' +
       '<div class="limo-ai-assistant-compose"><textarea id="limo-ai-assistant-input" rows="1" maxlength="3000" placeholder="درخواستت را اینجا بنویس…" aria-label="درخواست از دستیار"></textarea><button type="button" id="limo-ai-assistant-send" aria-label="ارسال درخواست"><i class="fa-solid fa-arrow-up"></i></button></div>' +
       '<div class="limo-ai-assistant-foot">پاسخ‌های هوش مصنوعی ممکن است خطا داشته باشند؛ پیش از هر اقدام، جزئیات را بررسی کن.</div></section>';
   overlay.addEventListener('click', event => { if (event.target === overlay) closeLimoAssistant(); });
@@ -680,7 +680,7 @@ window.LimoPerformanceDiagnostics = {
   snapshot: () => ({modules:limoModuleLoadHistory.map(item=>({...item})),longTasks:limoLongTaskHistory.map(item=>({...item})),longTaskSupported:limoLongTaskSupported})
 };
 const limoModuleDefinitions = {
-  core: { file: './limo-v2.js?build=22220-ai-assistant-r1', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
+  core: { file: './limo-v2.js?build=22221-ai-chat-assistant-scroll-r1', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
   workspace: { file: './limo-v2-14.js?build=22201-workspace-retry', global: 'LimoV214', label: 'فضای کاری' },
   roadmap: { file: './limo-v2-17-5.js?build=21806-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
   appcenter: { file: './limo-app-center.js?build=22207-scheduled-ads-editor-orientation', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
@@ -2623,6 +2623,17 @@ function scrollMessagesToBottom(smooth) {
   const root = $('messages');
   requestAnimationFrame(() => root.scrollTo({ top: root.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }));
 }
+function settleSentMessageViewport() {
+  const chatId = currentChatId, epoch = messageViewEpoch;
+  const settle = () => {
+    const root = $('messages');
+    if (!root || currentChatId !== chatId || messageViewEpoch !== epoch || currentChatType === 'bot') return;
+    // The composer may shrink after sending a long message. Settle after its
+    // two layout passes so the newest message remains visible at the bottom.
+    root.scrollTop = root.scrollHeight;
+  };
+  requestAnimationFrame(() => requestAnimationFrame(settle));
+}
 function scheduleMessageRefresh(chatId) {
   clearTimeout(messageRefreshTimer);
   messageRefreshTimer = setTimeout(() => { void renderMessagesFromServer(chatId); }, 450);
@@ -3072,6 +3083,7 @@ window.sendMessage = async () => {
       void registerLimoBackgroundSync();
       window.resetMessageComposer(input);
       window.clearReply();
+      settleSentMessageViewport();
       showToast('پیام در صف همین دستگاه ذخیره شد؛ پس از اتصال ارسال می‌شود.');
       return;
     }
@@ -3105,6 +3117,7 @@ window.sendMessage = async () => {
 
     window.resetMessageComposer(input);
     window.clearReply();
+      settleSentMessageViewport();
     void sendPushForMessage(insertedRow.id, messageTable());
 
     if (currentChatType === 'private') {
@@ -3123,6 +3136,7 @@ window.sendMessage = async () => {
         await window.LimoOffline.enqueue({ ownerId: currentUserData.uid, table: messageTable(), payload });
         window.resetMessageComposer(input);
         window.clearReply();
+      settleSentMessageViewport();
         showToast('اتصال ناپایدار است؛ پیام در صف محلی ذخیره شد و هنوز به مخاطب نرسیده است.');
         return;
       } catch (queueError) { console.error('Offline queue failed:', queueError); }
@@ -4251,14 +4265,16 @@ function setBotThinking(active) {
   const root=$('messages');if(!root)return;root.querySelector('.bot-thinking')?.remove();if(!active)return;
   const wrap=document.createElement('div');wrap.className='msg-wrap them bot-thinking';
   const bubble=document.createElement('div');bubble.className='message bot-thinking-bubble';bubble.setAttribute('role','status');bubble.setAttribute('aria-live','polite');
-  bubble.innerHTML='<span class="bot-thinking-dots"><i></i><i></i><i></i></span><span>لیمو در حال پردازش پیام شماست…</span>';
+  bubble.innerHTML='<span class="bot-thinking-dots"><i></i><i></i><i></i></span><span>لیمو در حال آماده‌سازی پاسخ شماست…</span>';
   wrap.appendChild(bubble);root.appendChild(wrap);root.scrollTop=root.scrollHeight;
 }
 
 async function addBotMessage(text, fromMe) {
   const role = fromMe ? 'user' : 'bot';
+  // Show feedback immediately, including while the user's message is being saved.
+  if (fromMe) setBotThinking(true);
   const { data, error } = await supabase.from('bot_messages').insert({ user_id: currentUserData.uid, sender_role: role, text }).select('*').single();
-  if (error) { showToast('ذخیره پیام لیمو بات در دیتابیس ناموفق بود'); return; }
+  if (error) { if (fromMe) setBotThinking(false); showToast('ذخیره پیام لیمو بات در دیتابیس ناموفق بود'); return; }
   botMessages.push({ id: data.id, text: data.text, senderId: fromMe ? currentUserData.uid : 'bot', senderName: fromMe ? currentUserData.displayName : 'لیمو بات', createdAt: data.created_at });
   botMessages = botMessages.slice(-150); renderBotMessages();
   if (fromMe) {
@@ -4278,13 +4294,13 @@ async function addBotMessage(text, fromMe) {
         console.error('Limo Bot AI request failed:', error);
         answer = 'فعلاً نتوانستم به هوش مصنوعی وصل شوم. لطفاً چند لحظه دیگر تلاش کن. اگر این خطا ادامه داشت، مدیر باید اتصال GapGPT را در تنظیمات امن سرور بررسی کند.';
       }
-      setBotThinking(false);
       const { data: answerRow, error: answerError } = await supabase.from('bot_messages').insert({ user_id: currentUserData.uid, sender_role: 'bot', text: answer }).select('*').single();
       if (!answerError && answerRow) {
         botMessages.push({ id: answerRow.id, text: answerRow.text, senderId: 'bot', senderName: 'لیمو بات', createdAt: answerRow.created_at });
         botMessages = botMessages.slice(-150);
         renderBotMessages();
       } else {
+        setBotThinking(false);
         console.warn('Limo Bot reply could not be saved:', answerError);
         showToast('پاسخ لیمو تولید شد اما ذخیره نشد.');
       }
