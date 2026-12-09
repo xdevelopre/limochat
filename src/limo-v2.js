@@ -1040,7 +1040,7 @@
     const media=$('profile-story-media'),caption=$('profile-story-caption'),date=$('profile-story-date'),owner=$('profile-story-owner');
     const row=profileStoryRows[index];
     if(media)media.replaceChildren();
-    if(caption){caption.textContent=row.body||'';caption.hidden=!row.body;}
+    if(caption){caption.textContent=row.media_path?(row.body||''):'';caption.hidden=!(row.media_path&&row.body);}
     if(date)date.textContent=profileContentDate(row.created_at);
     if(owner)owner.textContent=row.user_id===user()?.uid?'استوری من':(row.owner_name||'استوری کاربر');
     if(row.media_path&&media){const image=document.createElement('img');image.alt='استوری';image.loading='eager';media.append(image);try{image.src=await profileContentMediaUrl(row.media_path,row.expires_at);}catch{media.textContent='تصویر استوری بارگذاری نشد.';}}
