@@ -1,4 +1,9 @@
-# Limo Chat 2.22.13
+# Limo Chat 2.22.14
+
+## Realtime polish
+- Refresh profile post likes/comments and story audience counts from the protected Realtime interaction stream.
+- Bump the versioned feature module URL so browsers and Service Workers cannot reuse the earlier cached bundle.
+
 
 ## Chat layout and dark theme
 - Force received direct/private messages to the physical left and the current user's messages to the physical right, independently of document direction.
