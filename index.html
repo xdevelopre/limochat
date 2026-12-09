@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="limo-version" content="2.22.10">
+<meta name="limo-version" content="2.22.11">
 <meta name="theme-color" content="#a7ef45">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" id="limo-favicon" href="./favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://zvgpqakgaudtrxjgsrfk.supabase.co" crossorigin>
-<link rel="modulepreload" href="./src/limo-core.js?build=22210-telegram-ux" crossorigin fetchpriority="high">
+<link rel="modulepreload" href="./src/limo-core.js?build=22211-whatsapp-clean" crossorigin fetchpriority="high">
 <!-- Font uses font-display:swap; do not make a large optional font compete with the critical app module. -->
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" as="style" crossorigin="anonymous" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"></noscript>
@@ -708,7 +708,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 @media(prefers-reduced-motion:reduce){.limo-premium-plan{transition:none}}
 .limo-boot-recovery{width:min(440px,calc(100% - 28px));margin:12px auto 0;padding:13px 15px;border:1px solid var(--border);border-radius:16px;background:var(--panel-solid);color:var(--text);text-align:center;box-shadow:var(--shadow)}.limo-boot-recovery[hidden]{display:none}.limo-boot-recovery b{display:block;font-size:12px}.limo-boot-recovery p{font-size:11px;line-height:1.8;color:var(--muted);margin:5px 0 10px}.limo-boot-recovery .btn{min-height:38px;padding:8px 18px;font-size:11px}
 
-/* LimoChat 2.22.10 — profile layout and nested scroll reliability */
+/* LimoChat 2.22.11 — profile layout and nested scroll reliability */
 #screen-profile{min-height:0}
 #screen-profile>.topbar{flex:0 0 auto}
 #screen-profile .profile-page-scroll{box-sizing:border-box;flex:1 1 0%;height:0;min-height:0;width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:14px 14px calc(136px + env(safe-area-inset-bottom));scroll-padding-block-end:145px}
@@ -1048,6 +1048,262 @@ html[data-theme="dark"] .message,html[data-theme="carbon"] .message{color:var(--
   .profile-story-ring,.profile-story-item,.profile-story-add,.profile-post-card{scroll-behavior:auto;transition:none!important}
 }
 </style>
+<style id="limo-whatsapp-clean-v22211">
+/* Calm WhatsApp-inspired palette with Limo's green identity. */
+:root,
+html[data-theme="aero"],
+html[data-theme="light"]{
+  --primary:#20b86a;
+  --primary-dark:#137c4b;
+  --primary-soft:rgba(32,184,106,.11);
+  --accent-light:#a8e7c2;
+  --bg:#f4f7f5;
+  --panel:rgba(255,255,255,.96);
+  --panel-solid:#ffffff;
+  --chat-bg:#efeae2;
+  --text:#19251f;
+  --muted:#75817a;
+  --border:rgba(24,52,37,.10);
+  --out:#d9fdd3;
+  --in:#ffffff;
+  --on-primary:#0c321e;
+  --shadow:0 6px 22px rgba(27,52,39,.07);
+  --blur:none;
+  color-scheme:light;
+}
+html[data-theme="dark"]{
+  --primary:#52cf8b;
+  --primary-dark:#78dfa7;
+  --primary-soft:rgba(82,207,139,.13);
+  --accent-light:#2f7955;
+  --bg:#111a15;
+  --panel:rgba(27,39,32,.98);
+  --panel-solid:#1b2821;
+  --chat-bg:#101914;
+  --text:#eaf2ed;
+  --muted:#9aa99f;
+  --border:rgba(226,243,232,.10);
+  --out:#174b35;
+  --in:#202d25;
+  --on-primary:#0c2d1b;
+  --shadow:0 8px 26px rgba(0,0,0,.24);
+  --blur:none;
+  color-scheme:dark;
+}
+html[data-theme="carbon"]{
+  --primary:#55cc8d;
+  --primary-dark:#7cdda8;
+  --primary-soft:rgba(85,204,141,.13);
+  --accent-light:#316d51;
+  --bg:#101317;
+  --panel:rgba(27,31,37,.98);
+  --panel-solid:#1b2027;
+  --chat-bg:#11161b;
+  --text:#edf1f4;
+  --muted:#9ba6b0;
+  --border:rgba(225,234,242,.10);
+  --out:#1d4634;
+  --in:#242a31;
+  --on-primary:#0c2d1b;
+  --shadow:0 8px 28px rgba(0,0,0,.32);
+  --blur:none;
+  color-scheme:dark;
+}
+/* Reduce gloss, gradients and oversized controls across the app. */
+#app{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+.topbar,.chat-header,.bottom-nav,.input-area,.submenu-head{
+  background:var(--panel-solid);
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  box-shadow:none;
+}
+.topbar{min-height:60px;padding:8px 15px}
+.top-title{font-size:20px;color:var(--text)}
+.top-actions{gap:5px}
+.icon-btn{width:38px;height:38px;border-radius:12px;background:var(--bg);color:var(--text)}
+.chat-row{padding:10px 9px;border-radius:13px;border-bottom:1px solid var(--border)}
+.chat-row:hover{background:var(--primary-soft);transform:none}
+.chat-row>.avatar,.chat-header .avatar{border-radius:50%}
+.bottom-nav{border-top:1px solid var(--border)}
+.nav-item{border-radius:12px}
+.nav-item.active{color:var(--primary-dark);background:var(--primary-soft)}
+.fab{background:var(--primary);color:var(--on-primary);border-radius:18px;box-shadow:0 5px 16px color-mix(in srgb,var(--primary) 23%,transparent)}
+.btn,.community-primary,.profile-content-primary,.limo-v2-btn:not(.secondary),.send-btn{
+  background:var(--primary);
+  color:var(--on-primary);
+  box-shadow:none;
+}
+.btn{border-radius:12px}
+.btn.outline,.limo-v2-btn.secondary{background:var(--panel-solid);color:var(--text);border:1px solid var(--border)}
+.btn:active,.limo-v2-btn:active,.community-primary:active{transform:scale(.985)}
+#screen-chat-room{background:var(--chat-bg)}
+.chat-header{min-height:59px}
+.chat-head-name{font-size:15px}
+.chat-head-status{color:var(--muted)}
+.chat-header-actions{gap:2px}
+.chat-header-actions .icon-btn{background:transparent}
+.messages{background:var(--chat-bg);background-image:none;padding:14px 12px 12px;gap:7px}
+.message{border:0;box-shadow:0 1px 1px rgba(0,0,0,.07);border-radius:15px;padding:8px 11px}
+.msg-wrap.me .message{background:var(--out);border-top-left-radius:15px;border-top-right-radius:4px}
+.msg-wrap.them .message{background:var(--in);border-top-left-radius:4px;border-top-right-radius:15px}
+.msg-meta{font-size:9px}
+.input-area{border-top:1px solid var(--border);padding:8px 9px calc(8px + env(safe-area-inset-bottom))}
+.message-input{background:var(--bg);border:1px solid var(--border);border-radius:22px}
+.composer-attach-btn{background:var(--bg);border-color:var(--border);border-radius:50%}
+.composer-brand-btn{border-radius:50%;background:var(--primary-soft)}
+.composer-brand-btn[data-mode="send"]{background:var(--primary)}
+.composer-brand-btn[data-mode="send"] .composer-action-icon{color:var(--on-primary)}
+.send-btn{color:var(--on-primary)}
+.limo-v2-card{background:var(--panel-solid);border:1px solid var(--border);border-radius:15px;box-shadow:none}
+.limo-v2-input,.limo-v2-textarea,.limo-v2-select{background:var(--bg);border-color:var(--border);border-radius:11px}
+.limo-v2-note{background:var(--primary-soft);border:0;color:var(--text)}
+.limo-v2-room{background:var(--panel-solid);border:1px solid var(--border);border-radius:13px;box-shadow:none}
+/* Group / channel creation: one clear screen per actual task. */
+.community-wizard-page,.community-info-page{background:var(--bg)}
+.community-wizard-head{min-height:58px;padding:calc(7px + env(safe-area-inset-top)) 14px 7px;background:var(--panel-solid)}
+.community-wizard-head>div b{font-size:17px}
+.community-wizard-head>div small{font-size:10px}
+.community-wizard-back,.community-wizard-close{width:36px;height:36px;border-radius:11px;background:var(--bg);font-size:16px}
+.community-wizard-content{padding:12px 15px calc(18px + env(safe-area-inset-bottom))}
+.community-step-caption{padding:4px 2px 10px}
+.community-step-caption b{font-size:15px}
+.community-step-caption small{margin-top:4px;font-size:11px;line-height:1.6}
+.community-search{height:44px;border-radius:12px;background:var(--panel-solid)}
+.community-selected-strip{min-height:0;padding:7px 0;gap:6px}
+.community-selected-strip button{padding:4px 7px;background:var(--panel-solid)}
+.community-member-option{min-height:61px;padding:7px 3px;gap:10px}
+.community-member-avatar{width:43px;height:43px;border-radius:50%}
+.community-member-copy{gap:2px}
+.community-member-copy b{font-size:13px}
+.community-member-copy small{font-size:10px}
+.community-member-check{width:22px;height:22px}
+.community-wizard-footer{padding:10px 15px calc(11px + env(safe-area-inset-bottom));background:var(--panel-solid)}
+.community-primary{min-height:46px;border-radius:12px;font-size:13px;box-shadow:none}
+.community-secondary{min-height:42px;border-radius:11px;font-size:12px}
+.community-details-form{gap:6px}
+.community-avatar-picker-row{gap:12px;padding:3px 0 12px}
+.community-avatar-picker{width:68px;height:68px;border-radius:50%;font-size:22px}
+.community-camera-plus{right:13px;bottom:12px;font-size:10px}
+.community-avatar-picker-row>div b{font-size:12px}
+.community-avatar-picker-row>div small{font-size:10px}
+.community-field-label{font-size:11px;margin-top:3px}
+.community-field{min-height:43px;border-radius:11px;font-size:13px;padding:9px 11px}
+.community-description{min-height:76px;line-height:1.7}
+.community-setting-row{padding:9px 10px;border:0;border-radius:11px;background:var(--panel-solid);margin-top:3px}
+.community-setting-row b{font-size:11px}
+.community-setting-row small{font-size:9px}
+.community-select{min-height:37px}
+.community-picked-members{padding:9px 10px;border:0;border-radius:11px;background:var(--primary-soft);margin-top:3px}
+.community-picked-members>b{font-size:11px}
+.community-picked-members>div{gap:5px;margin-top:6px}
+.community-picked-members>div>span{padding:4px 7px;font-size:9px}
+.community-form-note{display:none}
+.community-submit{margin-top:4px}
+.community-channel-intro .community-wizard-head{border-bottom:1px solid var(--border)}
+.community-intro-art,.community-intro-copy{display:none}
+/* Group/channel information: smaller avatar, fewer visual blocks. */
+.community-info-toolbar{min-height:52px;padding:calc(5px + env(safe-area-inset-top)) 12px 5px;background:var(--panel-solid)}
+.community-info-toolbar>span:not(.community-toolbar-spacer){font-size:15px}
+.community-info-toolbar button{width:36px;height:36px;border-radius:10px;background:var(--bg);font-size:16px}
+.community-info-scroll{padding:10px 13px calc(20px + env(safe-area-inset-bottom))}
+.community-info-hero{padding:5px 3px 12px}
+.community-info-avatar{width:78px;height:78px;font-size:29px;border-radius:50%;background:var(--primary-soft);color:var(--primary-dark)}
+.community-info-hero h1{font-size:19px;margin:9px 0 2px}
+.community-info-hero>p{font-size:11px}
+.community-info-description{margin-top:7px;font-size:11px;line-height:1.7}
+.community-info-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:5px 0 10px}
+.community-info-actions button{min-height:62px;border-radius:13px;background:var(--panel-solid);border:1px solid var(--border);gap:5px}
+.community-info-actions button i{font-size:17px;color:var(--primary-dark)}
+.community-info-actions button b{font-size:9px}
+.community-info-actions [data-info-video]{display:none}
+.community-invite-card{padding:11px 12px;border-radius:12px;margin-bottom:8px;border:1px solid var(--border);background:var(--panel-solid)}
+.community-invite-card b{font-size:12px}
+.community-invite-card small{font-size:9px}
+.community-invite-card>i{font-size:19px;color:var(--primary-dark)}
+.community-add-members{min-height:48px;padding:10px 12px;border-radius:12px;font-size:12px;margin-bottom:10px;border:1px solid var(--border)}
+.community-add-members i{font-size:17px;color:var(--primary-dark)}
+.community-info-settings{background:transparent;border:0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);border-radius:0;padding:2px 5px;margin:8px 0}
+.community-info-settings>div{min-height:36px;font-size:10px}
+.community-info-tabs{gap:2px;padding:3px;border-radius:11px;background:var(--panel-solid);border:1px solid var(--border);margin:10px 0}
+.community-info-tabs button{padding:8px 9px;border-radius:8px;font-size:10px}
+.community-info-tabs button.active{background:var(--primary-soft);color:var(--primary-dark)}
+.community-member-list{border-radius:12px;background:var(--panel-solid);padding:2px 10px}
+.community-info-member{min-height:59px;gap:9px;padding:6px 0}
+.community-member-role{font-size:9px}
+.community-member-manage{width:31px;height:31px;border-radius:9px;background:var(--bg)}
+.msg-wrap.group-message-incoming{gap:6px}
+.msg-group-avatar{width:27px;height:27px;flex-basis:27px;box-shadow:none}
+.msg-group-author{font-size:10px;margin-bottom:3px}
+.msg-group-author-handle{display:none}
+/* Public rooms: keep the common actions visible and place secondary actions out of the way. */
+.world-explorer{display:grid;gap:12px;padding:14px;border:1px solid var(--border);border-radius:15px;background:var(--panel-solid)}
+.world-explorer-heading{display:flex;align-items:center;gap:10px}
+.world-explorer-mark{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:12px;background:var(--primary-soft);color:var(--primary-dark);font-size:18px}
+.world-explorer-heading h3{margin:0;font-size:14px}
+.world-explorer-heading p{margin:3px 0 0;color:var(--muted);font-size:10px}
+.world-search{height:43px;display:flex;align-items:center;gap:9px;padding:0 12px;border-radius:11px;background:var(--bg);color:var(--muted)}
+.world-search input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:12px}
+.world-explorer-actions{display:flex;align-items:center;gap:7px}
+.world-explorer-actions>.limo-v2-btn{flex:1;min-height:41px}
+.world-refresh,.world-close-create{width:39px;height:39px;flex:none;border:1px solid var(--border);border-radius:11px;background:var(--bg);color:var(--text)}
+.world-create-card{margin:10px 0;padding:13px;border-radius:14px}
+.world-create-heading{display:flex;align-items:center;justify-content:space-between}
+.world-create-heading h3{font-size:14px}
+.world-close-create{width:32px;height:32px}
+.world-field-label{font-size:10px;color:var(--muted);font-weight:700;margin:5px 2px 0}
+.world-create-advanced{margin-top:6px;border-top:1px solid var(--border);padding-top:8px}
+.world-create-advanced summary{font-size:11px;color:var(--primary-dark);font-weight:750;cursor:pointer;padding:5px 2px}
+.world-create-actions{display:flex;gap:7px;margin-top:10px}
+.world-create-actions button{flex:1;min-height:41px}
+.world-room-list{display:grid;gap:7px;margin-top:11px}
+.world-room-row{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:13px;background:var(--panel-solid)}
+.world-room-icon{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--primary-soft);color:var(--primary-dark);font-size:16px}
+.world-room-icon.is-channel{background:rgba(83,145,219,.12);color:#528fd2}
+.world-room-row .info{display:flex;flex-direction:column;gap:3px}
+.world-room-row .info b{font-size:12px}
+.world-room-row .info small{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.world-room-type{align-self:flex-start;border-radius:20px;padding:2px 7px;background:var(--bg);color:var(--muted);font-size:8px}
+.world-room-join{min-width:58px;padding:8px 10px;font-size:10px}
+.world-room-page{height:calc(100% + 51px);min-height:0;margin:-16px -14px -35px;display:flex;flex-direction:column;overflow:hidden;background:var(--chat-bg)}
+.world-room-header{min-height:56px;display:flex;align-items:center;gap:9px;padding:6px 10px;background:var(--panel-solid);border-bottom:1px solid var(--border)}
+.world-room-back,.world-room-exit{height:35px;flex:none;border:0;border-radius:10px;background:var(--bg);color:var(--text);padding:0 10px}
+.world-room-back{width:35px;padding:0}
+.world-room-heading{flex:1;min-width:0;display:grid;gap:2px}
+.world-room-heading b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.world-room-heading small{font-size:9px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.world-room-exit{font-size:10px;color:var(--muted)}
+.world-room-notice{padding:7px 12px;background:var(--primary-soft);color:var(--text);font-size:10px}
+.world-room-polls{flex:none;padding:0 9px}
+.world-room-load-more{flex:none;align-self:center;border:0;border-radius:20px;padding:6px 11px;background:var(--panel-solid);color:var(--muted);font-size:9px}
+.world-room-messages{flex:1 1 0%;min-height:0;overflow:auto;overscroll-behavior:contain;padding:11px 10px;background:var(--chat-bg)}
+.world-room-messages .limo-v2-message{max-width:min(86%,390px);border:0;box-shadow:0 1px 1px rgba(0,0,0,.06);background:var(--in);border-radius:14px;margin:5px 0;color:var(--text)}
+.world-room-messages .limo-v2-message.mine{margin-left:auto;margin-right:0;background:var(--out)}
+.world-room-composer{position:relative;flex:none;padding:8px 9px calc(8px + env(safe-area-inset-bottom));background:var(--panel-solid);border-top:1px solid var(--border)}
+.world-room-input{display:block;width:100%;min-height:42px;max-height:112px;resize:vertical;overflow:auto;border:1px solid var(--border);border-radius:13px;padding:10px 12px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;line-height:1.6}
+.world-room-actions{display:flex;align-items:center;gap:7px;margin-top:7px}
+.world-room-actions .room-send-button{flex:1;min-height:40px;display:flex;align-items:center;justify-content:center;gap:7px}
+.world-room-actions .room-send-button small{font-size:8px;font-weight:600;opacity:.8}
+.world-room-voice,.world-room-more>summary{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--border);border-radius:11px;background:var(--bg);color:var(--text)}
+.world-room-more{position:relative}
+.world-room-more>summary{list-style:none;cursor:pointer;font-size:15px;color:var(--primary-dark)}
+.world-room-more>summary::-webkit-details-marker{display:none}
+.world-room-more-menu{position:absolute;z-index:10;bottom:48px;inset-inline-start:0;width:180px;padding:5px;border:1px solid var(--border);border-radius:12px;background:var(--panel-solid);box-shadow:0 8px 25px rgba(0,0,0,.15)}
+.world-room-more-menu button{width:100%;display:flex;align-items:center;gap:9px;border:0;border-radius:9px;padding:10px;background:transparent;color:var(--text);font-size:10px;text-align:start}
+.world-room-more-menu button:active{background:var(--primary-soft)}
+.world-room-expiry{bottom:94px;left:8px;right:8px;z-index:12}
+.world-channel-readonly{min-height:48px;padding:9px 12px;font-size:10px;background:var(--panel-solid)}
+/* Avoid visual overload on small screens. */
+@media(max-width:420px){
+  .community-info-actions{gap:4px}
+  .community-info-actions button{min-height:57px}
+  .world-room-row{gap:8px;padding:9px}
+  .world-room-icon{width:38px;height:38px}
+  .world-room-join{min-width:52px;padding:7px 8px}
+}
+@media(prefers-reduced-motion:reduce){
+  .chat-row,.message,.world-room-row,.community-primary,.limo-v2-btn{transition:none!important}
+}
+</style>
 </head>
 <body>
 <div id="app">
@@ -1165,7 +1421,7 @@ html[data-theme="dark"] .message,html[data-theme="carbon"] .message{color:var(--
         <span class="tg-settings-icon tg-green"><i class="fa-solid fa-shield-halved"></i></span><span class="tg-settings-row-copy"><b>حریم خصوصی</b><small>اطلاعات و کنترل‌های امنیتی حساب</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
     </section>
-    <div class="tg-settings-version">LimoChat 2.22.10<br><small>پیام‌رسان لیمو چت</small></div>
+    <div class="tg-settings-version">LimoChat 2.22.11<br><small>پیام‌رسان لیمو چت</small></div>
   </div>
 </section>
   <section id="screen-profile" class="screen"><header class="topbar"><button class="icon-btn" onclick="switchTab('settings')" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title" style="color:var(--text);font-size:19px">پروفایل من</div><button class="icon-btn" onclick="openSubMenu('account')" aria-label="ویرایش پروفایل"><i class="fa-solid fa-pen"></i></button></header><div class="profile-page-scroll"><div class="profile-hero-card"><button type="button" class="profile-avatar-button" onclick="openProfileAvatarPicker()" aria-label="تغییر تصویر پروفایل"><div class="avatar profile-page-avatar" id="profile-page-avatar">ل</div><span class="profile-camera-badge"><i class="fa-solid fa-camera"></i></span></button><h1 class="profile-hero-name" id="profile-page-name">کاربر لیمو</h1><p class="profile-hero-username" id="profile-page-username">@user</p><p class="profile-hero-bio" id="profile-page-bio">برای معرفی خود، بیوگرافی اضافه کنید.</p><span class="profile-status-pill" id="profile-page-status"><i class="fa-solid fa-user-check"></i> حساب رایگان</span><div class="profile-action-grid"><button class="btn" onclick="openSubMenu('account')"><i class="fa-solid fa-user-pen"></i> ویرایش پروفایل</button><button class="btn outline" onclick="shareMyProfile()"><i class="fa-solid fa-share-nodes"></i> اشتراک‌گذاری</button></div></div><div class="profile-info-card"><div class="profile-info-row"><span>نام نمایشی</span><b id="profile-info-name">—</b></div><div class="profile-info-row"><span>آیدی کاربری</span><b id="profile-info-username" dir="ltr">—</b></div><div class="profile-info-row"><span>شناسه Limo</span><b id="profile-info-id" dir="ltr">—</b></div><div class="profile-info-row"><span>وضعیت اشتراک</span><b id="profile-info-premium">رایگان</b></div></div>
@@ -1318,7 +1574,7 @@ html[data-theme="dark"] .message,html[data-theme="carbon"] .message{color:var(--
 })();
 </script>
 <script src="./src/offline.js"></script>
-<script type="module" src="./src/limo-core.js?build=22210-telegram-ux" onerror="window.__limoShowBootRecovery?.('بارگذاری هسته برنامه ناموفق شد. اتصال اینترنت را بررسی و دوباره تلاش کن.')"></script>
+<script type="module" src="./src/limo-core.js?build=22211-whatsapp-clean" onerror="window.__limoShowBootRecovery?.('بارگذاری هسته برنامه ناموفق شد. اتصال اینترنت را بررسی و دوباره تلاش کن.')"></script>
 
 
 
