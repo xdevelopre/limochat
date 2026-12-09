@@ -138,26 +138,33 @@
 
   // ------------------------- LIMO WORLD -------------------------
   function renderWorld() {
-    featureHeader('Limo World · جهان لیمو');
+    featureHeader('جهان لیمو');
     setBody(`
-      <div class="limo-v2-card">
-        <h3>جهان ارتباطات لیمو</h3>
-        <p class="limo-v2-muted">اتاق‌های عمومی را بر اساس موضوع، زبان و نوع گفتگو پیدا کن. عضویت در اتاق عمومی اختیاری است.</p>
-        <input class="limo-v2-input" id="world-query" placeholder="جستجوی اتاق یا موضوع..." oninput="LimoV2.filterWorld()">
-        <div class="limo-v2-actions">
-          <button class="limo-v2-btn" onclick="LimoV2.openCreateRoom()"><i class="fa-solid fa-plus"></i> ساخت اتاق</button>
-          <button class="limo-v2-btn secondary" onclick="LimoV2.loadWorld()"><i class="fa-solid fa-rotate"></i> تازه‌سازی</button>
+      <section class="world-explorer">
+        <div class="world-explorer-heading">
+          <span class="world-explorer-mark"><i class="fa-solid fa-earth-americas"></i></span>
+          <div><h3>گروه‌ها و کانال‌های عمومی</h3><p>فضای موردنظرت را پیدا کن یا بساز.</p></div>
         </div>
-      </div>
-      <div id="world-create" class="limo-v2-card" hidden>
-        <h3>ساخت فضای عمومی</h3>
-        <input id="world-name" class="limo-v2-input" maxlength="60" placeholder="نام اتاق / کانال">
-        <input id="world-topic" class="limo-v2-input" maxlength="240" placeholder="توضیح کوتاه و موضوع">
-        <select id="world-category" class="limo-v2-select"><option value="general">عمومی</option><option value="technology">فناوری</option><option value="education">آموزش</option><option value="games">بازی</option><option value="culture">فرهنگ و هنر</option><option value="science">علم</option><option value="support">پشتیبانی</option></select>
-        <select id="world-kind" class="limo-v2-select"><option value="chat">گروه گفتگو</option><option value="channel">کانال یک‌طرفه</option><option value="voice">اتاق صوتی (فعلاً لابی متنی)</option></select>
-        <div class="limo-v2-actions"><button class="limo-v2-btn" onclick="LimoV2.createRoom()">ایجاد اتاق</button><button class="limo-v2-btn secondary" onclick="LimoV2.closeCreateRoom()">انصراف</button></div>
-      </div>
-      <div id="world-list">${empty('در حال دریافت اتاق‌های عمومی...')}</div>
+        <label class="world-search"><i class="fa-solid fa-magnifying-glass"></i><input id="world-query" type="search" placeholder="جستجوی نام یا موضوع..." oninput="LimoV2.filterWorld()"></label>
+        <div class="world-explorer-actions">
+          <button class="limo-v2-btn" onclick="LimoV2.openCreateRoom()"><i class="fa-solid fa-plus"></i> ساخت گروه یا کانال</button>
+          <button class="world-refresh" type="button" aria-label="تازه‌سازی" title="تازه‌سازی" onclick="LimoV2.loadWorld()"><i class="fa-solid fa-rotate"></i></button>
+        </div>
+      </section>
+      <section id="world-create" class="limo-v2-card world-create-card" hidden>
+        <div class="world-create-heading"><h3>ساخت گروه یا کانال</h3><button type="button" class="world-close-create" aria-label="بستن" onclick="LimoV2.closeCreateRoom()"><i class="fa-solid fa-xmark"></i></button></div>
+        <label class="world-field-label" for="world-name">نام</label>
+        <input id="world-name" class="limo-v2-input" maxlength="60" placeholder="نام گروه یا کانال">
+        <label class="world-field-label" for="world-kind">نوع</label>
+        <select id="world-kind" class="limo-v2-select"><option value="chat">گروه گفتگو</option><option value="channel">کانال یک‌طرفه</option><option value="voice">اتاق صوتی (لابی متنی)</option></select>
+        <details class="world-create-advanced">
+          <summary>توضیحات و دسته‌بندی (اختیاری)</summary>
+          <input id="world-topic" class="limo-v2-input" maxlength="240" placeholder="توضیح کوتاه">
+          <select id="world-category" class="limo-v2-select"><option value="general">عمومی</option><option value="technology">فناوری</option><option value="education">آموزش</option><option value="games">بازی</option><option value="culture">فرهنگ و هنر</option><option value="science">علم</option><option value="support">پشتیبانی</option></select>
+        </details>
+        <div class="world-create-actions"><button class="limo-v2-btn" onclick="LimoV2.createRoom()">ایجاد</button><button class="limo-v2-btn secondary" onclick="LimoV2.closeCreateRoom()">انصراف</button></div>
+      </section>
+      <div id="world-list" class="world-room-list">${empty('در حال دریافت گروه‌ها و کانال‌ها...')}</div>
     `);
     loadWorld();
   }
@@ -175,13 +182,14 @@
       root.innerHTML = '';
       if (!rooms?.length) { root.innerHTML = empty('هنوز اتاق عمومی ساخته نشده است. اولین اتاق را بساز.'); return; }
       rooms.forEach(room => {
-        const el = document.createElement('div'); el.className = 'limo-v2-room';
-        const icon = document.createElement('div'); icon.className='avatar'; icon.textContent = room.room_kind === 'channel' ? '▣' : room.room_kind === 'voice' ? '◉' : '🌍';
+        const el = document.createElement('article'); el.className = 'limo-v2-room world-room-row';
+        const icon = document.createElement('span'); icon.className='world-room-icon '+(room.room_kind==='channel'?'is-channel':''); icon.innerHTML=room.room_kind==='channel'?'<i class="fa-solid fa-bullhorn"></i>':'<i class="fa-solid fa-users"></i>';
         const info = document.createElement('div'); info.className='info';
         const title = document.createElement('b'); title.textContent = room.name + (room.is_verified ? ' ✓' : '');
-        const sub = document.createElement('small'); sub.textContent = `${room.topic || 'بدون توضیح'} · ${room.category || 'عمومی'} · ${room.room_kind === 'channel' ? 'کانال' : room.room_kind === 'voice' ? 'اتاق صوتی' : 'گروه'}`;
-        info.append(title,sub);
-        const action = document.createElement('button'); action.className='limo-v2-btn' ; action.textContent = joined.has(room.id) ? 'ورود' : 'عضویت';
+        const sub = document.createElement('small'); sub.textContent = room.topic || 'بدون توضیح';
+        const type = document.createElement('span'); type.className='world-room-type'; type.textContent=room.room_kind==='channel'?'کانال':room.room_kind==='voice'?'اتاق صوتی':'گروه';
+        info.append(title,sub,type);
+        const action = document.createElement('button'); action.className='limo-v2-btn world-room-join'; action.textContent = joined.has(room.id) ? 'ورود' : 'عضویت';
         action.onclick = () => openRoom(room, joined.has(room.id));
         el.append(icon,info,action); root.append(el);
       });
@@ -227,13 +235,29 @@
     featureHeader(room.name);
     const mayPost=room.room_kind!=='channel'||['owner','moderator'].includes(activeRoomRole);
     setBody(`
-      <div class="limo-v2-card">
-        <div class="limo-v2-actions"><button class="limo-v2-btn secondary" onclick="LimoV2.renderWorld()"><i class="fa-solid fa-arrow-right"></i> بازگشت</button><button class="limo-v2-btn secondary" onclick="LimoV2.leaveRoom()">خروج از اتاق</button></div>
-        <h3>${esc(room.name)}</h3><p class="limo-v2-muted">${esc(room.topic||'اتاق عمومی لیموچت')} · ${esc(room.category||'عمومی')}</p>
-        ${room.room_kind==='voice' ? '<div class="limo-v2-note">این اتاق در نسخه فعلی لابی متنی است. تماس صوتی چندنفره برای انتشار عمومی به SFU و سرویس TURN پایدار نیاز دارد.</div>' : ''}
-      </div>
-      <div id="room-polls"></div><button id="room-load-older" class="limo-v2-btn secondary" style="display:none;margin:8px auto" onclick="LimoV2.loadOlderRoomMessages()">نمایش پیام‌های قدیمی‌تر</button><div id="room-messages" class="limo-v2-card" style="min-height:180px;max-height:45vh;overflow:auto"></div>
-      ${mayPost ? `<div class="limo-v2-card"><textarea id="room-text" class="limo-v2-textarea" maxlength="10000" placeholder="پیام در اتاق عمومی..."></textarea><div class="room-expiry-popover" id="room-expiry-popover" hidden><div class="expiry-popover-head"><div><b>ماندگاری پیام</b><br><small>برای انتخاب مدت، دکمه ارسال را نگه دار</small></div><button class="icon-btn" type="button" onclick="LimoV2.closeRoomExpiryMenu()" aria-label="بستن"><i class="fa-solid fa-xmark"></i></button></div><div class="expiry-options" id="room-expiry-options"></div></div><div class="limo-v2-actions"><select id="room-expiry" class="limo-v2-select" aria-label="عمر پیام" hidden><option value="0">ماندگار</option><option value="5">۵ ثانیه</option><option value="10">۱۰ ثانیه</option><option value="30">۳۰ ثانیه</option><option value="60">۱ دقیقه</option><option value="300">۵ دقیقه</option><option value="3600">۱ ساعت</option><option value="86400">۱ روز</option><option value="604800">۷ روز</option><option value="2592000">۳۰ روز</option></select><button class="limo-v2-btn room-send-button" id="room-send-button" onclick="LimoV2.handleRoomSendClick(event)" onpointerdown="LimoV2.beginRoomExpiryHold(event)" onpointerup="LimoV2.endRoomExpiryHold(event)" onpointercancel="LimoV2.cancelRoomExpiryHold()" onpointerleave="LimoV2.cancelRoomExpiryHold()" oncontextmenu="return false"><i class="fa-solid fa-paper-plane"></i> ارسال متن <span class="room-expiry-label" id="room-expiry-label">ماندگار</span></button>${room.room_kind==='channel' ? '' : '<button class="limo-v2-btn secondary" onclick="LimoV2.toggleRoomVoice()"><i class="fa-solid fa-microphone"></i> ارسال ویس</button>'}<button class="limo-v2-btn secondary" onclick="LimoV2.chooseRoomMedia('image')"><i class="fa-regular fa-image"></i> عکس (Premium)</button><button class="limo-v2-btn secondary" onclick="LimoV2.chooseRoomMedia('video')"><i class="fa-solid fa-video"></i> فیلم (Premium)</button><button class="limo-v2-btn secondary" onclick="LimoV2.createPoll()"><i class="fa-solid fa-square-poll-vertical"></i> نظرسنجی</button></div><input id="room-image-file" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="LimoV2.uploadRoomMedia(event,'image')"><input id="room-video-file" type="file" accept="video/mp4,video/webm,video/quicktime" hidden onchange="LimoV2.uploadRoomMedia(event,'video')"><div class="limo-v2-note">عمر پیام از گزینه ماندگار تا ۳۰ روز قابل انتخاب است؛ برای تغییر، دکمه ارسال متن را نگه دار. ارسال ویس برای همه کاربران فعال است؛ ارسال عکس و فیلم همچنان مخصوص اشتراک ویژه است.</div></div>` : '<div class="limo-v2-note">این کانال فقط برای مدیران قابل ارسال است. پیام‌ها برای اعضا قابل مشاهده‌اند.</div>'}
+      <section class="world-room-page">
+        <header class="world-room-header">
+          <button type="button" class="world-room-back" onclick="LimoV2.renderWorld()" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button>
+          <div class="world-room-heading"><b>${esc(room.name)}</b><small>${room.room_kind==='channel'?'کانال':room.room_kind==='voice'?'اتاق صوتی':'گروه'} · ${esc(room.topic||'گفتگوی عمومی')}</small></div>
+          <button type="button" class="world-room-exit" onclick="LimoV2.leaveRoom()">خروج</button>
+        </header>
+        ${room.room_kind==='voice' ? '<div class="world-room-notice">این اتاق در حال حاضر به‌صورت لابی متنی فعالیت می‌کند.</div>' : ''}
+        <div id="room-polls" class="world-room-polls"></div>
+        <button id="room-load-older" class="world-room-load-more" style="display:none" onclick="LimoV2.loadOlderRoomMessages()">پیام‌های قدیمی‌تر</button>
+        <div id="room-messages" class="world-room-messages"></div>
+        ${mayPost ? `<section class="world-room-composer">
+          <textarea id="room-text" class="world-room-input" maxlength="10000" rows="1" placeholder="${room.room_kind==='channel'?'پیام کانال را بنویسید…':'پیام گروه را بنویسید…'}"></textarea>
+          <div class="room-expiry-popover world-room-expiry" id="room-expiry-popover" hidden><div class="expiry-popover-head"><div><b>ماندگاری پیام</b><br><small>برای تغییر، دکمه ارسال را نگه دار</small></div><button class="icon-btn" type="button" onclick="LimoV2.closeRoomExpiryMenu()" aria-label="بستن"><i class="fa-solid fa-xmark"></i></button></div><div class="expiry-options" id="room-expiry-options"></div></div>
+          <select id="room-expiry" aria-label="عمر پیام" hidden><option value="0">ماندگار</option><option value="5">۵ ثانیه</option><option value="10">۱۰ ثانیه</option><option value="30">۳۰ ثانیه</option><option value="60">۱ دقیقه</option><option value="300">۵ دقیقه</option><option value="3600">۱ ساعت</option><option value="86400">۱ روز</option><option value="604800">۷ روز</option><option value="2592000">۳۰ روز</option></select>
+          <div class="world-room-actions">
+            <button class="limo-v2-btn room-send-button" id="room-send-button" onclick="LimoV2.handleRoomSendClick(event)" onpointerdown="LimoV2.beginRoomExpiryHold(event)" onpointerup="LimoV2.endRoomExpiryHold(event)" onpointercancel="LimoV2.cancelRoomExpiryHold()" onpointerleave="LimoV2.cancelRoomExpiryHold()" oncontextmenu="return false"><i class="fa-solid fa-paper-plane"></i> ارسال <small id="room-expiry-label">ماندگار</small></button>
+            ${room.room_kind==='channel' ? '' : '<button type="button" class="world-room-voice" onclick="LimoV2.toggleRoomVoice()" aria-label="ارسال ویس"><i class="fa-solid fa-microphone"></i></button>'}
+            <details class="world-room-more"><summary aria-label="امکانات بیشتر"><i class="fa-solid fa-plus"></i></summary><div class="world-room-more-menu"><button type="button" onclick="LimoV2.chooseRoomMedia('image')"><i class="fa-regular fa-image"></i> عکس · Premium</button><button type="button" onclick="LimoV2.chooseRoomMedia('video')"><i class="fa-solid fa-video"></i> فیلم · Premium</button><button type="button" onclick="LimoV2.createPoll()"><i class="fa-solid fa-square-poll-vertical"></i> نظرسنجی</button></div></details>
+          </div>
+          <input id="room-image-file" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="LimoV2.uploadRoomMedia(event,'image')">
+          <input id="room-video-file" type="file" accept="video/mp4,video/webm,video/quicktime" hidden onchange="LimoV2.uploadRoomMedia(event,'video')">
+        </section>` : '<div class="channel-readonly-banner world-channel-readonly"><i class="fa-solid fa-bullhorn"></i><span>فقط مدیران کانال می‌توانند پیام منتشر کنند.</span></div>'}
+      </section>
     `);
     await Promise.all([loadRoomMessages(),loadRoomPolls()]);
     roomChannel=db.channel(`limo-room-${room.id}-${Math.random().toString(36).slice(2,8)}`)
