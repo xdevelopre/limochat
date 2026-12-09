@@ -967,7 +967,7 @@
 
   // ------------------------- PROFILE STORIES AND POSTS -------------------------
   const PROFILE_CONTENT_BUCKET='limo-profile-content';
-  let profileStoryRows=[],profilePostRows=[],profileContentChannel=null,profileContentEpoch=0,profileStoryTimer=null,profileStoryIndex=0;
+  let profileStoryRows=[],profilePostRows=[],profileInteractionRows=[],profileContentChannel=null,profileContentEpoch=0,profileStoryTimer=null,profileStoryIndex=0;
   const profileComposerObjectUrls={story:null,post:null};
   async function profileContentMediaUrl(path,expiresAt){
     if(!path)return '';
@@ -1060,6 +1060,10 @@
   }
   async function openProfileStory(id){
     const index=profileStoryRows.findIndex(row=>row.id===id);if(index<0)return;profileStoryIndex=index;
+    const storyRow=profileStoryRows[index],viewerId=user()?.uid;
+    if(storyRow?.user_id&&viewerId&&storyRow.user_id!==viewerId&&storyRow.visibility==='public'){
+      void db.from('limo_profile_content_interactions').insert({content_id:storyRow.id,user_id:viewerId,interaction_type:'view',body:null}).then(({error})=>{if(error&&error.code!=='23505')console.warn('Story view tracking:',error.message);});
+    }
     const viewer=$('profile-story-viewer');if(!viewer)return;document.body.append(viewer);viewer.hidden=false;viewer.setAttribute('aria-hidden','false');
     const media=$('profile-story-media'),caption=$('profile-story-caption'),date=$('profile-story-date'),owner=$('profile-story-owner');
     const row=profileStoryRows[index];
@@ -1101,6 +1105,50 @@
       button.append(ring,label);button.onclick=()=>void openProfileStory(row.id);root.append(button);
     });
   }
+  function profileInteractionsFor(contentId,type){
+    return profileInteractionRows.filter(item=>item.content_id===contentId&&(!type||item.interaction_type===type));
+  }
+  async function toggleProfilePostLike(row){
+    const me=user();if(!me?.uid||!row?.id||row.user_id===me.uid)return;
+    const existing=profileInteractionsFor(row.id,'like').find(item=>item.user_id===me.uid);
+    try{
+      if(existing){
+        const {error}=await db.from('limo_profile_content_interactions').delete().eq('id',existing.id).eq('user_id',me.uid);
+        if(error)throw error;
+      }else{
+        const {error}=await db.from('limo_profile_content_interactions').insert({content_id:row.id,user_id:me.uid,interaction_type:'like',body:null});
+        if(error&&error.code!=='23505')throw error;
+      }
+      await refreshProfileInteractions();
+      const root=$('profile-posts-list')||$('limo-public-posts');
+      if(root)await renderProfilePostList(root.id,root.id==='profile-posts-list');
+    }catch(error){toast('ثبت پسند ناموفق بود: '+(error?.message||'خطای نامشخص'));}
+  }
+  async function submitProfilePostComment(row,textarea,button){
+    const me=user(),body=String(textarea?.value||'').trim();
+    if(!me?.uid||!row?.id)return;
+    if(!body)return toast('متن دیدگاه را بنویس.');
+    if(body.length>1000)return toast('دیدگاه حداکثر ۱۰۰۰ نویسه است.');
+    if(button){button.disabled=true;button.textContent='در حال ارسال…';}
+    try{
+      const {error}=await db.from('limo_profile_content_interactions').insert({content_id:row.id,user_id:me.uid,interaction_type:'comment',body});
+      if(error)throw error;
+      textarea.value='';
+      await refreshProfileInteractions();
+      const root=$('profile-posts-list')||$('limo-public-posts');
+      if(root)await renderProfilePostList(root.id,root.id==='profile-posts-list');
+    }catch(error){toast('ارسال دیدگاه ناموفق بود: '+(error?.message||'خطای نامشخص'));}
+    finally{if(button){button.disabled=false;button.textContent='ارسال';}}
+  }
+  async function refreshProfileInteractions(){
+    const ids=[...profileStoryRows,...profilePostRows].map(row=>row.id).filter(Boolean);
+    if(!ids.length){profileInteractionRows=[];return;}
+    const {data,error}=await db.from('limo_profile_content_interactions')
+      .select('id,content_id,user_id,interaction_type,body,created_at')
+      .in('content_id',ids).order('created_at',{ascending:true}).limit(1200);
+    if(error)throw error;
+    profileInteractionRows=data||[];
+  }
   async function renderProfilePostList(rootId,canDelete){
     const root=$(rootId);if(!root)return;root.replaceChildren();
     if(!profilePostRows.length){const empty=document.createElement('div');empty.className='profile-content-empty';empty.textContent=canDelete?'هنوز پستی منتشر نکرده‌ای.':'هنوز پستی منتشر نشده است.';root.append(empty);return;}
@@ -1124,9 +1172,37 @@
       }
       const foot=document.createElement('div');foot.className='profile-post-foot';
       const visibility=document.createElement('span');visibility.className='profile-post-visibility';
-      visibility.innerHTML=row.visibility==='public'?'<i class="fa-solid fa-earth-americas"></i> عمومی':'<i class="fa-solid fa-lock"></i> فقط من';foot.append(visibility);
-      if(canDelete&&row.user_id===user()?.uid){const remove=document.createElement('button');remove.type='button';remove.className='profile-content-delete';remove.innerHTML='<i class="fa-solid fa-trash-can"></i> حذف پست';remove.onclick=()=>void deleteProfileContent(row);foot.append(remove);}
-      card.append(foot);root.append(card);
+      visibility.innerHTML=row.visibility==='public'?'<i class="fa-solid fa-earth-americas"></i> عمومی':'<i class="fa-solid fa-lock"></i> فقط من';
+      const likes=profileInteractionsFor(row.id,'like'),comments=profileInteractionsFor(row.id,'comment'),me=user();
+      const liked=!!likes.find(item=>item.user_id===me?.uid);
+      const social=document.createElement('div');social.className='profile-post-social';
+      const like=document.createElement('button');like.type='button';like.className='profile-post-like'+(liked?' is-liked':'');like.setAttribute('aria-pressed',String(liked));like.innerHTML='<i class="fa-'+(liked?'solid':'regular')+' fa-heart"></i><span>'+likes.length.toLocaleString('fa-IR')+'</span>';like.title=liked?'برداشتن پسند':'پسندیدن پست';
+      like.onclick=()=>void toggleProfilePostLike(row);
+      const commentToggle=document.createElement('button');commentToggle.type='button';commentToggle.className='profile-post-comment-toggle';commentToggle.innerHTML='<i class="fa-regular fa-comment"></i><span>'+comments.length.toLocaleString('fa-IR')+'</span>';commentToggle.title='دیدگاه‌ها';
+      social.append(like,commentToggle);foot.append(visibility,social);
+      if(canDelete&&row.user_id===me?.uid){const remove=document.createElement('button');remove.type='button';remove.className='profile-content-delete';remove.innerHTML='<i class="fa-solid fa-trash-can"></i> حذف پست';remove.onclick=()=>void deleteProfileContent(row);foot.append(remove);}
+      card.append(foot);
+      const commentPanel=document.createElement('div');commentPanel.className='profile-post-comments';commentPanel.hidden=true;
+      const commentList=document.createElement('div');commentList.className='profile-post-comment-list';
+      comments.slice(-8).forEach(item=>{
+        const comment=document.createElement('div');comment.className='profile-post-comment';
+        const commentAuthor=document.createElement('b');commentAuthor.textContent=item.user_id===row.user_id?'صاحب پست':item.user_id===me?.uid?'شما':'کاربر';
+        const commentBody=document.createElement('p');commentBody.textContent=item.body||'';
+        comment.append(commentAuthor,commentBody);
+        if(item.user_id===me?.uid||row.user_id===me?.uid){
+          const removeComment=document.createElement('button');removeComment.type='button';removeComment.className='profile-comment-delete';removeComment.textContent='حذف';
+          removeComment.onclick=async()=>{try{const {error}=await db.from('limo_profile_content_interactions').delete().eq('id',item.id);if(error)throw error;await refreshProfileInteractions();const target=$('profile-posts-list')||$('limo-public-posts');if(target)await renderProfilePostList(target.id,target.id==='profile-posts-list');}catch(error){toast('حذف دیدگاه ناموفق بود: '+(error?.message||''));}};
+          comment.append(removeComment);
+        }
+        commentList.append(comment);
+      });
+      if(!comments.length){const emptyComment=document.createElement('small');emptyComment.className='profile-comments-empty';emptyComment.textContent='هنوز دیدگاهی ثبت نشده است.';commentList.append(emptyComment);}
+      const form=document.createElement('form');form.className='profile-post-comment-form';
+      const textarea=document.createElement('textarea');textarea.rows=1;textarea.maxLength=1000;textarea.placeholder='دیدگاه خود را بنویسید…';textarea.setAttribute('aria-label','متن دیدگاه');
+      const submit=document.createElement('button');submit.type='submit';submit.textContent='ارسال';
+      form.append(textarea,submit);form.addEventListener('submit',event=>{event.preventDefault();void submitProfilePostComment(row,textarea,submit);});
+      commentPanel.append(commentList,form);commentToggle.onclick=()=>{commentPanel.hidden=!commentPanel.hidden;if(!commentPanel.hidden)textarea.focus();};
+      card.append(commentPanel);root.append(card);
     }
   }
   async function loadProfileContent(ownerId,canManage,storyRoot,postRoot){
@@ -1145,6 +1221,7 @@
       const status=$('profile-content-status');if(status){status.textContent=message;status.classList.add('is-error');status.hidden=false;}else{const root=$(storyRoot);if(root)root.textContent=message;}return;
     }
     profileStoryRows=stories.data||[];profilePostRows=posts.data||[];
+    try{await refreshProfileInteractions();}catch(error){profileInteractionRows=[];console.warn('Profile social interactions unavailable:',error.message);}
     renderProfileStoryList(storyRoot,canManage);await renderProfilePostList(postRoot,canManage);
   }
   async function saveProfileContent(type){
