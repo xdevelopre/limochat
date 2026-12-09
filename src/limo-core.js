@@ -3124,8 +3124,13 @@ window.applyChatWallpaper=()=>{const root=$('messages');if(!root)return;let data
 window.pickChatWallpaper=()=>{if(!currentChatId||!currentUserData?.uid)return showToast('ابتدا یک گفتگو را باز کنید.');const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.onchange=()=>{const file=input.files?.[0];if(!file)return;if(file.size>8*1024*1024||!/^image\/(jpeg|png|webp)$/.test(file.type))return showToast('تصویر باید JPG، PNG یا WebP و حداکثر ۸ مگابایت باشد.');const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);const scale=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);let q=.72,data=canvas.toDataURL('image/jpeg',q);while(data.length>480000&&q>.42){q-=.08;data=canvas.toDataURL('image/jpeg',q);}if(data.length>480000)return showToast('تصویر بزرگ است؛ تصویر کوچک‌تری انتخاب کنید.');try{const k=chatWallpaperKey();if(!k)throw Error('گفتگو تغییر کرده است.');localStorage.setItem(k,data);applyChatWallpaper();showToast('پس‌زمینه اختصاصی گفتگو ذخیره شد.');}catch{showToast('فضای ذخیره‌سازی مرورگر کافی نیست.');}};img.onerror=()=>{URL.revokeObjectURL(url);showToast('خواندن تصویر ناموفق بود.');};img.src=url;};input.click();};
 window.clearChatWallpaper=()=>{const k=chatWallpaperKey();if(!k)return;localStorage.removeItem(k);applyChatWallpaper();showToast('پس‌زمینه گفتگو حذف شد.');};
 function communityInviteHref(row){
- const url=new URL('./',location.href);url.searchParams.set('join',row.invite_code||'');return url.href;
+ const url=new URL('https://xdevelopre.github.io/limochat/');url.searchParams.set('join',row.invite_code||'');return url.href;
 }
+window.shareLimoLink=async(url,title='Limo Chat',text='برای ادامه در Limo Chat باز کنید.')=>{
+ const payload={title,text,url:String(url)};
+ try{if(navigator.share&&(!navigator.canShare||navigator.canShare(payload))){await navigator.share(payload);return true;}if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(String(url));showToast('لینک کپی شد؛ می‌توانید آن را ارسال کنید.');return true;}const input=document.createElement('textarea');input.value=String(url);input.style.position='fixed';input.style.opacity='0';document.body.append(input);input.select();const ok=document.execCommand('copy');input.remove();if(!ok)throw new Error('COPY_FAILED');showToast('لینک کپی شد؛ می‌توانید آن را ارسال کنید.');return true;}catch(error){if(error?.name==='AbortError')return false;console.warn('Share Limo link:',error);showToast('اشتراک‌گذاری انجام نشد.');return false;}
+};
+window.openLimoAndroidApp=(url)=>{const target=new URL(String(url),location.href);if(target.origin!=='https://xdevelopre.github.io')return window.open(target.href,'_blank','noopener');location.href='intent://xdevelopre.github.io'+target.pathname+target.search+target.hash+'#Intent;scheme=https;package=com.xdeveloper.limochat;S.browser_fallback_url='+encodeURIComponent(target.href)+';end';};
 async function hydrateCommunityAvatars(rows){
  const targets=(rows||[]).filter(row=>['group','channel'].includes(row.chatKind)&&row.avatarPath&&!row.avatarUrl);
  if(!targets.length)return;
@@ -3205,9 +3210,7 @@ function renderCommunityInfo(){
    overlay.querySelector('[data-info-mute] i').className=wasMuted?'fa-solid fa-bell-slash':'fa-solid fa-bell';
    showToast(wasMuted?'اعلان‌های گفتگو فعال شد.':'گفتگو بی‌صدا شد.');
   };
- overlay.querySelector('[data-info-invite]').onclick=async()=>{
-  try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(invite);showToast('لینک دعوت کپی شد.');}else{const input=document.createElement('textarea');input.value=invite;document.body.append(input);input.select();document.execCommand('copy');input.remove();showToast('لینک دعوت کپی شد.');}}catch{showToast('کپی لینک انجام نشد.');}
- };
+ overlay.querySelector('[data-info-invite]').onclick=()=>void window.shareLimoLink(invite,'دعوت به '+noun+' '+row.name,'برای پیوستن به '+noun+' «'+row.name+'» از لینک زیر استفاده کن:');
  overlay.querySelector('[data-info-add]')?.addEventListener('click',()=>void renderCommunityAddMembers());
  overlay.querySelector('[data-info-edit]')?.addEventListener('click',()=>renderCommunityEditForm());
  overlay.querySelector('[data-info-leave]').onclick=()=>void leaveCurrentCommunity();
