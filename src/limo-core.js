@@ -199,7 +199,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.18', buildId: '22218-inbox-scroll-fix-r1' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.19', buildId: '22219-gapgpt-ai-r1' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -511,7 +511,7 @@ window.LimoPerformanceDiagnostics = {
   snapshot: () => ({modules:limoModuleLoadHistory.map(item=>({...item})),longTasks:limoLongTaskHistory.map(item=>({...item})),longTaskSupported:limoLongTaskSupported})
 };
 const limoModuleDefinitions = {
-  core: { file: './limo-v2.js?build=22218-inbox-scroll-fix-r1', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
+  core: { file: './limo-v2.js?build=22219-gapgpt-ai-r1', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
   workspace: { file: './limo-v2-14.js?build=22201-workspace-retry', global: 'LimoV214', label: 'فضای کاری' },
   roadmap: { file: './limo-v2-17-5.js?build=21806-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
   appcenter: { file: './limo-app-center.js?build=22207-scheduled-ads-editor-orientation', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
@@ -4070,11 +4070,31 @@ async function addBotMessage(text, fromMe) {
   botMessages.push({ id: data.id, text: data.text, senderId: fromMe ? currentUserData.uid : 'bot', senderName: fromMe ? currentUserData.displayName : 'لیمو بات', createdAt: data.created_at });
   botMessages = botMessages.slice(-150); renderBotMessages();
   if (fromMe) {
-    setTimeout(async () => {
-      const answer = botReply(text);
+    void (async () => {
+      let answer = '';
+      try {
+        const history = botMessages.slice(-16).map(item => ({
+          role: item.senderId === currentUserData.uid ? 'user' : 'assistant',
+          content: String(item.text || '').slice(0, 5000)
+        }));
+        const { data, error } = await supabase.functions.invoke('limo-ai', { body: { messages: history } });
+        if (error) throw error;
+        answer = String(data?.answer || '').trim();
+        if (!answer) throw new Error(data?.error || 'پاسخ خالی از سرویس دریافت شد.');
+      } catch (error) {
+        console.error('Limo Bot AI request failed:', error);
+        answer = 'فعلاً نتوانستم به هوش مصنوعی وصل شوم. لطفاً چند لحظه دیگر تلاش کن. اگر این خطا ادامه داشت، مدیر باید اتصال GapGPT را در تنظیمات امن سرور بررسی کند.';
+      }
       const { data: answerRow, error: answerError } = await supabase.from('bot_messages').insert({ user_id: currentUserData.uid, sender_role: 'bot', text: answer }).select('*').single();
-      if (!answerError && answerRow) { botMessages.push({ id: answerRow.id, text: answerRow.text, senderId: 'bot', senderName: 'لیمو بات', createdAt: answerRow.created_at }); botMessages = botMessages.slice(-150); renderBotMessages(); }
-    }, 450);
+      if (!answerError && answerRow) {
+        botMessages.push({ id: answerRow.id, text: answerRow.text, senderId: 'bot', senderName: 'لیمو بات', createdAt: answerRow.created_at });
+        botMessages = botMessages.slice(-150);
+        renderBotMessages();
+      } else {
+        console.warn('Limo Bot reply could not be saved:', answerError);
+        showToast('پاسخ لیمو تولید شد اما ذخیره نشد.');
+      }
+    })();
   }
 }
 function botReply(text) {
