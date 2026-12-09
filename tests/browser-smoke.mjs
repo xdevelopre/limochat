@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const baseURL = process.env.LIMO_TEST_URL || 'https://xdevelopre.github.io/limochat/';
 const artifactDir = path.resolve('browser-test-artifacts');
-const expectedRelease = '2.22.9';
+const expectedRelease = '2.22.17';
 fs.mkdirSync(artifactDir, { recursive: true });
 
 const scenarios = [
@@ -87,6 +87,32 @@ try {
 
       const appWidth = await page.locator('#app').evaluate(el => Math.round(el.getBoundingClientRect().width));
       check('app canvas fits the tested viewport', appWidth <= scenario.viewport.width + 1, `app width ${appWidth}, viewport ${scenario.viewport.width}`);
+
+      const inboxScroll = await page.evaluate(() => {
+        const rail = document.getElementById('chat-story-strip');
+        const list = document.getElementById('chat-list');
+        const wrapper = document.getElementById('inbox-scroll-area');
+        const style = wrapper ? getComputedStyle(wrapper) : null;
+        return {
+          wrapperExists: !!wrapper,
+          storyInsideWrapper: !!rail && rail.parentElement === wrapper,
+          listInsideWrapper: !!list && list.parentElement === wrapper,
+          verticalOverflow: style?.overflowY || '',
+          listOwnOverflow: list ? getComputedStyle(list).overflowY : ''
+        };
+      });
+      check('story rail and chat list share the same vertical scrolling surface',
+        inboxScroll.wrapperExists && inboxScroll.storyInsideWrapper && inboxScroll.listInsideWrapper &&
+        ['auto','scroll'].includes(inboxScroll.verticalOverflow) && inboxScroll.listOwnOverflow === 'visible',
+        JSON.stringify(inboxScroll));
+      const voiceControl = await page.evaluate(() => {
+        const button = document.getElementById('voice-record-button');
+        return { exists: !!button, label: button?.getAttribute('aria-label') || '' };
+      });
+      check('voice composer exposes the tap-to-toggle and hold-to-send recording control',
+        voiceControl.exists && voiceControl.label.includes('لمس برای شروع یا پایان ویس'),
+        JSON.stringify(voiceControl));
+
 
       if (boot.ready && boot.core) {
         const backend = await page.evaluate(async () => {
