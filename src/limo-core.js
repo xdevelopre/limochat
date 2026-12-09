@@ -549,14 +549,17 @@ async function offerLimoAssistantMessage(recipientQuery,message) {
 }
 function renderLimoAssistantDraft(contact,message) {
   limoAssistantPending={contact,message};
-  const wrap=document.createElement('div');wrap.className='limo-ai-assistant-action';
-  const heading=document.createElement('b');heading.textContent='شرح عملیات آماده اجرا';
-  const operation=document.createElement('div');operation.textContent='عملیات: باز کردن گفتگوی خصوصی با «'+String(contact.name||'کاربر لیمو')+'» و ارسال پیام در همان گفتگوی لیمو.';
-  const destination=document.createElement('div');destination.textContent='مخاطب: '+String(contact.name||'کاربر لیمو')+(contact.username?' · @'+String(contact.username):'');
-  const body=document.createElement('p');body.textContent=message;
-  const note=document.createElement('small');note.textContent='با موافقت، عملیات بالا بدون پرسش دوم اجرا می‌شود. اگر مخاطب قابل‌دسترسی نباشد یا ارسال با خطا روبه‌رو شود، پیام ارسال‌شده تلقی نمی‌شود.';
-  const send=document.createElement('button');send.type='button';send.className='limo-ai-assistant-confirm';send.textContent='موافقت و انجام عملیات';
-  send.addEventListener('click',confirmLimoAssistantSend);wrap.append(heading,operation,destination,body,note,send);
+  const wrap=document.createElement('section');wrap.className='limo-ai-assistant-action';wrap.setAttribute('aria-label','پیش‌نمایش عملیات ارسال پیام');
+  const heading=document.createElement('div');heading.className='limo-ai-action-heading';heading.innerHTML='<i class="fa-solid fa-paper-plane"></i><span>پیش‌نمایش ارسال پیام</span>';
+  const destination=document.createElement('div');destination.className='limo-ai-action-recipient';
+  const recipientName=document.createElement('strong');recipientName.textContent=String(contact.name||'کاربر لیمو');
+  const recipientHandle=document.createElement('small');recipientHandle.textContent=contact.username?'@'+String(contact.username):'گفتگوی خصوصی';destination.append(recipientName,recipientHandle);
+  const body=document.createElement('div');body.className='limo-ai-action-message';body.textContent=message;
+  const note=document.createElement('small');note.className='limo-ai-action-note';note.textContent='با تأیید شما، همین متن برای مخاطب بالا در گفتگوی خصوصی لیمو ارسال می‌شود.';
+  const actions=document.createElement('div');actions.className='limo-ai-action-buttons';
+  const cancel=document.createElement('button');cancel.type='button';cancel.className='limo-ai-action-cancel';cancel.textContent='انصراف';cancel.addEventListener('click',()=>{limoAssistantPending=null;wrap.remove();});
+  const send=document.createElement('button');send.type='button';send.className='limo-ai-assistant-confirm';send.innerHTML='<i class="fa-solid fa-check"></i><span>تأیید و ارسال</span>';send.addEventListener('click',confirmLimoAssistantSend);
+  actions.append(cancel,send);wrap.append(heading,destination,body,note,actions);
   $('limo-ai-assistant-log')?.appendChild(wrap);const log=$('limo-ai-assistant-log');if(log)log.scrollTop=log.scrollHeight;
 }
 let limoAssistantActionInProgress=false;
