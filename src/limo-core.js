@@ -199,7 +199,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.21', buildId: '22221-ai-chat-assistant-scroll-r2' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.22', buildId: '22222-ai-assistant-inapp-consent-r1' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
@@ -357,17 +357,23 @@ async function offerLimoAssistantMessage(recipientQuery,message) {
 function renderLimoAssistantDraft(contact,message) {
   limoAssistantPending={contact,message};
   const wrap=document.createElement('div');wrap.className='limo-ai-assistant-action';
-  const heading=document.createElement('b');heading.textContent='پیش‌نویس آماده بررسی';
-  const destination=document.createElement('div');destination.textContent='مخاطب: '+String(contact.name||'کاربر لیمو');
+  const heading=document.createElement('b');heading.textContent='شرح عملیات آماده اجرا';
+  const operation=document.createElement('div');operation.textContent='عملیات: باز کردن گفتگوی خصوصی با «'+String(contact.name||'کاربر لیمو')+'» و ارسال پیام در همان گفتگوی لیمو.';
+  const destination=document.createElement('div');destination.textContent='مخاطب: '+String(contact.name||'کاربر لیمو')+(contact.username?' · @'+String(contact.username):'');
   const body=document.createElement('p');body.textContent=message;
-  const send=document.createElement('button');send.type='button';send.className='limo-ai-assistant-confirm';send.textContent='تأیید مخاطب و ادامه ارسال';
-  send.addEventListener('click',confirmLimoAssistantSend);wrap.append(heading,destination,body,send);
+  const note=document.createElement('small');note.textContent='با موافقت، عملیات بالا بدون پرسش دوم اجرا می‌شود. اگر مخاطب قابل‌دسترسی نباشد یا ارسال با خطا روبه‌رو شود، پیام ارسال‌شده تلقی نمی‌شود.';
+  const send=document.createElement('button');send.type='button';send.className='limo-ai-assistant-confirm';send.textContent='موافقت و انجام عملیات';
+  send.addEventListener('click',confirmLimoAssistantSend);wrap.append(heading,operation,destination,body,note,send);
   $('limo-ai-assistant-log')?.appendChild(wrap);const log=$('limo-ai-assistant-log');if(log)log.scrollTop=log.scrollHeight;
 }
-async function confirmLimoAssistantSend() {
-  const pending=limoAssistantPending;if(!pending||!currentUserData)return;
-  const contact=pending.contact;if(contact._device)return showToast('این مخاطب فقط در تلفن ذخیره شده و هنوز حساب لیمو ندارد.');
-  closeLimoAssistant();
+let limoAssistantActionInProgress=false;
+async function confirmLimoAssistantSend(event) {
+  const pending=limoAssistantPending;if(!pending||!currentUserData||limoAssistantActionInProgress)return;
+  const contact=pending.contact;
+  if(contact._device)return showToast('این مخاطب فقط در تلفن ذخیره شده و هنوز حساب لیمو ندارد.');
+  const actionButton=event?.currentTarget;
+  limoAssistantActionInProgress=true;
+  if(actionButton){actionButton.disabled=true;actionButton.textContent='در حال انجام عملیات…';}
   try {
     let targetUid=contact.linkedUserId||contact.otherUid||'',targetName=contact.name||'مخاطب',targetAvatar=contact.avatar||null;
     if(!targetUid&&contact.username){
@@ -386,11 +392,16 @@ async function confirmLimoAssistantSend() {
     } else throw new Error('این مخاطب هنوز به حساب لیمو متصل نشده است.');
     const input=$('message-input');if(!input)throw new Error('کادر نوشتن پیام باز نشد.');
     input.value=pending.message;window.autoResizeMessageInput?.(input);window.updateComposerActionButton?.();
-    if(!window.confirm('پیام زیر برای «'+targetName+'» ارسال شود؟\n\n'+pending.message)){
-      input.focus({preventScroll:true});showToast('پیام در کادر گفتگو آماده شد و ارسال نشد.');limoAssistantPending=null;return;
-    }
-    limoAssistantPending=null;await window.sendMessage();
-  } catch(error){console.error('Limo AI send action:',error);showToast('ارسال از طریق دستیار انجام نشد: '+(error?.message||'خطای نامشخص'));}
+    limoAssistantPending=null;
+    closeLimoAssistant();
+    await window.sendMessage();
+  } catch(error){
+    console.error('Limo AI send action:',error);
+    if(actionButton){actionButton.disabled=false;actionButton.textContent='تلاش دوباره برای انجام عملیات';}
+    showToast('عملیات دستیار انجام نشد: '+(error?.message||'خطای نامشخص'));
+  } finally {
+    limoAssistantActionInProgress=false;
+  }
 }
 
 let communityWizardState=null, communityWizardObjectUrl=null, communityDetailState=null;
@@ -680,7 +691,7 @@ window.LimoPerformanceDiagnostics = {
   snapshot: () => ({modules:limoModuleLoadHistory.map(item=>({...item})),longTasks:limoLongTaskHistory.map(item=>({...item})),longTaskSupported:limoLongTaskSupported})
 };
 const limoModuleDefinitions = {
-  core: { file: './limo-v2.js?build=22221-ai-chat-assistant-scroll-r2', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
+  core: { file: './limo-v2.js?build=22222-ai-assistant-inapp-consent-r1', global: 'LimoV2', label: 'هسته قابلیت‌ها' },
   workspace: { file: './limo-v2-14.js?build=22201-workspace-retry', global: 'LimoV214', label: 'فضای کاری' },
   roadmap: { file: './limo-v2-17-5.js?build=21806-roadmap', global: 'LimoV2175', label: 'قابلیت‌های تکمیلی' },
   appcenter: { file: './limo-app-center.js?build=22207-scheduled-ads-editor-orientation', global: 'LimoAppCenter', label: 'مرکز برنامه‌ها' },
