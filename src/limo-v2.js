@@ -967,7 +967,7 @@
 
   // ------------------------- PROFILE STORIES AND POSTS -------------------------
   const PROFILE_CONTENT_BUCKET='limo-profile-content';
-  let profileStoryRows=[],profilePostRows=[],profileInteractionRows=[],profileContentChannel=null,profileContentEpoch=0,profileStoryTimer=null,profileStoryIndex=0;
+  let profileStoryRows=[],profilePostRows=[],profileInteractionRows=[],profileContentChannel=null,profileSocialChannel=null,profileContentEpoch=0,profileStoryTimer=null,profileStoryIndex=0;
   const profileComposerObjectUrls={story:null,post:null};
   async function profileContentMediaUrl(path,expiresAt){
     if(!path)return '';
@@ -1075,7 +1075,7 @@
     else if(media){const quote=document.createElement('div');quote.className='profile-story-text';quote.textContent=row.body||'استوری';media.append(quote);}
     const remove=$('profile-story-delete');if(remove)remove.hidden=row.user_id!==user()?.uid;
     const viewCount=$('profile-story-views');
-    if(viewCount){const own=row.user_id===user()?.uid;const total=profileInteractionsFor(row.id,'view').length+(own?0:1);viewCount.textContent='بازدید '+total.toLocaleString('fa-IR');}
+    updateProfileStoryViewMetric();
     const previous=$('profile-story-step-prev'),next=$('profile-story-step-next');
     if(previous)previous.disabled=index===0;
     if(next)next.disabled=index===profileStoryRows.length-1;
@@ -1151,6 +1151,24 @@
       .in('content_id',ids).order('created_at',{ascending:true}).limit(1200);
     if(error)throw error;
     profileInteractionRows=data||[];
+  }
+  function updateProfileStoryViewMetric(){
+    const row=profileStoryRows[profileStoryIndex],node=$('profile-story-views');if(!row||!node)return;
+    const own=row.user_id===user()?.uid;
+    node.textContent='بازدید '+(profileInteractionsFor(row.id,'view').length+(own?0:1)).toLocaleString('fa-IR');
+  }
+  function watchProfileSocialInteractions(){
+    const me=user();if(!me?.uid)return;
+    if(profileSocialChannel){void db.removeChannel(profileSocialChannel);profileSocialChannel=null;}
+    profileSocialChannel=db.channel('limo-profile-social-'+me.uid)
+      .on('postgres_changes',{event:'*',schema:'public',table:'limo_profile_content_interactions'},async()=>{
+        try{
+          await refreshProfileInteractions();
+          const root=$('profile-posts-list')||$('limo-public-posts');
+          if(root)await renderProfilePostList(root.id,root.id==='profile-posts-list');
+          updateProfileStoryViewMetric();
+        }catch(error){console.warn('Profile social realtime refresh:',error.message);}
+      }).subscribe(status=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Profile social realtime status:',status);});
   }
   async function renderProfilePostList(rootId,canDelete){
     const root=$(rootId);if(!root)return;root.replaceChildren();
@@ -1321,10 +1339,12 @@
     }
     if(profileContentChannel){void db.removeChannel(profileContentChannel);profileContentChannel=null;}
     profileContentChannel=db.channel('limo-profile-content-'+me.uid).on('postgres_changes',{event:'*',schema:'public',table:'limo_profile_content',filter:'user_id=eq.'+me.uid},()=>void loadProfileContent(me.uid,true,'profile-stories-list','profile-posts-list')).subscribe();
+    watchProfileSocialInteractions();
     void loadProfileContent(me.uid,true,'profile-stories-list','profile-posts-list');
   }
   async function renderPublicProfileContent(ownerId,root){
     if(!ownerId||!root)return;
+    watchProfileSocialInteractions();
     root.innerHTML='<section class="profile-content-card"><div class="profile-content-heading"><b>استوری‌ها</b><small>استوری‌های فعال این کاربر</small></div><div class="profile-story-list" id="limo-public-stories">در حال بارگذاری…</div></section><section class="profile-content-card"><div class="profile-content-heading"><b>پست‌ها</b><small>انتشارهای پروفایل</small></div><div class="profile-posts-list" id="limo-public-posts">در حال بارگذاری…</div></section>';
     await loadProfileContent(ownerId,false,'limo-public-stories','limo-public-posts');
   }
