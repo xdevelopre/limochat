@@ -841,7 +841,7 @@
   // ----------------------------------------------------------------------  // ------------------------- LIMO AI (private, in-browser helpers) -------------------------
   function renderAI() {
     featureHeader('Limo AI · دستیار هوشمند');
-    setBody(`<div class="limo-v2-card"><h3>ابزارهای هوشمند محلی</h3><p class="limo-v2-muted">این ابزارها متن گفتگو را در همین مرورگر تحلیل می‌کنند و محتوای چت را به سرویس بیرونی نمی‌فرستند. این نسخه هنوز به مدل زبانی مولد متصل نیست.</p><div class="limo-v2-actions"><button class="limo-v2-btn" onclick="LimoV2.aiSummarize()">خلاصه گفتگو</button><button class="limo-v2-btn secondary" onclick="LimoV2.aiTasks()">استخراج کارها</button><button class="limo-v2-btn secondary" onclick="LimoV2.aiLinks()">استخراج لینک‌ها</button></div></div><div class="limo-v2-card"><h3>جستجوی معنایی ساده در متن</h3><input id="ai-query" class="limo-v2-input" placeholder="واژه یا عبارت موردنظر..."><button class="limo-v2-btn" onclick="LimoV2.aiSearch()">جستجو در تاریخچه</button></div><div class="limo-v2-card"><h3>قالب‌های آماده پاسخ (بدون مدل هوش مصنوعی)</h3><div class="limo-v2-actions"><button class="limo-v2-btn secondary" onclick="LimoV2.aiReply('formal')">رسمی</button><button class="limo-v2-btn secondary" onclick="LimoV2.aiReply('friendly')">دوستانه</button><button class="limo-v2-btn secondary" onclick="LimoV2.aiReply('short')">کوتاه</button></div><textarea id="ai-result" class="limo-v2-textarea" readonly placeholder="نتیجه ابزارها اینجا نمایش داده می‌شود..."></textarea><button class="limo-v2-btn secondary" onclick="LimoV2.copyAI()">کپی نتیجه</button></div><div class="limo-v2-note">برای پاسخ‌سازی مولد، ترجمه خودکار و خلاصه‌سازی ابری باید یک Edge Function امن در Supabase و کلید ارائه‌دهنده در Secret سمت سرور نصب شود؛ قرار دادن کلید API در فایل عمومی GitHub ناامن است.</div>`);
+    setBody(`<div class="limo-v2-card"><h3>گفتگوی هوشمند با لیمو</h3><p class="limo-v2-muted">پرسش‌ها از طریق سرور امن لیمو به مدل GapGPT فرستاده می‌شوند. فقط متنی که ارسال می‌کنی یا با انتخاب ابزار تحلیل می‌کنی منتقل می‌شود؛ گفتگوها خودکار ارسال نمی‌شوند.</p><textarea id="ai-prompt" class="limo-v2-textarea" maxlength="6000" placeholder="هر چیزی می‌خواهی از لیمو بپرس..."></textarea><div class="limo-v2-actions"><button class="limo-v2-btn" onclick="LimoV2.aiAsk()">ارسال به لیمو AI</button><button class="limo-v2-btn secondary" onclick="LimoV2.aiTranslate()">ترجمه به انگلیسی</button></div></div><div class="limo-v2-card"><h3>ابزارهای هوشمند گفتگو</h3><div class="limo-v2-actions"><button class="limo-v2-btn" onclick="LimoV2.aiSummarize()">خلاصه هوشمند گفتگو</button><button class="limo-v2-btn secondary" onclick="LimoV2.aiTasks()">استخراج هوشمند کارها</button><button class="limo-v2-btn secondary" onclick="LimoV2.aiLinks()">استخراج لینک‌ها</button></div><input id="ai-query" class="limo-v2-input" placeholder="جستجو در پیام‌های همین گفتگو..."><button class="limo-v2-btn secondary" onclick="LimoV2.aiSearch()">جستجوی محلی در تاریخچه</button></div><div class="limo-v2-card"><h3>پاسخ لیمو</h3><textarea id="ai-result" class="limo-v2-textarea" readonly placeholder="پاسخ دستیار اینجا نمایش داده می‌شود..."></textarea><button class="limo-v2-btn secondary" onclick="LimoV2.copyAI()">کپی پاسخ</button></div><div class="limo-v2-note">برای خلاصه‌سازی و استخراج کارها، پیام‌های گفتگوی انتخاب‌شده به سرویس هوش مصنوعی ارسال می‌شوند. محتوای چت رمزنگاری سرتاسری‌شده را برای تحلیل ابری ارسال نکن.</div>`);
   }
   async function getContextMessages() {
     const c=chat();
@@ -850,19 +850,41 @@
     if(activeRoom){const {data,error}=await db.from('limo_room_messages').select('sender_name,text,created_at').eq('room_id',activeRoom.id).order('created_at',{ascending:false}).limit(250);if(error)throw error;return (data||[]).reverse();}
     throw new Error('ابتدا یک گفتگوی خصوصی، عمومی یا اتاق Limo World را باز کن.');
   }
+  async function invokeAI(messages) {
+    const {data,error}=await db.functions.invoke('limo-ai',{body:{messages}});
+    if(error)throw new Error(error.message||'ارتباط با سرویس هوش مصنوعی ناموفق بود.');
+    if(!data?.answer)throw new Error(data?.error||'پاسخ معتبری از مدل دریافت نشد.');
+    return String(data.answer);
+  }
+  async function aiAsk() {
+    const prompt=$('ai-prompt')?.value.trim();
+    if(!prompt)return toast('ابتدا پرسش خود را بنویس.');
+    setAI('لیمو در حال فکر کردن است…');
+    try{setAI(await invokeAI([{role:'user',content:prompt}]));}
+    catch(e){setAI('اتصال هوش مصنوعی انجام نشد: '+(e.message||'خطای نامشخص'));}
+  }
+  async function aiTranslate() {
+    const prompt=$('ai-prompt')?.value.trim();
+    if(!prompt)return toast('متنی برای ترجمه وارد کن.');
+    setAI('در حال ترجمه…');
+    try{setAI(await invokeAI([{role:'user',content:'متن زیر را دقیق و روان به انگلیسی ترجمه کن. فقط ترجمه را برگردان:\\n\\n'+prompt}]));}
+    catch(e){setAI('ترجمه انجام نشد: '+(e.message||'خطای نامشخص'));}
+  }
   async function aiSummarize() {
-    try{const rows=await getContextMessages(),texts=rows.map(r=>String(r.text||'').trim()).filter(Boolean);if(!texts.length)return setAI('متن قابل خلاصه‌سازی پیدا نشد.');
-      const last=texts.slice(-80);const links=[...new Set(last.join('\n').match(/https?:\/\/[^\s]+/g)||[])];const tasks=extractTasks(last.join('\n'));
-      const longest=[...last].sort((a,b)=>b.length-a.length).slice(0,5);
-      setAI(`خلاصه محلی از ${last.length} پیام اخیر:\n\n${longest.map((x,i)=>`${i+1}. ${x.slice(0,260)}`).join('\n')}\n\nلینک‌های یافت‌شده: ${links.length}\nکارهای احتمالی: ${tasks.length}\n\nاین خلاصه استخراجی است، نه خروجی یک مدل زبانی.`);
-    }catch(e){setAI(e.message);}
+    try{
+      const rows=await getContextMessages(),last=rows.slice(-80);
+      if(!last.length)return setAI('پیام قابل خلاصه‌سازی پیدا نشد.');
+      const transcript=last.map(r=>(r.sender_name||'کاربر')+': '+String(r.text||'')).join('\\n').slice(-18000);
+      setAI('در حال خلاصه‌سازی پیام‌های انتخاب‌شده…');
+      setAI(await invokeAI([{role:'user',content:'این گفتگو را به فارسی خلاصه کن. موضوعات اصلی، تصمیم‌ها، پرسش‌های باز و اقدامات بعدی را جداگانه بنویس.\\n\\n'+transcript}]));
+    }catch(e){setAI('خلاصه‌سازی انجام نشد: '+(e.message||'خطای نامشخص'));}
   }
   function extractTasks(text) {
     const lines=text.split(/\n|(?<=[.!؟])\s+/).map(x=>x.trim()).filter(Boolean);
     const re=/(باید|لطفاً|لطفا|انجام بده|فراموش نکن|یادآوری|مسئولیت|todo|task|please|must|remember|need to)/i;
     return lines.filter(x=>re.test(x)).slice(-25);
   }
-  async function aiTasks(){try{const rows=await getContextMessages();const tasks=extractTasks(rows.map(x=>x.text||'').join('\n'));setAI(tasks.length?'مواردی که ممکن است نیازمند پیگیری باشند:\n\n'+tasks.map((x,i)=>`${i+1}. ${x}`).join('\n'):'موردی با الگوی وظیفه پیدا نشد.');}catch(e){setAI(e.message);}}
+  async function aiTasks(){try{const rows=await getContextMessages();const transcript=rows.slice(-80).map(r=>(r.sender_name||'کاربر')+': '+String(r.text||'')).join('\\n').slice(-16000);if(!transcript.trim())return setAI('پیامی برای بررسی وجود ندارد.');setAI('در حال استخراج وظایف…');setAI(await invokeAI([{role:'user',content:'از متن گفتگو فقط کارها، مسئول احتمالی، مهلت‌های ذکرشده و موارد نیازمند پیگیری را به فارسی و به شکل فهرست استخراج کن. اگر چیزی مشخص نیست، حدس نزن.\\n\\n'+transcript}]));}catch(e){setAI('استخراج کارها ناموفق بود: '+(e.message||'خطای نامشخص'));}}
   async function aiLinks(){try{const rows=await getContextMessages();const links=[...new Set(rows.map(x=>x.text||'').join('\n').match(/https?:\/\/[^\s<>]+/g)||[])];setAI(links.length?links.join('\n'):'لینکی در تاریخچه پیدا نشد.');}catch(e){setAI(e.message);}}
   async function aiSearch(){const q=$('ai-query')?.value.trim();if(!q)return toast('عبارت جستجو را وارد کن.');try{const rows=await getContextMessages();const found=rows.filter(r=>(r.text||'').toLocaleLowerCase().includes(q.toLocaleLowerCase())).slice(-40);setAI(found.length?found.map(r=>`${timeLocal(r.created_at)} · ${r.sender_name||'کاربر'}\n${r.text}`).join('\n\n'):'پیامی مطابق جستجو پیدا نشد.');}catch(e){setAI(e.message);}}
   function aiReply(style){const templates={formal:'سلام، ممنون از پیامتان. بررسی می‌کنم و نتیجه را اطلاع می‌دهم.',friendly:'سلام! ممنون که گفتی، حتماً بررسیش می‌کنم.',short:'حتماً، بررسی می‌کنم.'};setAI(templates[style]||templates.short);}
@@ -1932,7 +1954,7 @@
   // Expose a very small, explicit feature API for static HTML handlers.
   window.LimoV2={
     renderWorld,loadWorld,filterWorld,openCreateRoom,closeCreateRoom,createRoom,openRoom,sendRoomMessage,leaveRoom,createPoll,toggleRoomVoice,beginRoomExpiryHold,endRoomExpiryHold,cancelRoomExpiryHold,handleRoomSendClick,openRoomExpiryMenu,closeRoomExpiryMenu,setRoomMessageExpiry,
-    renderSpace,createSpace,joinSpace,copySpaceInvite,addTask,addNote,sendSpaceMessage,setSpaceTab,toggleSpacePanel,filterSpaces,toggleSpaceInfo,handleSpaceMessageKeydown,resizeSpaceComposer,renderAI,aiSummarize,aiTasks,aiLinks,aiSearch,aiReply,copyAI,sharePremium,
+    renderSpace,createSpace,joinSpace,copySpaceInvite,addTask,addNote,sendSpaceMessage,setSpaceTab,toggleSpacePanel,filterSpaces,toggleSpaceInfo,handleSpaceMessageKeydown,resizeSpaceComposer,renderAI,aiAsk,aiTranslate,aiSummarize,aiTasks,aiLinks,aiSearch,aiReply,copyAI,sharePremium,
     renderMini,miniDice,miniCalculator,calcRun,miniText,textStats,miniPicker,pickOption,
     renderSchedule,saveScheduled,renderPremium,selectPremiumPlan,renderLanguage,saveLanguage,renderProfileId,renderInstall,renderDiagnostics,runDiagnostics,copyText,startMainVoiceNote,applyBasicLocale,openUser,chooseRoomMedia,uploadRoomMedia,requestPremium,copyPremiumRequest,startPrivateChat,loadOlderRoomMessages,
     installApp,flushOutbox,loadRoomMessages,renderProfileContent,renderPublicProfileContent,openProfileStory,openStoryForUser,closeProfileStoryViewer,updateProfileComposerUI,clearProfileComposerImage
