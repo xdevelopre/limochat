@@ -411,7 +411,7 @@ window.openComposerActions = () => {
 window.handleComposerActionClick = event => {
   if(composerVoiceHoldTriggered){composerVoiceHoldTriggered=false;event?.preventDefault?.();return;}
   if($('message-input')?.value.trim()){window.sendMessage();return;}
-  window.openComposerActions();
+  window.ensureLimoV2('core').then(()=>window.toggleLimoVoiceNote?.()).catch(error=>showToast('ضبط ویس بارگذاری نشد: '+(error?.message||'')));
 };
 window.beginComposerPointer = event => {
   if($('message-input')?.value.trim()){window.beginExpiryHold(event);return;}
@@ -3363,9 +3363,11 @@ window.renderChatStoryRail=async()=>{
   const ids=[...latest.keys()];
   const profilesResult=ids.length?await supabase.from('profiles').select('id,display_name,username,avatar_url').in('id',ids):{data:[],error:null};
   const profileMap=new Map((profilesResult.data||[]).map(x=>[x.id,x]));
-  const own=latest.get(uid),items=[{id:'own-story',own:true,row:own,profile:profileMap.get(uid)||{display_name:currentUserData.displayName||'استوری من',avatar_url:currentUserData.avatar||''}}];
+  const own=latest.get(uid),items=[];
   for(const [id,row] of latest){if(id===uid)continue;items.push({id,own:false,row,profile:profileMap.get(id)||{display_name:'کاربر لیمو'}});}
   root.replaceChildren();
+  const addButton=document.createElement('button');addButton.type='button';addButton.className='chat-story-item chat-story-add';addButton.setAttribute('aria-label','افزودن استوری');const addRing=document.createElement('span');addRing.className='chat-story-ring';const addInitial=document.createElement('span');addInitial.className='chat-story-initial';addInitial.textContent=(currentUserData.displayName||'ل').slice(0,1);const plus=document.createElement('i');plus.className='fa-solid fa-plus chat-story-plus';addRing.append(addInitial,plus);const addLabel=document.createElement('b');addLabel.textContent='افزودن استوری';addButton.append(addRing,addLabel);addButton.onclick=()=>void openOwnStoryComposer();root.append(addButton);
+  if(own){const ownButton=document.createElement('button');ownButton.type='button';ownButton.className='chat-story-item is-own';const ownRing=document.createElement('span');ownRing.className='chat-story-ring';if(own.media_path){const image=document.createElement('img');image.alt='استوری من';ownRing.append(image);void supabase.storage.from('limo-profile-content').createSignedUrl(own.media_path,90).then(({data,error})=>{if(!error&&data?.signedUrl&&ownRing.isConnected)image.src=data.signedUrl;}).catch(()=>{});}else{const ownInitial=document.createElement('span');ownInitial.className='chat-story-initial';ownInitial.textContent=(own.body||'ل').slice(0,1);ownRing.append(ownInitial);}const ownLabel=document.createElement('b');ownLabel.textContent='استوری من';ownButton.append(ownRing,ownLabel);ownButton.onclick=()=>void window.ensureLimoV2('core').then(api=>api.openStoryForUser?.(uid,own.id)).catch(error=>showToast('بازکردن استوری ناموفق بود: '+error.message));root.append(ownButton);}
   for(const item of items){
    const button=document.createElement('button');button.type='button';button.className='chat-story-item'+(item.own?' is-own':'');
    const ring=document.createElement('span');ring.className='chat-story-ring';
