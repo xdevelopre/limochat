@@ -1300,6 +1300,10 @@
     renderPremiumPlanCards();
     return prices;
   }
+  function sharePremium(){
+    const url=new URL('./',location.href);url.searchParams.set('open','premium');
+    return window.shareLimoLink?.(url.href,'Limo Premium','صفحه اشتراک ویژه Limo Chat را ببین.');
+  }
   function renderPremium(){
     featureHeader('لیمو پرمیوم');
     setBody(`
@@ -1340,6 +1344,7 @@
             <span class="limo-premium-expiry-check"><i class="fa-solid fa-check"></i></span>
           </div>
           <button type="button" class="limo-premium-buy" id="premium-buy-button" onclick="LimoV2.requestPremium()" disabled>خرید اشتراک پرمیوم <i class="fa-solid fa-crown"></i></button>
+          <button type="button" class="limo-premium-share" onclick="LimoV2.sharePremium()"><i class="fa-solid fa-share-nodes"></i> اشتراک‌گذاری صفحهٔ پرمیوم</button>
           <div class="limo-premium-selected-summary" id="premium-selected-summary">قیمت پلن پس از دریافت از سرور نمایش داده می‌شود.</div>
           <div class="limo-premium-secure-note"><i class="fa-solid fa-shield-halved"></i> درخواست شما از گفتگوی رسمی لیموچت ارسال می‌شود.</div>
           <p class="limo-premium-payment-note">پرداخت خودکار در این صفحه فعال نیست. پس از ارسال درخواست، روش پرداخت با حساب رسمی <b dir="ltr">@premium</b> هماهنگ می‌شود؛ فعال‌سازی پس از تأیید مدیر انجام خواهد شد.</p>
@@ -1809,7 +1814,7 @@
   // Expose a very small, explicit feature API for static HTML handlers.
   window.LimoV2={
     renderWorld,loadWorld,filterWorld,openCreateRoom,closeCreateRoom,createRoom,openRoom,sendRoomMessage,leaveRoom,createPoll,toggleRoomVoice,beginRoomExpiryHold,endRoomExpiryHold,cancelRoomExpiryHold,handleRoomSendClick,openRoomExpiryMenu,closeRoomExpiryMenu,setRoomMessageExpiry,
-    renderSpace,createSpace,joinSpace,copySpaceInvite,addTask,addNote,sendSpaceMessage,setSpaceTab,toggleSpacePanel,filterSpaces,toggleSpaceInfo,handleSpaceMessageKeydown,resizeSpaceComposer,renderAI,aiSummarize,aiTasks,aiLinks,aiSearch,aiReply,copyAI,
+    renderSpace,createSpace,joinSpace,copySpaceInvite,addTask,addNote,sendSpaceMessage,setSpaceTab,toggleSpacePanel,filterSpaces,toggleSpaceInfo,handleSpaceMessageKeydown,resizeSpaceComposer,renderAI,aiSummarize,aiTasks,aiLinks,aiSearch,aiReply,copyAI,sharePremium,
     renderMini,miniDice,miniCalculator,calcRun,miniText,textStats,miniPicker,pickOption,
     renderSchedule,saveScheduled,renderPremium,selectPremiumPlan,renderLanguage,saveLanguage,renderProfileId,renderInstall,renderDiagnostics,runDiagnostics,copyText,startMainVoiceNote,applyBasicLocale,openUser,chooseRoomMedia,uploadRoomMedia,requestPremium,copyPremiumRequest,startPrivateChat,loadOlderRoomMessages,
     installApp,flushOutbox,loadRoomMessages,renderProfileContent,renderPublicProfileContent,openProfileStory,openStoryForUser,closeProfileStoryViewer,updateProfileComposerUI,clearProfileComposerImage
@@ -1842,7 +1847,8 @@
   const openShortcut=async()=>{
     if(!user())return;
     const params=new URLSearchParams(location.search);
-    if(params.get('open')==='world'){window.openSubMenu?.('world');return;}
+    const openTarget=params.get('open');
+    if(openTarget&&!userShortcutHandled){const routes={world:'world',premium:'premium',install:'install'};const route=routes[openTarget];if(route){userShortcutHandled=true;try{window.openSubMenu?.(route);}catch(error){console.warn('App deep link:',error);toast('بازکردن مقصد لینک انجام نشد.');}finally{history.replaceState({},'',location.pathname+location.hash);}return;}}
     const chatId=params.get('chat');
     if(chatId && !userShortcutHandled){
       userShortcutHandled=true;
