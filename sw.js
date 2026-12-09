@@ -1,9 +1,9 @@
-const CACHE_NAME = 'limo-chat-v2.22.17-inbox-voice-avatars-r2';
-// Release 2.22.17: unified inbox scrolling, profile composer access, voice toggling and community avatar editing.
+const CACHE_NAME = 'limo-chat-v2.22.18-inbox-scroll-fix-r1';
+// Release 2.22.18: ensure the story rail, filters and chat rows share one vertical scroll surface.
 // Browser smoke suite now waits for auth bootstrap and accepts protected ad data only when a session exists.
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22217-inbox-voice-avatars-r2';
+const CORE_ENTRY = './src/limo-core.js?build=22218-inbox-scroll-fix-r1';
 const CORE_URL = new URL(CORE_ENTRY, self.registration.scope).href;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
