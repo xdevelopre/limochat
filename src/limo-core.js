@@ -322,13 +322,14 @@ async function sendLimoAssistantPrompt() {
 async function offerLimoAssistantMessage(recipientQuery,message) {
   try { await loadNewMessageContacts(); } catch (error) { console.warn('Assistant contact lookup:',error); }
   const query = normalizeAssistantText(recipientQuery), tokens = query.split(' ').filter(x => x.length > 1);
+  if (!query) { assistantAppendMessage('assistant','نام مخاطب واضح نیست؛ لطفاً نام یا آیدی او را دقیق‌تر بنویس.'); return; }
   const candidates = [...(newMessageContacts || []),...(newMessageDeviceContacts || []).map((x,i)=>({...x,_device:true,_key:'device-'+i}))];
   const scored = candidates.map(contact => {
     const name=normalizeAssistantText(contact.name), username=normalizeAssistantText(contact.username);
     const notes=normalizeAssistantText(contact.notes), phone=normalizeAssistantText(contact.phone);
     let score=0;
     if(name===query||username===query||phone===query)score=100;
-    else if(name.includes(query)||query.includes(name)||username.includes(query))score=75;
+    else if((name && (name.includes(query)||query.includes(name))) || (username && username.includes(query)))score=75;
     else if(tokens.length&&tokens.every(token=>(name+' '+username+' '+notes+' '+phone).includes(token)))score=55;
     return {contact,score};
   }).filter(item=>item.score>0).sort((a,b)=>b.score-a.score);
@@ -2698,8 +2699,12 @@ function nextLiveNode(node) { while (node && node.classList.contains('leaving'))
 function applyMessages(rows) {
   const root = $('messages');
   const wasNearBottom = isNearBottom(root);
-  const oldScrollHeight = root.scrollHeight;
-  const oldScrollTop = root.scrollTop;
+  const anchorRootTop = root.getBoundingClientRect().top;
+  const anchorMessage = [...root.querySelectorAll('.msg-wrap .message')]
+    .find(node => node.getBoundingClientRect().bottom > anchorRootTop + 2);
+  const scrollAnchor = anchorMessage?.dataset.messageId
+    ? { id: anchorMessage.dataset.messageId, top: anchorMessage.getBoundingClientRect().top }
+    : null;
   const initial = messagesInitialRender;
   const ids = new Set(rows.map(row => row.id));
   for (const [id, entry] of [...messageNodes]) {
@@ -2725,9 +2730,13 @@ function applyMessages(rows) {
   }
   if (initial) scrollMessagesToBottom(false);
   else if (added && wasNearBottom) scrollMessagesToBottom(true);
-  else if (!loadingOlderMessages && !wasNearBottom) {
-    const heightDelta = root.scrollHeight - oldScrollHeight;
-    if (heightDelta) root.scrollTop = Math.max(0, oldScrollTop + heightDelta);
+  else if (!loadingOlderMessages && !wasNearBottom && scrollAnchor) {
+    const anchorWrap = messageNodes.get(scrollAnchor.id)?.el;
+    const anchorAfter = anchorWrap?.querySelector('.message');
+    if (anchorAfter) {
+      const offsetDelta = anchorAfter.getBoundingClientRect().top - scrollAnchor.top;
+      if (Math.abs(offsetDelta) > 0.5) root.scrollTop += offsetDelta;
+    }
   }
   messagesInitialRender = false;
 }
