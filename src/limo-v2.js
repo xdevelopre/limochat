@@ -1163,8 +1163,10 @@
   }
   function updateProfileStoryViewMetric(){
     const row=profileStoryRows[profileStoryIndex],node=$('profile-story-views');if(!row||!node)return;
-    const own=row.user_id===user()?.uid;
-    node.textContent='بازدید '+(profileInteractionsFor(row.id,'view').length+(own?0:1)).toLocaleString('fa-IR');
+    const me=user(),own=row.user_id===me?.uid;
+    const views=profileInteractionsFor(row.id,'view');
+    const pendingLocalView=!own&&!views.some(item=>item.user_id===me?.uid);
+    node.textContent='بازدید '+(views.length+(pendingLocalView?1:0)).toLocaleString('fa-IR');
   }
   function watchProfileSocialInteractions(){
     const me=user();if(!me?.uid)return;
