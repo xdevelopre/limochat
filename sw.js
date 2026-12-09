@@ -1,4 +1,5 @@
 const CACHE_NAME = 'limo-chat-v2.22.17-inbox-voice-avatars-r2';
+// Release 2.22.17: unified inbox scrolling, profile composer access, voice toggling and community avatar editing.
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
 const CORE_ENTRY = './src/limo-core.js?build=22217-inbox-voice-avatars-r2';
