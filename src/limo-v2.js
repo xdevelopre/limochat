@@ -841,7 +841,7 @@
   // ----------------------------------------------------------------------  // ------------------------- LIMO AI (private, in-browser helpers) -------------------------
   function renderAI() {
     featureHeader('Limo AI · دستیار هوشمند');
-    setBody(`<div class="limo-v2-card"><h3>گفتگوی هوشمند با لیمو</h3><p class="limo-v2-muted">پرسش‌ها از طریق سرور امن لیمو به مدل GapGPT فرستاده می‌شوند. فقط متنی که ارسال می‌کنی یا با انتخاب ابزار تحلیل می‌کنی منتقل می‌شود؛ گفتگوها خودکار ارسال نمی‌شوند.</p><textarea id="ai-prompt" class="limo-v2-textarea" maxlength="6000" placeholder="هر چیزی می‌خواهی از لیمو بپرس..."></textarea><div class="limo-v2-actions"><button class="limo-v2-btn" onclick="LimoV2.aiAsk()">ارسال به لیمو AI</button><button class="limo-v2-btn secondary" onclick="LimoV2.aiTranslate()">ترجمه به انگلیسی</button></div></div><div class="limo-v2-card"><h3>ابزارهای هوشمند گفتگو</h3><div class="limo-v2-actions"><button class="limo-v2-btn" onclick="LimoV2.aiSummarize()">خلاصه هوشمند گفتگو</button><button class="limo-v2-btn secondary" onclick="LimoV2.aiTasks()">استخراج هوشمند کارها</button><button class="limo-v2-btn secondary" onclick="LimoV2.aiLinks()">استخراج لینک‌ها</button></div><input id="ai-query" class="limo-v2-input" placeholder="جستجو در پیام‌های همین گفتگو..."><button class="limo-v2-btn secondary" onclick="LimoV2.aiSearch()">جستجوی محلی در تاریخچه</button></div><div class="limo-v2-card"><h3>پاسخ لیمو</h3><textarea id="ai-result" class="limo-v2-textarea" readonly placeholder="پاسخ دستیار اینجا نمایش داده می‌شود..."></textarea><button class="limo-v2-btn secondary" onclick="LimoV2.copyAI()">کپی پاسخ</button></div><div class="limo-v2-note">برای خلاصه‌سازی و استخراج کارها، پیام‌های گفتگوی انتخاب‌شده به سرویس هوش مصنوعی ارسال می‌شوند. محتوای چت رمزنگاری سرتاسری‌شده را برای تحلیل ابری ارسال نکن.</div>`);
+    setBody(`<div class="limo-v2-card"><h3>دستیار هوشمند لیمو</h3><p class="limo-v2-muted">لیمو AI با استفاده از مدل هوش مصنوعی متصل به سرور امن لیمو، برای پرسش‌ها، نوشتن و تحلیل متن به تو کمک می‌کند. فقط متنی که خودت وارد می‌کنی یا با انتخاب ابزار تحلیل می‌کنی به سرویس هوش مصنوعی فرستاده می‌شود.</p><textarea id="ai-prompt" class="limo-v2-textarea" maxlength="6000" placeholder="هر چیزی می‌خواهی از لیمو بپرس..."></textarea><div class="limo-v2-actions"><button class="limo-v2-btn" onclick="LimoV2.aiAsk()">ارسال به لیمو AI</button><button class="limo-v2-btn secondary" onclick="LimoV2.aiTranslate()">ترجمه به انگلیسی</button></div><div id="ai-status" class="limo-v2-note" role="status" aria-live="polite">آماده دریافت درخواست هستم.</div></div><div class="limo-v2-card"><h3>قابلیت‌ها</h3><div class="limo-v2-note">پاسخ به پرسش‌ها · تولید و بازنویسی متن · ترجمه · خلاصه‌سازی گفتگو · استخراج کارها و پیگیری‌ها · استخراج لینک‌ها · جستجوی محلی در تاریخچه.</div><h3>راهنمای استفاده</h3><p class="limo-v2-muted">درخواستت را واضح بنویس و ابزار مناسب را انتخاب کن. برای خلاصه‌سازی یا استخراج کارها، پیام‌های گفتگوی فعلی خوانده و به سرویس هوش مصنوعی ارسال می‌شوند. پاسخ مدل را پیش از استفاده بررسی کن. این بخش به‌تنهایی پیام ارسال نمی‌کند.</p><h3>سازنده</h3><p class="limo-v2-muted">طراحی و توسعه: امیرمحمد انصاری جبری · پروژه Limo Chat</p></div><div class="limo-v2-card"><h3>ابزارهای هوشمند گفتگو</h3><div class="limo-v2-actions"><button class="limo-v2-btn" onclick="LimoV2.aiSummarize()">خلاصه هوشمند گفتگو</button><button class="limo-v2-btn secondary" onclick="LimoV2.aiTasks()">استخراج هوشمند کارها</button><button class="limo-v2-btn secondary" onclick="LimoV2.aiLinks()">استخراج لینک‌ها</button></div><input id="ai-query" class="limo-v2-input" placeholder="جستجو در پیام‌های همین گفتگو..."><button class="limo-v2-btn secondary" onclick="LimoV2.aiSearch()">جستجوی محلی در تاریخچه</button></div><div class="limo-v2-card"><h3>پاسخ لیمو</h3><textarea id="ai-result" class="limo-v2-textarea" readonly placeholder="پاسخ دستیار اینجا نمایش داده می‌شود..."></textarea><button class="limo-v2-btn secondary" onclick="LimoV2.copyAI()">کپی پاسخ</button></div><div class="limo-v2-note">برای خلاصه‌سازی و استخراج کارها، فقط پیام‌های گفتگوی انتخاب‌شده به سرویس هوش مصنوعی ارسال می‌شوند. محتوای حساس یا گفتگویی را که نباید به سرویس ابری منتقل شود، برای تحلیل انتخاب نکن.</div>`);
   }
   async function getContextMessages() {
     const c=chat();
@@ -859,36 +859,47 @@
   async function aiAsk() {
     const prompt=$('ai-prompt')?.value.trim();
     if(!prompt)return toast('ابتدا پرسش خود را بنویس.');
-    setAI('لیمو در حال فکر کردن است…');
-    try{setAI(await invokeAI([{role:'user',content:prompt}]));}
-    catch(e){setAI('اتصال هوش مصنوعی انجام نشد: '+(e.message||'خطای نامشخص'));}
+    setAIStatus('لیمو در حال پردازش درخواستت است…',true);
+    try{setAI(await invokeAI([{role:'user',content:prompt}]));setAIStatus('پاسخ آماده شد.',false);}
+    catch(e){setAI('اتصال هوش مصنوعی انجام نشد: '+(e.message||'خطای نامشخص'));setAIStatus('پردازش ناموفق بود؛ دوباره تلاش کن.',false);}
   }
   async function aiTranslate() {
     const prompt=$('ai-prompt')?.value.trim();
     if(!prompt)return toast('متنی برای ترجمه وارد کن.');
-    setAI('در حال ترجمه…');
-    try{setAI(await invokeAI([{role:'user',content:'متن زیر را دقیق و روان به انگلیسی ترجمه کن. فقط ترجمه را برگردان:\\n\\n'+prompt}]));}
-    catch(e){setAI('ترجمه انجام نشد: '+(e.message||'خطای نامشخص'));}
+    setAIStatus('در حال ترجمه و پردازش متن…',true);
+    try{setAI(await invokeAI([{role:'user',content:'متن زیر را دقیق و روان به انگلیسی ترجمه کن. فقط ترجمه را برگردان:\n\n'+prompt}]));setAIStatus('ترجمه آماده شد.',false);}
+    catch(e){setAI('ترجمه انجام نشد: '+(e.message||'خطای نامشخص'));setAIStatus('ترجمه ناموفق بود؛ دوباره تلاش کن.',false);}
   }
   async function aiSummarize() {
+    setAIStatus('در حال آماده‌سازی و خلاصه‌سازی پیام‌ها…',true);
     try{
       const rows=await getContextMessages(),last=rows.slice(-80);
-      if(!last.length)return setAI('پیام قابل خلاصه‌سازی پیدا نشد.');
-      const transcript=last.map(r=>(r.sender_name||'کاربر')+': '+String(r.text||'')).join('\\n').slice(-18000);
-      setAI('در حال خلاصه‌سازی پیام‌های انتخاب‌شده…');
-      setAI(await invokeAI([{role:'user',content:'این گفتگو را به فارسی خلاصه کن. موضوعات اصلی، تصمیم‌ها، پرسش‌های باز و اقدامات بعدی را جداگانه بنویس.\\n\\n'+transcript}]));
-    }catch(e){setAI('خلاصه‌سازی انجام نشد: '+(e.message||'خطای نامشخص'));}
+      if(!last.length){setAI('پیام قابل خلاصه‌سازی پیدا نشد.');setAIStatus('پیامی برای خلاصه‌سازی وجود ندارد.',false);return;}
+      const transcript=last.map(r=>(r.sender_name||'کاربر')+': '+String(r.text||'')).join('\n').slice(-18000);
+      setAI(await invokeAI([{role:'user',content:'این گفتگو را به فارسی خلاصه کن. موضوعات اصلی، تصمیم‌ها، پرسش‌های باز و اقدامات بعدی را جداگانه بنویس.\n\n'+transcript}]));
+      setAIStatus('خلاصه آماده شد.',false);
+    }catch(e){setAI('خلاصه‌سازی انجام نشد: '+(e.message||'خطای نامشخص'));setAIStatus('خلاصه‌سازی ناموفق بود؛ دوباره تلاش کن.',false);}
   }
   function extractTasks(text) {
     const lines=text.split(/\n|(?<=[.!؟])\s+/).map(x=>x.trim()).filter(Boolean);
     const re=/(باید|لطفاً|لطفا|انجام بده|فراموش نکن|یادآوری|مسئولیت|todo|task|please|must|remember|need to)/i;
     return lines.filter(x=>re.test(x)).slice(-25);
   }
-  async function aiTasks(){try{const rows=await getContextMessages();const transcript=rows.slice(-80).map(r=>(r.sender_name||'کاربر')+': '+String(r.text||'')).join('\\n').slice(-16000);if(!transcript.trim())return setAI('پیامی برای بررسی وجود ندارد.');setAI('در حال استخراج وظایف…');setAI(await invokeAI([{role:'user',content:'از متن گفتگو فقط کارها، مسئول احتمالی، مهلت‌های ذکرشده و موارد نیازمند پیگیری را به فارسی و به شکل فهرست استخراج کن. اگر چیزی مشخص نیست، حدس نزن.\\n\\n'+transcript}]));}catch(e){setAI('استخراج کارها ناموفق بود: '+(e.message||'خطای نامشخص'));}}
+  async function aiTasks(){
+    setAIStatus('در حال بررسی گفتگو و استخراج کارها…',true);
+    try{
+      const rows=await getContextMessages();
+      const transcript=rows.slice(-80).map(r=>(r.sender_name||'کاربر')+': '+String(r.text||'')).join('\n').slice(-16000);
+      if(!transcript.trim()){setAI('پیامی برای بررسی وجود ندارد.');setAIStatus('پیامی برای بررسی وجود ندارد.',false);return;}
+      setAI(await invokeAI([{role:'user',content:'از متن گفتگو فقط کارها، مسئول احتمالی، مهلت‌های ذکرشده و موارد نیازمند پیگیری را به فارسی و به شکل فهرست استخراج کن. اگر چیزی مشخص نیست، حدس نزن.\n\n'+transcript}]));
+      setAIStatus('استخراج کارها کامل شد.',false);
+    }catch(e){setAI('استخراج کارها ناموفق بود: '+(e.message||'خطای نامشخص'));setAIStatus('استخراج کارها ناموفق بود؛ دوباره تلاش کن.',false);}
+  }
   async function aiLinks(){try{const rows=await getContextMessages();const links=[...new Set(rows.map(x=>x.text||'').join('\n').match(/https?:\/\/[^\s<>]+/g)||[])];setAI(links.length?links.join('\n'):'لینکی در تاریخچه پیدا نشد.');}catch(e){setAI(e.message);}}
   async function aiSearch(){const q=$('ai-query')?.value.trim();if(!q)return toast('عبارت جستجو را وارد کن.');try{const rows=await getContextMessages();const found=rows.filter(r=>(r.text||'').toLocaleLowerCase().includes(q.toLocaleLowerCase())).slice(-40);setAI(found.length?found.map(r=>`${timeLocal(r.created_at)} · ${r.sender_name||'کاربر'}\n${r.text}`).join('\n\n'):'پیامی مطابق جستجو پیدا نشد.');}catch(e){setAI(e.message);}}
   function aiReply(style){const templates={formal:'سلام، ممنون از پیامتان. بررسی می‌کنم و نتیجه را اطلاع می‌دهم.',friendly:'سلام! ممنون که گفتی، حتماً بررسیش می‌کنم.',short:'حتماً، بررسی می‌کنم.'};setAI(templates[style]||templates.short);}
   function setAI(value){const el=$('ai-result');if(el)el.value=value;}
+  function setAIStatus(value,busy){const el=$('ai-status');if(!el)return;el.textContent=value;el.setAttribute('aria-busy',busy?'true':'false');}
   async function copyAI(){try{await navigator.clipboard.writeText($('ai-result')?.value||'');toast('متن کپی شد.');}catch{toast('کپی در این مرورگر در دسترس نیست.');}}
 
   // ------------------------- LIMO MINI -------------------------
