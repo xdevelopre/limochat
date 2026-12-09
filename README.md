@@ -1,4 +1,15 @@
-# Limo Chat 2.19.10 — Modular release and integrity hardening
+# Limo Chat 2.22.13 — Telegram-style profile and chat polish
+
+## نسخه 2.22.13
+- تراز فیزیکی پیام‌های دریافتی در چپ و پیام‌های ارسالی در راست، مستقل از RTL/LTR.
+- اصلاح کنتراست حباب پیام‌ها در تم‌های Dark و Carbon.
+- تکمیل تجربه استوری: نمایش تمام‌صفحه، پیمایش قبلی/بعدی، توقف هنگام لمس، نوار پیشرفت و شمارنده بازدید.
+- افزودن پسندیدن و دیدگاه واقعی برای پست‌های عمومی پروفایل با جدول مستقل و سیاست‌های RLS.
+- ثبت بازدید یکتای هر کاربر برای هر استوری؛ ثبت پسند یکتا برای هر کاربر و پست.
+- مهاجرت افزایشی: `limo-profile-content-social-interactions-v2.22.13.sql`؛ این مهاجرت روی پروژه Supabase متصل اجرا و بررسی شده است.
+- کش Service Worker و بارگذاری ماژول‌ها به build `22213-profile-social` ارتقا یافت.
+
+
 
 پیام‌رسان وب/PWA فارسی با رابط سبز لیمویی، Supabase Auth/Postgres/Realtime/Storage و استقرار استاتیک روی GitHub Pages یا Cloudflare Pages.
 
