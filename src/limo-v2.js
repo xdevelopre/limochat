@@ -1152,7 +1152,7 @@
     if(error)throw error;
     profileInteractionRows=data||[];
     profileInteractionProfiles=new Map();
-    const profileIds=[...new Set(profileInteractionRows.map(item=>item.user_id).filter(Boolean))];
+    const profileIds=[...new Set(profileInteractionRows.filter(item=>item.interaction_type==='comment').map(item=>item.user_id).filter(Boolean))];
     if(profileIds.length){
       try{
         const profiles=await db.from('profiles').select('id,display_name,username').in('id',profileIds);
