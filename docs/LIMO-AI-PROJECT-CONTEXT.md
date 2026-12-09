@@ -1,5 +1,5 @@
 # Limo Chat — AI project context
-Version: 2.22.26
+Version: 2.22.27
 Updated: 2026-12-09
 
 ## Product identity
