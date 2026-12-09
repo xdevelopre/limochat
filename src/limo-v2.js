@@ -1074,6 +1074,8 @@
     if(row.media_path&&media){const image=document.createElement('img');image.alt='استوری';image.loading='eager';media.append(image);try{image.src=await profileContentMediaUrl(row.media_path,row.expires_at);}catch{media.textContent='تصویر استوری بارگذاری نشد.';}}
     else if(media){const quote=document.createElement('div');quote.className='profile-story-text';quote.textContent=row.body||'استوری';media.append(quote);}
     const remove=$('profile-story-delete');if(remove)remove.hidden=row.user_id!==user()?.uid;
+    const viewCount=$('profile-story-views');
+    if(viewCount){const own=row.user_id===user()?.uid;const total=profileInteractionsFor(row.id,'view').length+(own?0:1);viewCount.textContent='بازدید '+total.toLocaleString('fa-IR');}
     const previous=$('profile-story-step-prev'),next=$('profile-story-step-next');
     if(previous)previous.disabled=index===0;
     if(next)next.disabled=index===profileStoryRows.length-1;
@@ -1177,6 +1179,7 @@
       const liked=!!likes.find(item=>item.user_id===me?.uid);
       const social=document.createElement('div');social.className='profile-post-social';
       const like=document.createElement('button');like.type='button';like.className='profile-post-like'+(liked?' is-liked':'');like.setAttribute('aria-pressed',String(liked));like.innerHTML='<i class="fa-'+(liked?'solid':'regular')+' fa-heart"></i><span>'+likes.length.toLocaleString('fa-IR')+'</span>';like.title=liked?'برداشتن پسند':'پسندیدن پست';
+      if(row.user_id===me?.uid){like.disabled=true;like.title='پسندیدن پست خودت ممکن نیست';}
       like.onclick=()=>void toggleProfilePostLike(row);
       const commentToggle=document.createElement('button');commentToggle.type='button';commentToggle.className='profile-post-comment-toggle';commentToggle.innerHTML='<i class="fa-regular fa-comment"></i><span>'+comments.length.toLocaleString('fa-IR')+'</span>';commentToggle.title='دیدگاه‌ها';
       social.append(like,commentToggle);foot.append(visibility,social);
@@ -1200,7 +1203,9 @@
       const form=document.createElement('form');form.className='profile-post-comment-form';
       const textarea=document.createElement('textarea');textarea.rows=1;textarea.maxLength=1000;textarea.placeholder='دیدگاه خود را بنویسید…';textarea.setAttribute('aria-label','متن دیدگاه');
       const submit=document.createElement('button');submit.type='submit';submit.textContent='ارسال';
-      form.append(textarea,submit);form.addEventListener('submit',event=>{event.preventDefault();void submitProfilePostComment(row,textarea,submit);});
+      form.append(textarea,submit);
+      if(row.user_id===me?.uid)form.hidden=true;
+      form.addEventListener('submit',event=>{event.preventDefault();void submitProfilePostComment(row,textarea,submit);});
       commentPanel.append(commentList,form);commentToggle.onclick=()=>{commentPanel.hidden=!commentPanel.hidden;if(!commentPanel.hidden)textarea.focus();};
       card.append(commentPanel);root.append(card);
     }
