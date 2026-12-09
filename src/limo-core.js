@@ -398,7 +398,7 @@ window.updateComposerActionButton = () => {
     const icon=button.querySelector('.composer-action-icon');
     if(icon)icon.className='fa-solid '+(hasText?'fa-arrow-up':'fa-microphone')+' composer-action-icon';
   }
-  button.setAttribute('aria-label',hasText?'ارسال پیام':'نگه‌داشتن برای ضبط صدا؛ لمس برای پیوست');
+  button.setAttribute('aria-label',hasText?'ارسال پیام':'لمس برای شروع یا پایان ویس؛ نگه‌داشتن و رهاکردن برای ارسال');
   button.classList.toggle('has-expiry',Number($('limo-expiry-select')?.value||0)>0);
 };
 window.openComposerActions = () => {
@@ -3326,7 +3326,7 @@ function renderCommunityEditForm(){
  const avatarInput=content.querySelector('#community-edit-avatar'),avatarPreview=content.querySelector('#community-edit-avatar-preview'),clearButton=content.querySelector('#community-edit-avatar-clear');
  avatarPreview.onclick=()=>avatarInput.click();
  avatarInput.onchange=()=>{const file=avatarInput.files?.[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){showToast('تصویر باید JPG، PNG یا WebP و حداکثر ۸ مگابایت باشد.');avatarInput.value='';return;}selectedAvatarFile=file;clearAvatar=false;if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(file);avatarPreview.innerHTML='<img src="'+safe(previewUrl)+'" alt="">';clearButton.hidden=false;clearButton.textContent='لغو تصویر انتخاب‌شده';};
- clearButton.onclick=()=>{if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl='';}selectedAvatarFile=null;avatarInput.value='';if(state.avatarUrl){clearAvatar=!clearAvatar;avatarPreview.innerHTML=clearAvatar?'<i class="fa-solid fa-camera"></i><i class="fa-solid fa-plus community-camera-plus"></i>':'<img src="'+safe(state.avatarUrl)+'" alt="">';clearButton.textContent=clearAvatar?'بازگردانی تصویر':'حذف تصویر فعلی';}else{clearAvatar=false;avatarPreview.innerHTML='<i class="fa-solid fa-camera"></i><i class="fa-solid fa-plus community-camera-plus"></i>';clearButton.hidden=true;}};
+ clearButton.onclick=()=>{const hadPreview=!!previewUrl;if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl='';}selectedAvatarFile=null;avatarInput.value='';if(state.avatarUrl){if(hadPreview)clearAvatar=false;else clearAvatar=!clearAvatar;avatarPreview.innerHTML=clearAvatar?'<i class="fa-solid fa-camera"></i><i class="fa-solid fa-plus community-camera-plus"></i>':'<img src="'+safe(state.avatarUrl)+'" alt="">';clearButton.textContent=clearAvatar?'بازگردانی تصویر':'حذف تصویر فعلی';}else{clearAvatar=false;avatarPreview.innerHTML='<i class="fa-solid fa-camera"></i><i class="fa-solid fa-plus community-camera-plus"></i>';clearButton.hidden=true;}};
  content.querySelector('[data-edit-cancel]').onclick=()=>{if(previewUrl)URL.revokeObjectURL(previewUrl);state.tab='members';renderCommunityInfo();};
  content.querySelector('#community-edit-form').onsubmit=async event=>{
   event.preventDefault();const button=event.currentTarget.querySelector('[type=submit]');button.disabled=true;button.textContent='در حال ذخیره…';
