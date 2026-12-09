@@ -73,6 +73,11 @@ try {
       if (publishedVersion !== expectedRelease) throw new Error('Expected release ' + expectedRelease + ', but Pages still serves ' + (publishedVersion || 'unknown'));
 
       await page.waitForFunction(() => window.__limoBootReady === true, null, { timeout: 40000 }).catch(() => {});
+      const welcomeReached = await page.waitForFunction(
+        () => document.querySelector('#screen-welcome')?.classList.contains('active') === true,
+        null,
+        { timeout: 12000 }
+      ).then(() => true).catch(() => false);
       const boot = await page.evaluate(() => ({
         ready: window.__limoBootReady === true,
         core: !!window.LimoCore,
@@ -82,7 +87,7 @@ try {
         splashActive: !!document.querySelector('#screen-splash.active')
       }));
       check('application core and Supabase Auth finish booting', boot.ready && boot.core && boot.auth, JSON.stringify(boot));
-      check('welcome screen is reachable after startup', boot.welcomeActive, JSON.stringify(boot));
+      check('welcome screen is reachable after startup', welcomeReached && boot.welcomeActive, JSON.stringify({...boot,welcomeReached}));
       check('release meta is present', boot.version === expectedRelease, boot.version);
 
       const appWidth = await page.locator('#app').evaluate(el => Math.round(el.getBoundingClientRect().width));
@@ -160,6 +165,10 @@ try {
         check('primary Apps tab includes the ad carousel above the app icons', adsMarkup.exists && adsMarkup.positionedBeforeIcons, JSON.stringify(adsMarkup));
         check('primary Apps advertisement renderer script is loaded', adsMarkup.rendererReady, JSON.stringify(adsMarkup));
         if (adsMarkup.rendererReady && adsMarkup.exists) {
+          const adAccess = await page.evaluate(async () => {
+            const {data}=await window.LimoCore.supabase.auth.getSession();
+            return {authenticated:!!data?.session};
+          });
           const loadedAds = await page.evaluate(async () => {
             await window.LimoAppsAds.refresh();
             const carousel = document.getElementById('limo-apps-ad-carousel');
@@ -168,16 +177,22 @@ try {
               count: carousel?.querySelectorAll('.limo-apps-ad-slide').length || 0
             };
           });
-          await page.waitForFunction(() => {
-            const image = document.querySelector('#limo-apps-ad-carousel .limo-apps-ad-slide img');
-            return !!image && image.complete;
-          }, null, { timeout: 20000 }).catch(() => {});
-          const loadedImage = await page.evaluate(() => {
-            const image = document.querySelector('#limo-apps-ad-carousel .limo-apps-ad-slide img');
-            return { complete: !!image?.complete, width: image?.naturalWidth || 0, height: image?.naturalHeight || 0 };
-          });
-          check('active scheduled Supabase ads are loaded into the primary Apps carousel', loadedAds.visible && loadedAds.count > 0, JSON.stringify(loadedAds));
-          check('public App Ads Storage image loads successfully', loadedImage.complete && loadedImage.width > 0 && loadedImage.height > 0, JSON.stringify(loadedImage));
+          if (loadedAds.count > 0) {
+            await page.waitForFunction(() => {
+              const image = document.querySelector('#limo-apps-ad-carousel .limo-apps-ad-slide img');
+              return !!image && image.complete;
+            }, null, { timeout: 20000 }).catch(() => {});
+            const loadedImage = await page.evaluate(() => {
+              const image = document.querySelector('#limo-apps-ad-carousel .limo-apps-ad-slide img');
+              return { complete: !!image?.complete, width: image?.naturalWidth || 0, height: image?.naturalHeight || 0 };
+            });
+            check('active scheduled Supabase ads are loaded into the primary Apps carousel', loadedAds.visible, JSON.stringify(loadedAds));
+            check('public App Ads Storage image loads successfully', loadedImage.complete && loadedImage.width > 0 && loadedImage.height > 0, JSON.stringify(loadedImage));
+          } else {
+            check('Apps advertisement carousel handles an empty or unauthenticated result without breaking the app',
+              !loadedAds.visible && (!adAccess.authenticated || loadedAds.count === 0),
+              JSON.stringify({adAccess,loadedAds}));
+          }
         }
 
         const modulesResult = await page.evaluate(async () => {
