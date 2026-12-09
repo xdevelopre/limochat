@@ -323,7 +323,9 @@ async function offerLimoAssistantMessage(recipientQuery,message) {
   try { await loadNewMessageContacts(); } catch (error) { console.warn('Assistant contact lookup:',error); }
   const query = normalizeAssistantText(recipientQuery), tokens = query.split(' ').filter(x => x.length > 1);
   if (!query) { assistantAppendMessage('assistant','نام مخاطب واضح نیست؛ لطفاً نام یا آیدی او را دقیق‌تر بنویس.'); return; }
-  const candidates = [...(newMessageContacts || []),...(newMessageDeviceContacts || []).map((x,i)=>({...x,_device:true,_key:'device-'+i}))];
+  const candidates = (newMessageContacts || []).filter(contact =>
+    contact.linkedUserId || contact.otherUid || contact.chatId || contact.username
+  );
   const scored = candidates.map(contact => {
     const name=normalizeAssistantText(contact.name), username=normalizeAssistantText(contact.username);
     const notes=normalizeAssistantText(contact.notes), phone=normalizeAssistantText(contact.phone);
@@ -335,7 +337,16 @@ async function offerLimoAssistantMessage(recipientQuery,message) {
   }).filter(item=>item.score>0).sort((a,b)=>b.score-a.score);
   const unique=[],seen=new Set();
   for(const item of scored){const c=item.contact,key=c.linkedUserId||c.otherUid||c.chatId||c.username||c.key||c.name;if(!seen.has(key)){seen.add(key);unique.push(item);}}
-  if(!unique.length){assistantAppendMessage('assistant','مخاطبی با نام «'+recipientQuery+'» در دفترچه لیمو یا گفتگوهای قبلی پیدا نکردم. ابتدا مخاطب را به دفترچه لیمو اضافه کن و مطمئن شو حساب لیمو دارد.');return;}
+  if(!unique.length){
+    const deviceOnly=(newMessageDeviceContacts||[]).some(contact=>{
+      const name=normalizeAssistantText(contact.name),phone=normalizeAssistantText(contact.phone);
+      return name===query || (name && (name.includes(query)||query.includes(name))) || (phone && phone===query);
+    });
+    assistantAppendMessage('assistant',deviceOnly
+      ? 'مخاطب «'+recipientQuery+'» فقط در دفترچه تلفن این دستگاه ذخیره است و هنوز حساب لیمو یا گفتگوی قابل‌دسترسی ندارد؛ برای ارسال پیام، ابتدا او را به لیمو متصل کن.'
+      : 'مخاطبی با نام «'+recipientQuery+'» در دفترچه لیمو یا گفتگوهای خصوصی قابل‌دسترسی پیدا نکردم. ابتدا مخاطب را به دفترچه لیمو اضافه کن و حساب لیموی او را پیوند بده.');
+    return;
+  }
   const best=unique.filter(item=>item.score===unique[0].score).slice(0,5);
   if(best.length===1)return renderLimoAssistantDraft(best[0].contact,message);
   const wrap=document.createElement('div');wrap.className='limo-ai-assistant-action';
