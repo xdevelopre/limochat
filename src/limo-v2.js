@@ -1092,6 +1092,7 @@
     if(error)return toast('دریافت استوری ناموفق بود: '+error.message);
     profileStoryRows=data||[];
     if(!profileStoryRows.some(row=>row.id===storyId))return toast('این استوری دیگر در دسترس نیست یا حذف شده است.');
+    try{await refreshProfileInteractions();}catch(error){console.warn('Story audience count unavailable:',error.message);}
     await openProfileStory(storyId);
   }
   function renderProfileStoryList(rootId,canAdd){
