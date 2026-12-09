@@ -199,7 +199,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.9', buildId: '22211-channel-readonly' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.13', buildId: '22213-profile-social' }) });
 window.LimoLogger = limoLogger;
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
