@@ -199,8 +199,58 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.22', buildId: '22222-ai-assistant-inapp-consent-r1' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.23', buildId: '22223-ai-stream-voice-scroll-r1' }) });
 window.LimoLogger = limoLogger;
+
+async function limoAIStream(messages, options = {}) {
+  const { onDelta, signal } = options || {};
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw new Error(sessionError.message || 'نشست ورود قابل دریافت نیست.');
+  const accessToken = sessionData?.session?.access_token;
+  if (!accessToken) throw new Error('نشست معتبر لیمو پیدا نشد؛ دوباره وارد حساب شو.');
+  const response = await fetch(SUPABASE_URL + '/functions/v1/limo-ai', {
+    method: 'POST', cache: 'no-store', signal,
+    headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+    body: JSON.stringify({ messages, stream: true })
+  });
+  const contentType = response.headers.get('content-type') || '';
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(payload?.error || payload?.message || ('خطای سرویس هوش مصنوعی (' + response.status + ')'));
+  }
+  if (!response.body) throw new Error('جریان پاسخ از سرور دریافت نشد.');
+  if (!contentType.includes('text/event-stream')) {
+    const payload = await response.json().catch(() => ({}));
+    if (typeof payload?.answer === 'string' && payload.answer) { onDelta?.(payload.answer); return payload.answer; }
+    throw new Error(payload?.error || 'سرور به‌جای جریان پاسخ، داده نامعتبر فرستاد.');
+  }
+  const reader=response.body.getReader(), decoder=new TextDecoder('utf-8');
+  let buffer='',answer='',done=false;
+  const getText=value=>typeof value==='string'?value:Array.isArray(value)?value.map(part=>typeof part==='string'?part:String(part?.text||'')).join(''):'';
+  const consume=block=>{
+    const data=block.split(/\r?\n/).filter(line=>line.startsWith('data:')).map(line=>line.slice(5).trimStart()).join('\n');
+    if(!data)return;
+    if(data.trim()==='[DONE]'){done=true;return;}
+    let packet;try{packet=JSON.parse(data);}catch(_){return;}
+    if(packet?.error)throw new Error(packet.error?.message||packet.error||'خطای مدل هوش مصنوعی.');
+    const choice=packet?.choices?.[0]||{}, delta=getText(choice?.delta?.content??choice?.text??packet?.delta);
+    if(delta){answer+=delta;onDelta?.(delta);}
+  };
+  try{
+    while(!done){
+      const {value,done:readerDone}=await reader.read();
+      if(readerDone)break;
+      buffer+=decoder.decode(value,{stream:true});
+      const events=buffer.split(/\r?\n\r?\n/);buffer=events.pop()||'';
+      for(const event of events)consume(event);
+    }
+    buffer+=decoder.decode();if(buffer.trim())consume(buffer);
+  }finally{try{reader.releaseLock();}catch(_){}}
+  if(!answer.trim())throw new Error('مدل هیچ متن قابل‌نمایشی برنگرداند.');
+  return answer;
+}
+window.limoAIStream=limoAIStream;
+
 const normalizeUsername = value => String(value || '').trim().toLowerCase().replace(/^@/, '');
 const userEmail = username => `${normalizeUsername(username)}@limochat.app`;
 const isPrivateChat = () => currentChatType === 'private';
@@ -235,7 +285,7 @@ function normalizeAssistantText(value) {
 }
 function ensureLimoAssistant() {
   let overlay = $('limo-ai-assistant-overlay');
-  if (overlay) return overlay;
+  if (overlay) { updateLimoAssistantVoiceToggle(); return overlay; }
   overlay = document.createElement('div');
   overlay.id = 'limo-ai-assistant-overlay';
   overlay.className = 'limo-ai-assistant-overlay';
@@ -245,15 +295,19 @@ function ensureLimoAssistant() {
       '<div class="limo-ai-assistant-intro"><b>چه کاری برایت انجام بدهم؟</b><span>سؤال بپرس، متن بساز یا با زبان طبیعی یک کار داخل لیمو را درخواست کن.</span></div>' +
       '<div class="limo-ai-assistant-log" id="limo-ai-assistant-log" aria-live="polite"><div class="limo-ai-bubble assistant">سلام! من دستیار هوشمند لیمو هستم. می‌توانم در نوشتن، ترجمه، خلاصه‌سازی و پیدا کردن مخاطب برای شروع گفتگو کمکت کنم.</div></div>' +
       '<details class="limo-ai-assistant-guide"><summary><i class="fa-solid fa-circle-info"></i> راهنمای جامع، قابلیت‌ها و حریم خصوصی</summary><div class="limo-ai-guide-content"><b>چه کارهایی انجام می‌دهم؟</b><ul><li>پاسخ به پرسش‌ها و توضیح بخش‌ها و تنظیمات Limo Chat</li><li>نوشتن، بازنویسی، ایده‌پردازی، اصلاح لحن و ترجمه متن</li><li>خلاصه‌سازی، استخراج نکته‌ها، کارها و لینک‌ها از متن گفتگو</li><li>جستجوی مخاطب در دفترچه لیمو و گفتگوهای خصوصی قابل‌دسترسی</li><li>آماده‌سازی پیام برای مخاطب و بازکردن گفتگوی خصوصی پس از انتخاب و تأیید</li></ul><b>نمونه درخواست</b><p>«به مامانم پیام بده که الان در جلسه هستم» یا «این متن را رسمی‌تر کن» یا «این گفتگو را خلاصه کن».</p><b>نحوه ارسال پیام</b><p>برای ارسال داخل لیمو، مخاطب باید در دفترچه مخاطبان لیمو یا گفتگوهای قبلی قابل‌دسترسی باشد و حساب لیموی پیوندخورده داشته باشد. اگر چند مخاطب مشابه باشد، ابتدا یکی را انتخاب می‌کنی. سپس نام مخاطب و متن پیام نمایش داده می‌شود؛ پیام فقط پس از تأیید نهایی خودت ارسال خواهد شد.</p><b>حریم خصوصی و محدودیت‌ها</b><p>متن درخواست و محتوایی که برای تحلیل انتخاب می‌کنی، برای تولید پاسخ به سرویس هوش مصنوعی از مسیر سرور لیمو فرستاده می‌شود. اطلاعات حساس را ارسال نکن. دستیار به دفترچه تلفن دستگاه یا پیام‌رسان‌های بیرونی دسترسی ارسال ندارد؛ پیامک و ارسال خارج از Limo Chat پشتیبانی نمی‌شود. پاسخ‌های مدل ممکن است اشتباه باشند و باید بررسی شوند.</p><b>سازنده</b><p>طراحی و توسعه: امیرمحمد انصاری جبری · پروژه Limo Chat</p></div></details>' +
-      '<div class="limo-ai-assistant-compose"><textarea id="limo-ai-assistant-input" rows="1" maxlength="3000" placeholder="درخواستت را اینجا بنویس…" aria-label="درخواست از دستیار"></textarea><button type="button" id="limo-ai-assistant-send" aria-label="ارسال درخواست"><i class="fa-solid fa-arrow-up"></i></button></div>' +
+      '<div class="limo-ai-assistant-compose"><textarea id="limo-ai-assistant-input" rows="1" maxlength="3000" placeholder="درخواستت را اینجا بنویس…" aria-label="درخواست از دستیار"></textarea><button type="button" class="limo-ai-voice-button" id="limo-ai-assistant-mic" aria-label="گفتن درخواست با میکروفون" title="گفتن درخواست با میکروفون"><i class="fa-solid fa-microphone"></i></button><button type="button" class="limo-ai-voice-button" id="limo-ai-assistant-voice" aria-label="روشن‌کردن پاسخ صوتی" aria-pressed="false" title="خواندن صوتی پاسخ‌ها"><i class="fa-solid fa-volume-high"></i></button><button type="button" class="limo-ai-voice-button limo-ai-stop-button" id="limo-ai-assistant-stop" aria-label="توقف تولید پاسخ" title="توقف تولید پاسخ" hidden><i class="fa-solid fa-stop"></i></button><button type="button" id="limo-ai-assistant-send" aria-label="ارسال درخواست"><i class="fa-solid fa-arrow-up"></i></button></div>' +
       '<div class="limo-ai-assistant-foot">پاسخ‌های هوش مصنوعی ممکن است خطا داشته باشند؛ پیش از هر اقدام، جزئیات را بررسی کن.</div></section>';
   overlay.addEventListener('click', event => { if (event.target === overlay) closeLimoAssistant(); });
   overlay.querySelector('.limo-ai-assistant-close').addEventListener('click', closeLimoAssistant);
-  overlay.querySelector('#limo-ai-assistant-send').addEventListener('click', sendLimoAssistantPrompt);
+  overlay.querySelector('#limo-ai-assistant-send').addEventListener('click', () => sendLimoAssistantPrompt());
+  overlay.querySelector('#limo-ai-assistant-mic').addEventListener('click', startLimoAssistantVoiceInput);
+  overlay.querySelector('#limo-ai-assistant-voice').addEventListener('click', toggleLimoAssistantVoiceOutput);
+  overlay.querySelector('#limo-ai-assistant-stop').addEventListener('click', stopLimoAssistantGeneration);
   overlay.querySelector('#limo-ai-assistant-input').addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendLimoAssistantPrompt(); }
   });
   document.body.appendChild(overlay);
+  updateLimoAssistantVoiceToggle();
   return overlay;
 }
 window.openLimoAssistant = () => {
@@ -271,52 +325,98 @@ function assistantAppendMessage(kind, value) {
   log.appendChild(bubble); log.scrollTop = log.scrollHeight; return bubble;
 }
 function assistantSetBusy(active) {
-  const button = $('limo-ai-assistant-send'), input = $('limo-ai-assistant-input');
-  if (button) button.disabled = !!active; if (input) input.disabled = !!active;
-  const log = $('limo-ai-assistant-log'); log?.querySelector('.limo-ai-thinking')?.remove();
-  if (active && log) {
-    const node = document.createElement('div'); node.className = 'limo-ai-bubble assistant limo-ai-thinking';
-    node.innerHTML = '<span class="limo-ai-dots"><i></i><i></i><i></i></span><span>لیمو در حال پردازش درخواستت است…</span>';
-    log.appendChild(node); log.scrollTop = log.scrollHeight;
-  }
+  const button=$('limo-ai-assistant-send'),input=$('limo-ai-assistant-input'),mic=$('limo-ai-assistant-mic'),stop=$('limo-ai-assistant-stop');
+  if(button)button.disabled=!!active;if(input)input.disabled=!!active;if(mic)mic.disabled=!!active;if(stop)stop.hidden=!active;
+  const log=$('limo-ai-assistant-log');log?.querySelector('.limo-ai-thinking')?.remove();
+  if(active&&log){const node=document.createElement('div');node.className='limo-ai-bubble assistant limo-ai-thinking';node.innerHTML='<span class="limo-ai-dots"><i></i><i></i><i></i></span><span>لیمو در حال پردازش درخواستت است…</span>';log.appendChild(node);log.scrollTop=log.scrollHeight;}
 }
 function parseAssistantCommand(raw) {
   const match = String(raw || '').trim().match(/\{[\s\S]*\}/);
   if (!match) return null;
   try { const value = JSON.parse(match[0]); return value && typeof value === 'object' ? value : null; } catch { return null; }
 }
-async function sendLimoAssistantPrompt() {
-  const input = $('limo-ai-assistant-input'), prompt = input?.value.trim();
-  if (!prompt || !$('limo-ai-assistant-send') || $('limo-ai-assistant-send').disabled) return;
-  if (!navigator.onLine) return showToast('برای استفاده از دستیار هوشمند به اینترنت نیاز است.');
-  input.value = ''; assistantAppendMessage('user', prompt); assistantSetBusy(true);
-  try {
-    const systemPrompt = 'تو دستیار داخل برنامه Limo Chat هستی. پاسخ‌ها فارسی، دقیق، کوتاه و کاربردی باشند. درخواست کاربر را تحلیل کن و فقط یک JSON معتبر بدون Markdown برگردان با این ساختار: {"intent":"chat" یا "send_message","answer":"پاسخ طبیعی به کاربر","recipient_query":"نام یا عبارتی که کاربر برای مخاطب گفته","message":"متن دقیق پیشنهادی برای ارسال"}. برای درخواست عادی intent=chat و فقط answer را پر کن. برای درخواست صریح ارسال پیام داخل لیمو، intent=send_message و recipient_query و message را پر کن؛ متن پیام را از منظور کاربر استخراج کن، چیزی به آن اضافه نکن. اگر نام مخاطب یا متن پیام مبهم یا ناقص است، intent=chat قرار بده و در answer فقط سؤال روشن‌کننده بپرس. هرگز ادعا نکن پیام ارسال شده است. مخاطب را حدس نزن و هیچ‌گاه اقدام واقعی را بدون تأیید کاربر انجام‌شده اعلام نکن. دستیار فقط پیام داخل Limo Chat را می‌تواند آماده کند، نه SMS یا پیام‌رسان بیرونی.';
-    const messages = [{role:'system',content:systemPrompt}].concat(limoAssistantHistory.slice(-10),[{role:'user',content:prompt}]);
-    const {data,error} = await supabase.functions.invoke('limo-ai',{body:{messages}});
-    if (error) throw new Error(error.message || 'ارتباط با سرویس هوش مصنوعی ناموفق بود.');
-    const raw = String(data?.answer || '').trim();
-    if (!raw) throw new Error(data?.error || 'پاسخ معتبری از مدل دریافت نشد.');
-    const command = parseAssistantCommand(raw);
-    if (command?.intent === 'send_message') {
-      const recipient = String(command.recipient_query || '').trim(), message = String(command.message || '').trim();
-      const answer = String(command.answer || (recipient && message ? 'درخواستت را بررسی کردم. مخاطب و متن پیام را در مرحله بعد تأیید کن.' : 'لطفاً نام مخاطب و متن دقیق پیام را مشخص کن.'));
-      assistantAppendMessage('assistant',answer);
-      limoAssistantHistory.push({role:'user',content:prompt},{role:'assistant',content:answer});
-      if (recipient && message) await offerLimoAssistantMessage(recipient,message);
-    } else {
-      const answer = String(command?.answer || raw);
-      assistantAppendMessage('assistant',answer);
-      limoAssistantHistory.push({role:'user',content:prompt},{role:'assistant',content:answer});
-    }
-    if (limoAssistantHistory.length > 20) limoAssistantHistory = limoAssistantHistory.slice(-20);
-  } catch (error) {
-    console.error('Limo AI assistant:',error);
-    assistantAppendMessage('assistant','پاسخ دریافت نشد: ' + (error?.message || 'خطای نامشخص') + ' لطفاً دوباره تلاش کن.');
-  } finally {
-    assistantSetBusy(false);
-    if (input) { input.disabled = false; input.focus({preventScroll:true}); }
-    $('limo-ai-assistant-send')?.removeAttribute('disabled');
+
+function extractStreamingAssistantField(raw,key){
+  const marker='"'+key+'"',at=raw.indexOf(marker);if(at<0)return{found:false,value:''};
+  let i=at+marker.length;while(/\s/.test(raw[i]||''))i++;if(raw[i++]!==':')return{found:false,value:''};
+  while(/\s/.test(raw[i]||''))i++;if(raw[i++]!=='"')return{found:false,value:''};
+  let encoded='',escaped=false,complete=false;
+  for(;i<raw.length;i++){const ch=raw[i];if(escaped){encoded+=ch;escaped=false;continue;}if(ch==='\\'){encoded+=ch;escaped=true;continue;}if(ch==='"'){complete=true;break;}encoded+=ch;}
+  if(!complete&&encoded.endsWith('\\'))encoded=encoded.slice(0,-1);
+  let value=encoded;try{value=JSON.parse('"'+encoded+'"');}catch(_){value=encoded.replace(/\\n/g,'\n').replace(/\\r/g,'\r').replace(/\\"/g,'"').replace(/\\\\/g,'\\');}
+  return{found:true,value,complete};
+}
+let limoAssistantAbortController=null,limoAssistantSpeechRecognition=null,limoAssistantVoiceOutput=false;
+function updateLimoAssistantVoiceToggle(){
+  const button=$('limo-ai-assistant-voice');if(!button)return;
+  button.classList.toggle('is-active',limoAssistantVoiceOutput);button.setAttribute('aria-pressed',limoAssistantVoiceOutput?'true':'false');
+  button.title=limoAssistantVoiceOutput?'خاموش‌کردن پاسخ صوتی':'خواندن صوتی پاسخ‌ها';
+}
+function speakLimoAssistantText(value){
+  const text=String(value||'').trim();if(!text||!limoAssistantVoiceOutput)return;
+  if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance!=='function'){showToast('پخش صوتی در این مرورگر پشتیبانی نمی‌شود.');return;}
+  try{window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text.slice(0,5000));utterance.lang='fa-IR';utterance.rate=1;utterance.pitch=1;
+    const voice=(window.speechSynthesis.getVoices?.()||[]).find(item=>/^fa([_-]|$)/i.test(item.lang||''));if(voice)utterance.voice=voice;window.speechSynthesis.speak(utterance);
+  }catch(error){console.warn('Limo AI speech output unavailable:',error);showToast('پخش پاسخ صوتی انجام نشد.');}
+}
+function toggleLimoAssistantVoiceOutput(){
+  if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance!=='function'){showToast('پخش صوتی در این مرورگر پشتیبانی نمی‌شود.');return;}
+  limoAssistantVoiceOutput=!limoAssistantVoiceOutput;updateLimoAssistantVoiceToggle();
+  if(!limoAssistantVoiceOutput)window.speechSynthesis.cancel();else showToast('پاسخ‌های بعدی با صدا خوانده می‌شوند.');
+}
+function startLimoAssistantVoiceInput(){
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Recognition){showToast('تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود؛ از ورودی متنی استفاده کن.');return;}
+  if(limoAssistantSpeechRecognition){try{limoAssistantSpeechRecognition.stop();}catch(_){}limoAssistantSpeechRecognition=null;}
+  const input=$('limo-ai-assistant-input');if(!input||input.disabled)return;
+  const recognition=new Recognition();limoAssistantSpeechRecognition=recognition;
+  recognition.lang=(document.documentElement.lang||'fa')==='en'?'en-US':'fa-IR';recognition.interimResults=false;recognition.continuous=false;recognition.maxAlternatives=1;
+  const mic=$('limo-ai-assistant-mic');
+  recognition.onstart=()=>{mic?.classList.add('is-listening');if(mic)mic.title='در حال شنیدن… برای توقف دوباره لمس کن';};
+  recognition.onresult=event=>{
+    const transcript=Array.from(event.results||[]).map(result=>result?.[0]?.transcript||'').join(' ').trim();
+    if(!transcript)return showToast('گفتار واضحی دریافت نشد؛ دوباره تلاش کن.');
+    input.value=transcript;limoAssistantVoiceOutput=true;updateLimoAssistantVoiceToggle();void sendLimoAssistantPrompt({voiceReply:true});
+  };
+  recognition.onerror=event=>{if(event?.error==='no-speech')showToast('صدایی تشخیص داده نشد؛ دوباره صحبت کن.');else if(event?.error!=='aborted')showToast('دریافت صدا ناموفق بود: '+String(event?.error||'خطای میکروفون'));};
+  recognition.onend=()=>{mic?.classList.remove('is-listening');if(mic)mic.title='گفتن درخواست با میکروفون';if(limoAssistantSpeechRecognition===recognition)limoAssistantSpeechRecognition=null;};
+  try{recognition.start();}catch(_){limoAssistantSpeechRecognition=null;showToast('شروع میکروفون ممکن نشد؛ مجوز دسترسی را بررسی کن.');}
+}
+function stopLimoAssistantGeneration(){
+  if(limoAssistantAbortController)limoAssistantAbortController.abort();
+  if(limoAssistantSpeechRecognition){try{limoAssistantSpeechRecognition.stop();}catch(_){}limoAssistantSpeechRecognition=null;}
+  if('speechSynthesis' in window)window.speechSynthesis.cancel();
+}
+async function sendLimoAssistantPrompt(options={}){
+  const input=$('limo-ai-assistant-input'),prompt=input?.value.trim();
+  if(!prompt||!$('limo-ai-assistant-send')||$('limo-ai-assistant-send').disabled)return;
+  if(!navigator.onLine)return showToast('برای استفاده از دستیار هوشمند به اینترنت نیاز است.');
+  const voiceReply=options?.voiceReply===true;input.value='';assistantAppendMessage('user',prompt);assistantSetBusy(true);
+  const controller=new AbortController();limoAssistantAbortController=controller;const log=$('limo-ai-assistant-log');
+  let responseBubble=null,rawSoFar='',finalAnswer='';
+  const updateBubble=value=>{if(!responseBubble){log?.querySelector('.limo-ai-thinking')?.remove();responseBubble=assistantAppendMessage('assistant','');}responseBubble.textContent=String(value||'');if(log)log.scrollTop=log.scrollHeight;};
+  try{
+    const systemPrompt='تو دستیار داخل برنامه Limo Chat هستی. پاسخ‌ها فارسی، دقیق، کوتاه و کاربردی باشند. پاسخ را فقط در قالب یک JSON معتبر و بدون Markdown برگردان با این ساختار: {"intent":"chat" یا "send_message","answer":"پاسخ طبیعی و قابل نمایش به کاربر","recipient_query":"نام یا عبارتی که کاربر برای مخاطب گفته","message":"متن دقیق پیشنهادی برای ارسال"}. برای درخواست عادی intent=chat و فقط answer را پر کن. برای درخواست صریح ارسال پیام داخل لیمو، intent=send_message و recipient_query و message را پر کن؛ متن پیام را از منظور کاربر استخراج کن، چیزی به آن اضافه نکن. اگر نام مخاطب یا متن پیام مبهم یا ناقص است، intent=chat قرار بده و در answer فقط سؤال روشن‌کننده بپرس. هرگز ادعا نکن پیام ارسال شده است. مخاطب را حدس نزن و هیچ‌گاه اقدام واقعی را بدون تأیید کاربر انجام‌شده اعلام نکن. دستیار فقط پیام داخل Limo Chat را می‌تواند آماده کند، نه SMS یا پیام‌رسان بیرونی.';
+    const messages=[{role:'system',content:systemPrompt}].concat(limoAssistantHistory.slice(-10),[{role:'user',content:prompt}]);
+    const raw=await limoAIStream(messages,{signal:controller.signal,onDelta:chunk=>{
+      rawSoFar+=chunk;const field=extractStreamingAssistantField(rawSoFar,'answer');
+      if(field.found)updateBubble(field.value);else if(!rawSoFar.trimStart().startsWith('{'))updateBubble(rawSoFar);
+    }});
+    const command=parseAssistantCommand(raw);finalAnswer=String(command?.answer||raw||'').trim();if(!finalAnswer)throw new Error('پاسخ معتبری از مدل دریافت نشد.');
+    updateBubble(finalAnswer);
+    if(command?.intent==='send_message'){
+      const recipient=String(command.recipient_query||'').trim(),message=String(command.message||'').trim();
+      limoAssistantHistory.push({role:'user',content:prompt},{role:'assistant',content:finalAnswer});
+      if(recipient&&message)await offerLimoAssistantMessage(recipient,message);else updateBubble(finalAnswer||'لطفاً نام مخاطب و متن دقیق پیام را مشخص کن.');
+    }else limoAssistantHistory.push({role:'user',content:prompt},{role:'assistant',content:finalAnswer});
+    if(limoAssistantHistory.length>20)limoAssistantHistory=limoAssistantHistory.slice(-20);
+    if(voiceReply||limoAssistantVoiceOutput)speakLimoAssistantText(finalAnswer);
+  }catch(error){
+    if(error?.name==='AbortError'){if(responseBubble)responseBubble.textContent+='\n\nپاسخ توسط کاربر متوقف شد.';else assistantAppendMessage('assistant','تولید پاسخ متوقف شد.');}
+    else{console.error('Limo AI assistant:',error);const message='پاسخ دریافت نشد: '+(error?.message||'خطای نامشخص')+' لطفاً دوباره تلاش کن.';if(responseBubble)responseBubble.textContent=message;else assistantAppendMessage('assistant',message);}
+  }finally{
+    if(limoAssistantAbortController===controller)limoAssistantAbortController=null;assistantSetBusy(false);
+    if(input){input.disabled=false;input.focus({preventScroll:true});}$('limo-ai-assistant-send')?.removeAttribute('disabled');
   }
 }
 async function offerLimoAssistantMessage(recipientQuery,message) {
@@ -2630,9 +2730,32 @@ async function fetchCurrentMessages(chatId, before = null) {
   return result;
 }
 function isNearBottom(el, threshold = 90) { return el.scrollHeight - el.scrollTop - el.clientHeight < threshold; }
+
+let limoUnreadWhileAway=0;
+function ensureLimoScrollBottomButton(){
+  const room=$('screen-chat-room'),root=$('messages');if(!room||!root)return null;
+  let button=$('limo-scroll-bottom');
+  if(!button){
+    button=document.createElement('button');button.type='button';button.id='limo-scroll-bottom';button.className='limo-scroll-bottom';button.hidden=true;
+    button.setAttribute('aria-label','رفتن به آخرین پیام‌ها');button.title='رفتن به انتهای گفتگو';
+    button.innerHTML='<i class="fa-solid fa-arrow-down" aria-hidden="true"></i><span class="limo-scroll-bottom-count" hidden></span>';
+    button.addEventListener('click',()=>{limoUnreadWhileAway=0;scrollMessagesToBottom(true);});room.appendChild(button);
+  }
+  return button;
+}
+function updateLimoScrollBottomButton(){
+  const root=$('messages'),button=$('limo-scroll-bottom');if(!root||!button)return;
+  const nearBottom=isNearBottom(root,72);if(nearBottom)limoUnreadWhileAway=0;button.hidden=nearBottom;
+  const count=button.querySelector('.limo-scroll-bottom-count');
+  if(count){count.hidden=limoUnreadWhileAway<1;count.textContent=limoUnreadWhileAway>99?'۹۹+':String(limoUnreadWhileAway).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);}
+}
+function syncLimoAssistantFabAppearance(){
+  const button=document.querySelector('.limo-ai-fab-chat');if(button)button.classList.toggle('is-private-chat',currentChatType==='private');
+}
+
 function scrollMessagesToBottom(smooth) {
   const root = $('messages');
-  requestAnimationFrame(() => root.scrollTo({ top: root.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }));
+  requestAnimationFrame(() => { if(!root)return; root.scrollTo({top:root.scrollHeight,behavior:smooth?'smooth':'auto'}); limoUnreadWhileAway=0; requestAnimationFrame(updateLimoScrollBottomButton); });
 }
 function settleSentMessageViewport(shouldStickToBottom) {
   const chatId = currentChatId, epoch = messageViewEpoch;
@@ -2650,6 +2773,7 @@ function scheduleMessageRefresh(chatId) {
   messageRefreshTimer = setTimeout(() => { void renderMessagesFromServer(chatId); }, 450);
 }
 function resetMessageView() {
+  limoUnreadWhileAway=0; updateLimoScrollBottomButton();
   clearTimeout(messageRefreshTimer);
   messageViewEpoch++; lastAppliedMessageSeq = 0; messagesInitialRender = true; stickToBottom = true;
   messagePageCursor = null; hasMoreMessages = false; loadingOlderMessages = false; loadedMessages.clear();
@@ -2730,6 +2854,7 @@ function loadSignedDownload(anchor, path, fileName, expiresAt = null) {
 function messageSignature(m) { return JSON.stringify([m.text, m.edited, m.status, m.reactions, m.imagePath, m.attachmentPath, m.attachmentType, m.moderationStatus, m.replyTo?.text || '', m.senderName, m.senderUsername, m.senderAvatar, m.officialBadge || '', m.isForwarded, m.isPinned, m.expiresAt]); }
 function nextLiveNode(node) { while (node && node.classList.contains('leaving')) node = node.nextElementSibling; return node; }
 function applyMessages(rows) {
+  syncLimoAssistantFabAppearance(); ensureLimoScrollBottomButton();
   const root = $('messages');
   const wasNearBottom = isNearBottom(root);
   const anchorRootTop = root.getBoundingClientRect().top;
@@ -2743,10 +2868,10 @@ function applyMessages(rows) {
   for (const [id, entry] of [...messageNodes]) {
     if (!ids.has(id)) { messageNodes.delete(id); entry.el.classList.add('leaving'); setTimeout(() => entry.el.remove(), 260); }
   }
-  if (!rows.length) { setMessagesPlaceholder('هنوز پیامی وجود ندارد. اولین پیام را بفرستید.'); messagesInitialRender = false; return; }
+  if (!rows.length) { setMessagesPlaceholder('هنوز پیامی وجود ندارد. اولین پیام را بفرستید.'); messagesInitialRender = false; requestAnimationFrame(updateLimoScrollBottomButton); return; }
   setMessagesPlaceholder(null);
   let cursor = nextLiveNode(root.firstElementChild);
-  let added = false, addedMine = false;
+  let added = false, addedIncomingCount = 0;
   for (const m of rows) {
     const sig = messageSignature(m);
     const entry = messageNodes.get(m.id);
@@ -2758,9 +2883,10 @@ function applyMessages(rows) {
       if (entry) { if (entry.el === cursor) cursor = nextLiveNode(cursor.nextElementSibling); entry.el.remove(); }
       root.insertBefore(el, cursor);
       messageNodes.set(m.id, { el, sig });
-      if (!entry) { added = true; if (m.senderId === currentUserData.uid) addedMine = true; }
+      if (!entry) { added = true; if (m.senderId !== currentUserData.uid) addedIncomingCount++; }
     }
   }
+  if (!initial && !wasNearBottom && addedIncomingCount) limoUnreadWhileAway=Math.min(999,limoUnreadWhileAway+addedIncomingCount);
   if (initial) scrollMessagesToBottom(false);
   else if (added && wasNearBottom) scrollMessagesToBottom(true);
   else if (!loadingOlderMessages && !wasNearBottom && scrollAnchor) {
@@ -2772,6 +2898,7 @@ function applyMessages(rows) {
     }
   }
   messagesInitialRender = false;
+  requestAnimationFrame(updateLimoScrollBottomButton);
 }
 async function loadMessages(chatId) {
   resetMessageView();
@@ -4298,10 +4425,21 @@ async function addBotMessage(text, fromMe) {
           role: item.senderId === currentUserData.uid ? 'user' : 'assistant',
           content: String(item.text || '').slice(0, 5000)
         }));
-        const { data, error } = await supabase.functions.invoke('limo-ai', { body: { messages: history } });
-        if (error) throw error;
-        answer = String(data?.answer || '').trim();
-        if (!answer) throw new Error(data?.error || 'پاسخ خالی از سرویس دریافت شد.');
+        let streamText = null;
+        answer = await limoAIStream(history, { onDelta: chunk => {
+          const root = $('messages');
+          if (!streamText) {
+            setBotThinking(false);
+            const wrap = document.createElement('div'); wrap.className = 'msg-wrap them bot-streaming';
+            const bubble = document.createElement('div'); bubble.className = 'message';
+            streamText = document.createElement('div'); streamText.className = 'msg-text'; streamText.setAttribute('aria-live', 'polite');
+            bubble.appendChild(streamText); wrap.appendChild(bubble); root?.appendChild(wrap);
+          }
+          streamText.textContent += chunk;
+          if (root) root.scrollTop = root.scrollHeight;
+        } });
+        answer = String(answer || '').trim();
+        if (!answer) throw new Error('پاسخ خالی از سرویس دریافت شد.');
       } catch (error) {
         console.error('Limo Bot AI request failed:', error);
         answer = 'فعلاً نتوانستم به هوش مصنوعی وصل شوم. لطفاً چند لحظه دیگر تلاش کن. اگر این خطا ادامه داشت، مدیر باید اتصال GapGPT را در تنظیمات امن سرور بررسی کند.';
@@ -4614,7 +4752,9 @@ document.documentElement.dataset.theme = userPrefs.theme || 'aero';
 applyAccent(userPrefs.primary || DEFAULT_ACCENT);
 applyTextScale(Number(userPrefs.textScale || 1));
 window.setMessageExpiry?.(Number($('limo-expiry-select')?.value || 0));
-$('messages').addEventListener('scroll', () => { stickToBottom = isNearBottom($('messages')); }, { passive: true });
+ensureLimoScrollBottomButton();
+$('messages').addEventListener('scroll', () => { stickToBottom=isNearBottom($('messages')); updateLimoScrollBottomButton(); }, {passive:true});
+updateLimoScrollBottomButton();
 document.addEventListener('pointerdown', event => {
   if (event.button > 0) return;
   const target = event.target.closest?.('.btn,.icon-btn,.setting-row,.nav-item,.action-row,.send-btn,.fab,.call-control,.avatar-choice');
