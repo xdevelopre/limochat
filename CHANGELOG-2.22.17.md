@@ -3,6 +3,7 @@
 ## Inbox and stories
 - Moved the story rail, inbox filters and chat list into one vertical scroll container. Stories now scroll away with the conversation list instead of remaining pinned.
 - Added a persistent, explicit Add story action even when the user already has an active story.
+- Added direct story and post composer shortcuts in the profile header.
 - Kept the user's own story viewer separate from the add-story action.
 
 ## Profile publishing
