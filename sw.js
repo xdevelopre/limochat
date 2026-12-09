@@ -1,9 +1,9 @@
-const CACHE_NAME = 'limo-chat-v2.22.24-ai-voice-orb-r1';
-// Release 2.22.24: voice-first Limo AI orb UI with a minimal text fallback.
+const CACHE_NAME = 'limo-chat-v2.22.25-ai-voice-polish-r2';
+// Release 2.22.25: local-only assistant history, accent-colored voice orb, compact thinking and refined action preview.
 // Browser smoke suite now waits for auth bootstrap and accepts protected ad data only when a session exists.
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22224-ai-voice-orb-r1';
+const CORE_ENTRY = './src/limo-core.js?build=22225-ai-voice-polish-r2';
 const CORE_URL = new URL(CORE_ENTRY, self.registration.scope).href;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
@@ -17,7 +17,7 @@ const APP_SHELL = [
   './src/limo-app-ads.css?build=22210-apps-ads-16-9',
   CORE_ENTRY,
   './src/limo-logger.js?build=21812-logger',
-  './src/limo-v2.js?build=22224-ai-voice-orb-r1',
+  './src/limo-v2.js?build=22225-ai-voice-polish-r2',
   './src/limo-v2-14.js?build=22201-workspace-retry',
   './src/limo-life.js?build=22004-fast-start',
   './src/limo-life-dashboard.js?build=22203-profile-space',
