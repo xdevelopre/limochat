@@ -1,9 +1,9 @@
-const CACHE_NAME = 'limo-chat-v2.22.18-inbox-scroll-fix-r1';
-// Release 2.22.18: ensure the story rail, filters and chat rows share one vertical scroll surface.
+const CACHE_NAME = 'limo-chat-v2.22.19-inbox-scroll-fix-r1';
+// Release 2.22.19: ensure the story rail, filters and chat rows share one vertical scroll surface.
 // Browser smoke suite now waits for auth bootstrap and accepts protected ad data only when a session exists.
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22218-inbox-scroll-fix-r1';
+const CORE_ENTRY = './src/limo-core.js?build=22219-gapgpt-ai-r1';
 const CORE_URL = new URL(CORE_ENTRY, self.registration.scope).href;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
@@ -17,7 +17,7 @@ const APP_SHELL = [
   './src/limo-app-ads.css?build=22210-apps-ads-16-9',
   CORE_ENTRY,
   './src/limo-logger.js?build=21812-logger',
-  './src/limo-v2.js?build=22218-inbox-scroll-fix-r1',
+  './src/limo-v2.js?build=22219-gapgpt-ai-r1',
   './src/limo-v2-14.js?build=22201-workspace-retry',
   './src/limo-life.js?build=22004-fast-start',
   './src/limo-life-dashboard.js?build=22203-profile-space',
