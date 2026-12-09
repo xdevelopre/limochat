@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="limo-version" content="2.22.13">
+<meta name="limo-version" content="2.22.14">
 <meta name="theme-color" content="#a7ef45">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" id="limo-favicon" href="./favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://zvgpqakgaudtrxjgsrfk.supabase.co" crossorigin>
-<link rel="modulepreload" href="./src/limo-core.js?build=22213-profile-social" crossorigin fetchpriority="high">
+<link rel="modulepreload" href="./src/limo-core.js?build=22214-profile-social-realtime" crossorigin fetchpriority="high">
 <!-- Font uses font-display:swap; do not make a large optional font compete with the critical app module. -->
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" as="style" crossorigin="anonymous" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"></noscript>
@@ -708,7 +708,7 @@ html[data-theme="dark"] .welcome-screen:before,html[data-theme="carbon"] .welcom
 @media(prefers-reduced-motion:reduce){.limo-premium-plan{transition:none}}
 .limo-boot-recovery{width:min(440px,calc(100% - 28px));margin:12px auto 0;padding:13px 15px;border:1px solid var(--border);border-radius:16px;background:var(--panel-solid);color:var(--text);text-align:center;box-shadow:var(--shadow)}.limo-boot-recovery[hidden]{display:none}.limo-boot-recovery b{display:block;font-size:12px}.limo-boot-recovery p{font-size:11px;line-height:1.8;color:var(--muted);margin:5px 0 10px}.limo-boot-recovery .btn{min-height:38px;padding:8px 18px;font-size:11px}
 
-/* LimoChat 2.22.13 — profile layout and nested scroll reliability */
+/* LimoChat 2.22.14 — profile layout and nested scroll reliability */
 #screen-profile{min-height:0}
 #screen-profile>.topbar{flex:0 0 auto}
 #screen-profile .profile-page-scroll{box-sizing:border-box;flex:1 1 0%;height:0;min-height:0;width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:14px 14px calc(136px + env(safe-area-inset-bottom));scroll-padding-block-end:145px}
@@ -1467,7 +1467,7 @@ html[data-theme="dark"] .message .sender,html[data-theme="carbon"] .message .sen
         <span class="tg-settings-icon tg-green"><i class="fa-solid fa-shield-halved"></i></span><span class="tg-settings-row-copy"><b>حریم خصوصی</b><small>اطلاعات و کنترل‌های امنیتی حساب</small></span><i class="fa-solid fa-chevron-left tg-settings-chevron"></i>
       </button>
     </section>
-    <div class="tg-settings-version">LimoChat 2.22.13<br><small>پیام‌رسان لیمو چت</small></div>
+    <div class="tg-settings-version">LimoChat 2.22.14<br><small>پیام‌رسان لیمو چت</small></div>
   </div>
 </section>
   <section id="screen-profile" class="screen"><header class="topbar"><button class="icon-btn" onclick="switchTab('settings')" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title" style="color:var(--text);font-size:19px">پروفایل من</div><button class="icon-btn" onclick="openSubMenu('account')" aria-label="ویرایش پروفایل"><i class="fa-solid fa-pen"></i></button></header><div class="profile-page-scroll"><div class="profile-hero-card"><button type="button" class="profile-avatar-button" onclick="openProfileAvatarPicker()" aria-label="تغییر تصویر پروفایل"><div class="avatar profile-page-avatar" id="profile-page-avatar">ل</div><span class="profile-camera-badge"><i class="fa-solid fa-camera"></i></span></button><h1 class="profile-hero-name" id="profile-page-name">کاربر لیمو</h1><p class="profile-hero-username" id="profile-page-username">@user</p><p class="profile-hero-bio" id="profile-page-bio">برای معرفی خود، بیوگرافی اضافه کنید.</p><span class="profile-status-pill" id="profile-page-status"><i class="fa-solid fa-user-check"></i> حساب رایگان</span><div class="profile-action-grid"><button class="btn" onclick="openSubMenu('account')"><i class="fa-solid fa-user-pen"></i> ویرایش پروفایل</button><button class="btn outline" onclick="shareMyProfile()"><i class="fa-solid fa-share-nodes"></i> اشتراک‌گذاری</button></div></div><div class="profile-info-card"><div class="profile-info-row"><span>نام نمایشی</span><b id="profile-info-name">—</b></div><div class="profile-info-row"><span>آیدی کاربری</span><b id="profile-info-username" dir="ltr">—</b></div><div class="profile-info-row"><span>شناسه Limo</span><b id="profile-info-id" dir="ltr">—</b></div><div class="profile-info-row"><span>وضعیت اشتراک</span><b id="profile-info-premium">رایگان</b></div></div>
@@ -1620,7 +1620,7 @@ html[data-theme="dark"] .message .sender,html[data-theme="carbon"] .message .sen
 })();
 </script>
 <script src="./src/offline.js"></script>
-<script type="module" src="./src/limo-core.js?build=22213-profile-social" onerror="window.__limoShowBootRecovery?.('بارگذاری هسته برنامه ناموفق شد. اتصال اینترنت را بررسی و دوباره تلاش کن.')"></script>
+<script type="module" src="./src/limo-core.js?build=22214-profile-social-realtime" onerror="window.__limoShowBootRecovery?.('بارگذاری هسته برنامه ناموفق شد. اتصال اینترنت را بررسی و دوباره تلاش کن.')"></script>
 
 
 
