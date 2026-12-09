@@ -1,5 +1,5 @@
 # Limo Chat — AI project context
-Version: 2.22.27
+Version: 2.22.28
 Updated: 2026-12-09
 
 ## Product identity
@@ -43,8 +43,9 @@ For ordinary questions, return `intent: "chat"` and fill `answer`. For an explic
 - Server bindings: `SUPABASE_URL` and the publishable `SUPABASE_ANON_KEY`. These are used to verify the caller's bearer access token against Supabase Auth. Never bind or expose a service-role key.
 - Routes: `GET /health` for status and `POST /v1/chat/completions` for inference.
 - The Worker accepts an authenticated Bearer token, validates the user with Supabase Auth, validates bounded message payloads, and returns SSE for `stream: true` or JSON for non-stream requests.
+- Before inference, the Worker calls the authenticated Supabase RPC `public.limo_consume_ai_daily_quota()`. Ordinary accounts are limited to 10 successful AI requests per UTC day; the 11th request is rejected with HTTP 429. Active Premium accounts (`profiles.is_premium = true` and no expiry or a future `premium_expires_at`) are exempt. The daily counter is stored in `private.limo_ai_daily_usage` and resets at 00:00 UTC. The counter is enforced inside the Worker so direct Worker requests cannot bypass the Edge Function quota check.
 - The Worker must preserve allowed `system`, `user`, and `assistant` roles, but always prepend its fixed Limo product/safety context. Client-specific system instructions are subordinate to the server policy.
-- At the time of this document, the Cloudflare Worker has been deployed but the account's `workers.dev` subdomain has not yet been provisioned. Therefore there is no verified public Worker URL and no successful end-to-end inference test yet. Do not switch the frontend away from Supabase Edge Function until Cloudflare routing and full app tests succeed.
+- The Worker is deployed at `https://limo-ai-cloudflare.limochat-ai.workers.dev`; the Supabase Edge Function `/functions/v1/limo-ai` remains the browser-facing gateway. The Worker upload and quota code were confirmed through the Cloudflare API. A full browser-based inference and streaming test was not performed as part of the daily-quota change.
 
 ## Grounding and response rules for the model
 1. Respond in the language and locale used by the user; default to clear Persian.
