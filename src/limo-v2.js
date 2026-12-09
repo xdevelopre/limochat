@@ -851,10 +851,9 @@
     throw new Error('ابتدا یک گفتگوی خصوصی، عمومی یا اتاق Limo World را باز کن.');
   }
   async function invokeAI(messages) {
-    const {data,error}=await db.functions.invoke('limo-ai',{body:{messages}});
-    if(error)throw new Error(error.message||'ارتباط با سرویس هوش مصنوعی ناموفق بود.');
-    if(!data?.answer)throw new Error(data?.error||'پاسخ معتبری از مدل دریافت نشد.');
-    return String(data.answer);
+    if (typeof window.limoAIStream !== 'function') throw new Error('موتور پاسخ استریمینگ لیمو بارگذاری نشده است.');
+    let partial = ''; setAI('');
+    return await window.limoAIStream(messages, { onDelta: chunk => { partial += chunk; setAI(partial); } });
   }
   async function aiAsk() {
     const prompt=$('ai-prompt')?.value.trim();
