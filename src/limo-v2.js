@@ -967,7 +967,7 @@
 
   // ------------------------- PROFILE STORIES AND POSTS -------------------------
   const PROFILE_CONTENT_BUCKET='limo-profile-content';
-  let profileStoryRows=[],profilePostRows=[],profileInteractionRows=[],profileContentChannel=null,profileSocialChannel=null,profileContentEpoch=0,profileStoryTimer=null,profileStoryIndex=0;
+  let profileStoryRows=[],profilePostRows=[],profileInteractionRows=[],profileInteractionProfiles=new Map(),profileContentChannel=null,profileSocialChannel=null,profileContentEpoch=0,profileStoryTimer=null,profileStoryIndex=0;
   const profileComposerObjectUrls={story:null,post:null};
   async function profileContentMediaUrl(path,expiresAt){
     if(!path)return '';
@@ -1151,6 +1151,15 @@
       .in('content_id',ids).order('created_at',{ascending:true}).limit(1200);
     if(error)throw error;
     profileInteractionRows=data||[];
+    profileInteractionProfiles=new Map();
+    const profileIds=[...new Set(profileInteractionRows.map(item=>item.user_id).filter(Boolean))];
+    if(profileIds.length){
+      try{
+        const profiles=await db.from('profiles').select('id,display_name,username').in('id',profileIds);
+        if(!profiles.error)profileInteractionProfiles=new Map((profiles.data||[]).map(profile=>[profile.id,profile]));
+        else console.warn('Profile comment identities unavailable:',profiles.error.message);
+      }catch(profileError){console.warn('Profile comment identities unavailable:',profileError.message);}
+    }
   }
   function updateProfileStoryViewMetric(){
     const row=profileStoryRows[profileStoryIndex],node=$('profile-story-views');if(!row||!node)return;
@@ -1208,7 +1217,9 @@
       const commentList=document.createElement('div');commentList.className='profile-post-comment-list';
       comments.slice(-8).forEach(item=>{
         const comment=document.createElement('div');comment.className='profile-post-comment';
-        const commentAuthor=document.createElement('b');commentAuthor.textContent=item.user_id===row.user_id?'صاحب پست':item.user_id===me?.uid?'شما':'کاربر';
+        const commentAuthor=document.createElement('b');
+        const authorProfile=profileInteractionProfiles.get(item.user_id);
+        commentAuthor.textContent=item.user_id===row.user_id?'صاحب پست':item.user_id===me?.uid?'شما':(authorProfile?.display_name||authorProfile?.username||'کاربر');
         const commentBody=document.createElement('p');commentBody.textContent=item.body||'';
         comment.append(commentAuthor,commentBody);
         if(item.user_id===me?.uid||row.user_id===me?.uid){
