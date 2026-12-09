@@ -3357,6 +3357,7 @@ async function openOwnStoryComposer(){
   $('profile-story-text')?.focus({preventScroll:true});
  }catch(error){showToast('بخش استوری در دسترس نیست: '+error.message);}
 }
+window.openOwnStoryComposer=openOwnStoryComposer;
 window.renderChatStoryRail=async()=>{
  const root=$('chat-story-strip');if(!root||!currentUserData)return;
  root.innerHTML='<div class="chat-story-loading">در حال بارگذاری استوری‌ها…</div>';
