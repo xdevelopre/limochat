@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="limo-version" content="2.22.19">
+<meta name="limo-version" content="2.22.20">
 <meta name="theme-color" content="#a7ef45">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" id="limo-favicon" href="./favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://zvgpqakgaudtrxjgsrfk.supabase.co" crossorigin>
-<link rel="modulepreload" href="./src/limo-core.js?build=22219-gapgpt-ai-r1" crossorigin fetchpriority="high">
+<link rel="modulepreload" href="./src/limo-core.js?build=22220-ai-assistant-r1" crossorigin fetchpriority="high">
 <!-- Font uses font-display:swap; do not make a large optional font compete with the critical app module. -->
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" as="style" crossorigin="anonymous" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"></noscript>
@@ -1351,13 +1351,49 @@ html[data-theme="dark"] .message .sender,html[data-theme="carbon"] .message .sen
 @media(prefers-reduced-motion:reduce){.profile-post-like,.profile-post-comment-toggle{transition:none!important}}
 </style>
 
-<!-- LimoChat 2.22.19: keep the inbox (stories, filters and chats) in one natural scroll container. -->
+<!-- LimoChat 2.22.20: keep the inbox (stories, filters and chats) in one natural scroll container. -->
 <style id="limo-inbox-scroll-fix-22218">
 #screen-main{min-height:0}
 #screen-main .inbox-scroll-area{display:flex;flex:1 1 0%;flex-direction:column;min-height:0;max-height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 #screen-main .chat-story-strip{position:static!important;inset:auto!important;top:auto!important;flex:0 0 auto;align-self:stretch;transform:none!important;z-index:auto!important}
 #screen-main .inbox-filters{flex:0 0 auto}
 #screen-main .inbox-scroll-area>.scroll-area#chat-list{flex:0 0 auto;min-height:0;overflow:visible}
+
+/* Limo AI floating assistant */
+.limo-ai-fab{position:absolute;left:22px;bottom:160px;width:52px;height:52px;border:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#c7ff79,#75c82d);color:#24450f;font-size:21px;box-shadow:0 9px 24px rgba(83,154,30,.32);z-index:7;transition:transform .2s ease}
+.limo-ai-fab:active{transform:scale(.93)}
+.limo-ai-fab:after{content:"AI";position:absolute;bottom:-3px;right:-3px;border:2px solid var(--panel-solid,#fff);border-radius:10px;padding:1px 4px;background:#274d15;color:#fff;font:700 8px/1.3 Arial,sans-serif}
+.limo-ai-assistant-overlay{position:fixed;inset:0;z-index:180;background:rgba(4,12,4,.54);backdrop-filter:blur(5px);display:none;align-items:flex-end;justify-content:center;padding:10px}
+.limo-ai-assistant-overlay.show{display:flex}
+.limo-ai-assistant-panel{width:min(520px,100%);max-height:min(88dvh,820px);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--border);border-radius:25px;background:var(--panel-solid);color:var(--text);box-shadow:0 25px 80px rgba(0,0,0,.3);animation:limoAiSheetIn .22s ease}
+@keyframes limoAiSheetIn{from{transform:translateY(22px);opacity:.5}to{transform:translateY(0);opacity:1}}
+.limo-ai-assistant-head{display:flex;align-items:center;gap:11px;padding:14px 16px;border-bottom:1px solid var(--border);background:var(--panel)}
+.limo-ai-assistant-head>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.limo-ai-assistant-head b{font-size:14px}.limo-ai-assistant-head small{font-size:10px;color:var(--muted)}
+.limo-ai-assistant-mark{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#c7ff79,#75c82d);color:#24450f;font-size:18px}
+.limo-ai-assistant-close{width:34px;height:34px;border:0;border-radius:50%;background:var(--primary-soft);color:var(--text)}
+.limo-ai-assistant-intro{display:flex;flex-direction:column;gap:4px;padding:12px 16px 8px}.limo-ai-assistant-intro b{font-size:13px}.limo-ai-assistant-intro span{font-size:11px;color:var(--muted);line-height:1.7}
+.limo-ai-assistant-log{min-height:130px;max-height:36dvh;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:10px 14px;overscroll-behavior:contain}
+.limo-ai-bubble{max-width:88%;padding:10px 12px;border:1px solid var(--border);border-radius:16px;font-size:12px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
+.limo-ai-bubble.assistant{align-self:flex-start;background:var(--bg);border-top-right-radius:5px}.limo-ai-bubble.user{align-self:flex-end;background:var(--out);border-top-left-radius:5px}
+.limo-ai-thinking{display:flex;align-items:center;gap:9px;color:var(--muted)}
+.limo-ai-dots,.bot-thinking-dots{display:inline-flex;align-items:center;gap:4px}.limo-ai-dots i,.bot-thinking-dots i{width:5px;height:5px;border-radius:50%;background:var(--primary-dark);animation:limoAiDot .85s infinite alternate}
+.limo-ai-dots i:nth-child(2),.bot-thinking-dots i:nth-child(2){animation-delay:.18s}.limo-ai-dots i:nth-child(3),.bot-thinking-dots i:nth-child(3){animation-delay:.36s}
+@keyframes limoAiDot{to{opacity:.3;transform:translateY(-3px)}}
+.limo-ai-assistant-guide{margin:3px 14px 8px;border:1px solid var(--border);border-radius:14px;background:var(--bg);font-size:11px}
+.limo-ai-assistant-guide summary{padding:10px 12px;cursor:pointer;font-weight:800;color:var(--primary-dark);list-style:none}.limo-ai-assistant-guide summary::-webkit-details-marker{display:none}.limo-ai-assistant-guide summary i{margin-left:6px}
+.limo-ai-guide-content{padding:0 13px 12px;color:var(--muted);line-height:1.9}.limo-ai-guide-content b{display:block;margin-top:7px;color:var(--text)}.limo-ai-guide-content ul{margin:5px 0;padding-right:18px}.limo-ai-guide-content p{margin:4px 0}
+.limo-ai-assistant-action{align-self:flex-start;width:min(92%,390px);display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--border);border-radius:15px;background:var(--primary-soft);font-size:11px;line-height:1.8}
+.limo-ai-assistant-action>p{margin:0;padding:8px;border-radius:10px;background:var(--panel-solid);color:var(--text);white-space:pre-wrap}
+.limo-ai-assistant-confirm,.limo-ai-assistant-contact-option{border:0;border-radius:11px;padding:10px 12px;background:var(--primary);color:#233717;font-size:11px;font-weight:800}
+.limo-ai-assistant-contact-option{background:var(--panel-solid);color:var(--text);border:1px solid var(--border);text-align:right}
+.limo-ai-assistant-compose{display:flex;align-items:flex-end;gap:8px;padding:10px 12px;border-top:1px solid var(--border);background:var(--panel)}
+.limo-ai-assistant-compose textarea{flex:1;min-width:0;max-height:100px;resize:none;border:1px solid var(--border);border-radius:17px;padding:10px 12px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;line-height:1.7}
+.limo-ai-assistant-compose button{width:42px;height:42px;flex:0 0 42px;border:0;border-radius:50%;background:var(--primary);color:#233717;font-size:16px}.limo-ai-assistant-compose button:disabled{opacity:.55}
+.limo-ai-assistant-foot{text-align:center;color:var(--muted);font-size:9px;padding:0 12px 10px;background:var(--panel)}
+.bot-thinking-bubble{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:11px}
+@media(min-width:700px){.limo-ai-assistant-overlay{align-items:center}.limo-ai-assistant-panel{max-height:82vh}.limo-ai-assistant-log{max-height:34vh}}
+@media(prefers-reduced-motion:reduce){.limo-ai-assistant-panel,.limo-ai-dots i,.bot-thinking-dots i{animation:none}}
+
 </style>
 </head>
 <body>
@@ -1376,7 +1412,7 @@ html[data-theme="dark"] .message .sender,html[data-theme="carbon"] .message .sen
   <footer class="welcome-bottom"><div class="welcome-legal" id="welcome-legal">با ادامه، شرایط استفاده و حریم خصوصی لیمو چت را می‌پذیرید.</div><label class="welcome-language" for="auth-language-select"><i class="fa-solid fa-language"></i><span id="auth-language-label">زبان</span><select id="auth-language-select" aria-label="انتخاب زبان" onchange="setAuthLanguage(this.value)"><option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option></select></label></footer>
 </section>
   <section id="screen-auth" class="screen auth-screen"><div class="auth-card"><div class="brand-mark"><img src="./logo.svg" alt="Limo Chat"></div><h1 class="auth-title" id="auth-title">ورود به لیمو چت</h1><p class="auth-sub" id="auth-sub">با آیدی لیموچت و رمز عبور وارد شوید.</p><div class="field"><i class="fa-solid fa-user"></i><input id="auth-username" autocomplete="username" placeholder="آیدی کاربری" dir="ltr"></div><div class="field"><i class="fa-solid fa-lock"></i><input id="auth-password" type="password" autocomplete="current-password" placeholder="رمز عبور (حداقل ۶ کاراکتر)" dir="ltr"></div><button class="btn full" id="auth-submit" onclick="handleAuth()">ورود</button><button class="btn outline full" id="google-auth-button" type="button" onclick="signInWithGoogle()"><i class="fa-brands fa-google"></i> ادامه با Google</button><p class="auth-switch" onclick="toggleAuthMode()"><span id="auth-switch-text">حساب ندارید؟ <b>ثبت‌نام کنید</b></span></p><p class="tiny-note" id="auth-note">برای ورود و ثبت‌نام از آیدی لیموچت و رمز عبور استفاده کنید.</p></div></section>
-  <section id="screen-main" class="screen"><header class="topbar"><div class="top-title">لیمو چت</div><div class="top-actions"><button class="icon-btn" aria-label="جستجو" onclick="openGlobalSearch()"><i class="fa-solid fa-magnifying-glass"></i></button><button class="icon-btn" aria-label="مخاطبان" onclick="openSubMenu('contacts')"><i class="fa-solid fa-user-group"></i></button><button class="icon-btn" aria-label="Limo News" onclick="openLimoNews()"><i class="fa-solid fa-earth-americas"></i></button><button class="icon-btn" aria-label="تنظیمات" onclick="switchTab('settings')"><i class="fa-solid fa-gear"></i></button></div></header><button class="main-search-launch" type="button" onclick="openGlobalSearch()"><i class="fa-solid fa-magnifying-glass"></i><span>جستجوی آیدی، پیام، مخاطب و یادداشت…</span><kbd>⌕</kbd></button><div class="inbox-scroll-area" id="inbox-scroll-area"><div class="chat-story-strip" id="chat-story-strip" aria-label="استوری‌ها"><div class="chat-story-loading">استوری‌های لیمو</div></div><div class="inbox-filters" id="chat-inbox-filters"><button class="active" data-filter="all" onclick="setInboxFilter('all')">همه</button><button class="inbox-add-filter" type="button" onclick="addInboxFilter()" aria-label="افزودن بخش"><i class="fa-solid fa-plus"></i></button></div><div class="scroll-area" id="chat-list"></div></div><button class="fab" onclick="openCreateMenu()" aria-label="پیام جدید"><i class="fa-solid fa-plus"></i></button></section>
+  <section id="screen-main" class="screen"><header class="topbar"><div class="top-title">لیمو چت</div><div class="top-actions"><button class="icon-btn" aria-label="جستجو" onclick="openGlobalSearch()"><i class="fa-solid fa-magnifying-glass"></i></button><button class="icon-btn" aria-label="مخاطبان" onclick="openSubMenu('contacts')"><i class="fa-solid fa-user-group"></i></button><button class="icon-btn" aria-label="Limo News" onclick="openLimoNews()"><i class="fa-solid fa-earth-americas"></i></button><button class="icon-btn" aria-label="تنظیمات" onclick="switchTab('settings')"><i class="fa-solid fa-gear"></i></button></div></header><button class="main-search-launch" type="button" onclick="openGlobalSearch()"><i class="fa-solid fa-magnifying-glass"></i><span>جستجوی آیدی، پیام، مخاطب و یادداشت…</span><kbd>⌕</kbd></button><div class="inbox-scroll-area" id="inbox-scroll-area"><div class="chat-story-strip" id="chat-story-strip" aria-label="استوری‌ها"><div class="chat-story-loading">استوری‌های لیمو</div></div><div class="inbox-filters" id="chat-inbox-filters"><button class="active" data-filter="all" onclick="setInboxFilter('all')">همه</button><button class="inbox-add-filter" type="button" onclick="addInboxFilter()" aria-label="افزودن بخش"><i class="fa-solid fa-plus"></i></button></div><div class="scroll-area" id="chat-list"></div></div><button class="limo-ai-fab" type="button" onclick="openLimoAssistant()" aria-label="دستیار هوشمند لیمو" title="دستیار هوشمند لیمو"><i class="fa-solid fa-wand-magic-sparkles"></i></button><button class="fab" onclick="openCreateMenu()" aria-label="پیام جدید"><i class="fa-solid fa-plus"></i></button></section>
 <section id="screen-new-message" class="screen new-message-screen"><header class="topbar new-message-topbar"><button class="icon-btn" onclick="closeNewMessagePage()" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title">پیام جدید</div><button class="icon-btn" onclick="sortNewMessageContacts()" aria-label="مرتب‌سازی مخاطبان"><i class="fa-solid fa-arrow-down-a-z"></i></button></header><div class="new-message-scroll"><label class="new-message-search"><i class="fa-solid fa-magnifying-glass"></i><input id="new-message-query" type="search" placeholder="جستجوی مخاطب، آیدی یا شماره" oninput="filterNewMessageContacts(this.value)"></label><div class="new-message-actions"><button type="button" class="new-message-action" onclick="window.openCommunityCreateDialog('group')"><span class="new-action-icon group"><i class="fa-solid fa-user-group"></i></span><b>گروه جدید</b></button><button type="button" class="new-message-action" onclick="window.openCommunityCreateDialog('channel')"><span class="new-action-icon channel"><i class="fa-solid fa-bullhorn"></i></span><b>کانال جدید</b></button></div><div class="new-message-section-head"><div><b>مخاطبان</b><small id="new-message-contact-count">در حال بارگذاری مخاطبان…</small></div><button type="button" onclick="importPhoneContacts()"><i class="fa-solid fa-download"></i> همگام‌سازی گوشی</button></div><div id="new-message-contact-list" class="new-message-contact-list"><div class="new-message-loading">در حال بارگذاری…</div></div><p class="new-message-footnote">مخاطبان ثبت‌شده در لیمو و گفتگوهای قبلی نمایش داده می‌شوند. دسترسی به مخاطبان گوشی فقط با انتخاب و تأیید خودت انجام می‌شود.</p></div></section>
 <section id="screen-global-search" class="screen global-search-screen"><header class="topbar"><button class="icon-btn" onclick="closeGlobalSearch()" aria-label="بازگشت"><i class="fa-solid fa-arrow-right"></i></button><div class="top-title">جستجوی لیمو</div><span></span></header><div class="global-search-scroll"><label class="new-message-search global-search-field"><i class="fa-solid fa-magnifying-glass"></i><input id="l14-search-query" type="search" maxlength="100" placeholder="آیدی، نام، متن پیام، یادداشت…" onkeydown="if(event.key==='Enter')runGlobalSearch()"><button type="button" onclick="runGlobalSearch()"><i class="fa-solid fa-arrow-left"></i></button></label><div class="global-search-hints"><span>آیدی و نام کاربران</span><span>پیام‌ها</span><span>یادداشت‌ها</span><span>گفتگوها و World</span></div><div id="l14-search-results" class="l14-list global-search-results"></div></div></section>
   <section id="screen-apps" class="screen">
@@ -1629,7 +1665,7 @@ html[data-theme="dark"] .message .sender,html[data-theme="carbon"] .message .sen
 })();
 </script>
 <script src="./src/offline.js"></script>
-<script type="module" src="./src/limo-core.js?build=22219-gapgpt-ai-r1" onerror="window.__limoShowBootRecovery?.('بارگذاری هسته برنامه ناموفق شد. اتصال اینترنت را بررسی و دوباره تلاش کن.')"></script>
+<script type="module" src="./src/limo-core.js?build=22220-ai-assistant-r1" onerror="window.__limoShowBootRecovery?.('بارگذاری هسته برنامه ناموفق شد. اتصال اینترنت را بررسی و دوباره تلاش کن.')"></script>
 
 
 
