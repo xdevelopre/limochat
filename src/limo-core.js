@@ -4469,11 +4469,11 @@ window.showStorageInfo = async () => {
 };
 window.clearLocalPreferences = () => {
   if (!confirm('کش محلی تنظیمات و وضعیت گفتگو پاک شود؟ داده‌های حساب و پیام‌های سرور حذف نمی‌شوند.')) return;
-  [prefsKey(),pinKey(),hiddenKey(),botKey()].forEach(key => localStorage.removeItem(key));
+  [prefsKey(),pinKey(),hiddenKey(),botKey(),botLocalKey(),limoAssistantStorageKey()].forEach(key => localStorage.removeItem(key));
   showToast('حافظهٔ محلی پاک شد؛ اطلاعات حساب حفظ شدند'); location.reload();
 };
 
-// ربات محلی: متن‌های آن هم در جدول bot_messages حساب ذخیره می‌شوند.
+// Limo Bot conversation history is stored only in this browser, per signed-in account.
 const botLocalKey=()=> 'limo_bot_local_v1_'+String(currentUserData?.uid||'guest');
 function saveBotMessagesLocal(){
   if(!currentUserData?.uid)return;
