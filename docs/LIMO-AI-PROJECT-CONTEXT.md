@@ -1,5 +1,5 @@
 # Limo Chat — AI project context
-Version: 2.22.24
+Version: 2.22.26
 Updated: 2026-12-09
 
 ## Product identity
@@ -19,10 +19,10 @@ The repository includes private chats, group and channel conversations, a public
 ## Limo AI client contract
 - The browser obtains the current Supabase access token with `supabase.auth.getSession()`.
 - Current production browser requests go to the authenticated Supabase Edge Function `/functions/v1/limo-ai` and request server-sent events (SSE). The client reads `data: { choices[0].delta.content }` chunks and `data: [DONE]`.
-- The Supabase Edge Function is currently the production path. The Cloudflare Worker described below is deployed as a migration target, but must not be called production-ready until its route, authentication, streaming, and real inference tests pass.
-- Assistant conversation history is held in the browser's `limoAssistantHistory`. Do not assume the model automatically receives the entire private-chat history, contacts, messages, files, or database records. Only information explicitly included in the request is available to the model.
+- The Supabase Edge Function is the authenticated gateway and proxies inference to the deployed Cloudflare Worker. Treat Cloudflare as production-routed only while health, authentication, streaming and real inference tests continue to pass.
+- Floating assistant conversation history is stored only in per-user browser `localStorage` under `limo_ai_assistant_local_v1_<uid>` (maximum 40 messages). Limo Bot chat history is also local-only under `limo_bot_local_v1_<uid>` (maximum 150 messages); do not read or write the `bot_messages` table for these AI chats. Clearing local app data removes these histories. The model receives only the bounded history explicitly included in each request; it does not automatically access private-chat messages, contacts, files, or database records. Only information explicitly included in the request is available to the model.
 - The assistant UI is shared by the floating assistant button on the main chat screen and the floating assistant button in an open private chat. A shared UI change therefore applies to both entry points.
-- The voice experience uses browser APIs: `SpeechRecognition` / `webkitSpeechRecognition` for speech-to-text and `speechSynthesis` for text-to-speech. Cloudflare Workers AI currently generates text; browser speech APIs provide voice I/O. Browser support and installed language voices vary, so always retain a text fallback.
+- The voice experience uses browser APIs: `SpeechRecognition` / `webkitSpeechRecognition` for speech-to-text and `speechSynthesis` for text-to-speech. Cloudflare Workers AI generates text; browser speech APIs provide voice I/O. The UI enables speech output by default in voice mode and prefers a Persian system voice when installed. Browser/OS support and microphone permission are required; always retain the text fallback.
 - The text mode has a single message textarea and a send button. Do not add a mic, attachment, or extra action buttons to that composer unless explicitly requested.
 
 ## Assistant action contract
