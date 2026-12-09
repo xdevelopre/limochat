@@ -243,7 +243,7 @@ function closeCommunityWizard(){
 }
 function openCommunityCreateDialog(kind){
  if(!currentUserData)return openAuth();
- communityWizardState={kind:kind==='channel'?'channel':'group',step:kind==='channel'?'intro':'members',selected:new Set(),avatarFile:null,avatarUrl:'',query:''};
+ communityWizardState={kind:kind==='channel'?'channel':'group',step:kind==='channel'?'details':'members',selected:new Set(),avatarFile:null,avatarUrl:'',query:''};
  renderCommunityWizard();
 }
 window.openCommunityCreateDialog=openCommunityCreateDialog;
@@ -292,7 +292,7 @@ function renderCommunityWizard(){
   overlay.querySelector('#community-wizard-form').onsubmit=e=>{e.preventDefault();void createCommunityFromWizard();};
  }
  overlay.querySelector('[data-cw-close]')?.addEventListener('click',closeCommunityWizard);
- overlay.querySelector('[data-cw-back]')?.addEventListener('click',()=>{if(s.step==='details'){s.step=channel?'intro':'members';renderCommunityWizard();}else closeCommunityWizard();});
+ overlay.querySelector('[data-cw-back]')?.addEventListener('click',()=>{if(s.step==='details'&&!channel){s.step='members';renderCommunityWizard();}else closeCommunityWizard();});
 }
 async function compressCommunityAvatar(file){
  let bitmap;try{bitmap=typeof createImageBitmap==='function'?await createImageBitmap(file):await new Promise((resolve,reject)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(u);resolve(img);};img.onerror=()=>{URL.revokeObjectURL(u);reject(new Error('خواندن تصویر ناموفق بود.'));};img.src=u;});}catch{throw new Error('تصویر انتخاب‌شده معتبر نیست.');}
