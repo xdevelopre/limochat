@@ -1,7 +1,7 @@
 const CACHE_NAME = 'limo-chat-v2.22.17-profile-social';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22217-inbox-voice-avatars';
+const CORE_ENTRY = './src/limo-core.js?build=22217-inbox-voice-avatars-r2';
 const CORE_URL = new URL(CORE_ENTRY, self.registration.scope).href;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
@@ -15,7 +15,7 @@ const APP_SHELL = [
   './src/limo-app-ads.css?build=22210-apps-ads-16-9',
   CORE_ENTRY,
   './src/limo-logger.js?build=21812-logger',
-  './src/limo-v2.js?build=22217-inbox-voice-avatars',
+  './src/limo-v2.js?build=22217-inbox-voice-avatars-r2',
   './src/limo-v2-14.js?build=22201-workspace-retry',
   './src/limo-life.js?build=22004-fast-start',
   './src/limo-life-dashboard.js?build=22203-profile-space',
