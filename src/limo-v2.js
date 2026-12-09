@@ -23,6 +23,7 @@
   let roomRecorder = null;
   let roomRecordingStream = null;
   let mainRecorder = null;
+  let mainVoiceStarting = false;
   let mainRecordingStream = null;
   let mainRecordingStartedAt = 0;
   let roomMessageCache = [];
@@ -929,8 +930,9 @@
   // ------------------------- VOICE NOTES FOR PRIVATE/GLOBAL CHAT -------------------------
   async function startMainVoiceNote(){
     const c=chat(),me=user();if(!me?.uid||!c.id||!['private','global'].includes(c.type))return toast('برای ضبط ویس، گفتگوی خصوصی یا عمومی را باز کن.');
-    if(mainRecorder)return;if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return toast('ضبط صدا در این مرورگر پشتیبانی نمی‌شود.');
-    let stream=null;
+    if(mainRecorder||mainVoiceStarting)return;
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return toast('ضبط صدا در این مرورگر پشتیبانی نمی‌شود.');
+    let stream=null;mainVoiceStarting=true;
     try{
       stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
       mainRecordingStream=stream;const capture=createVoiceCapture(stream),recorder=capture.recorder;mainRecorder=recorder;
@@ -958,9 +960,9 @@
       };
       recorder.addEventListener('stop',()=>{void finish();},{once:true});
       maxDurationTimer=setTimeout(()=>{if(recorder.state==='recording'){recorder.stop();toast('ضبط به سقف ۳ دقیقه رسید؛ ویس ارسال می‌شود.');}},VOICE_MAX_DURATION_MS);
-      mainRecordingStartedAt=Date.now();recorder.start(250);$('voice-record-button')?.classList.add('recording');window.setComposerRecordingUI?.(true);
+      mainRecordingStartedAt=Date.now();recorder.start(250);mainVoiceStarting=false;$('voice-record-button')?.classList.add('recording');window.setComposerRecordingUI?.(true);
       toast('در حال ضبط ویس؛ با رهاکردن دکمه ارسال می‌شود. سقف فایل ۲۰۰ کیلوبایت است.');
-    }catch(error){stream?.getTracks?.().forEach(track=>track.stop());if(mainRecordingStream===stream)mainRecordingStream=null;mainRecorder=null;console.error('Voice recording start failed:',error);toast('شروع ضبط ویس ناموفق بود: '+(error?.message||'دسترسی میکروفون را بررسی کن.'));window.setComposerRecordingUI?.(false);}
+    }catch(error){mainVoiceStarting=false;stream?.getTracks?.().forEach(track=>track.stop());if(mainRecordingStream===stream)mainRecordingStream=null;mainRecorder=null;console.error('Voice recording start failed:',error);toast('شروع ضبط ویس ناموفق بود: '+(error?.message||'دسترسی میکروفون را بررسی کن.'));window.setComposerRecordingUI?.(false);}
   }
 
 
@@ -1269,9 +1271,9 @@
     if(body.length>(story?500:3000))return profileContentStatus('متن این محتوا بیش از حد طولانی است.',true);
     if(file&&(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>8*1024*1024))return profileContentStatus('تصویر باید JPG، PNG یا WebP و حداکثر ۸ مگابایت باشد.',true);
     const me=user();if(!me?.uid)return profileContentStatus('نشست کاربری معتبر نیست؛ دوباره وارد شو.',true);
-    if(visibility==='public'&&me.publicProfile===false){
+    if(visibility==='public'&&me.publicProfile!==true){
       const select=$('profile-'+type+'-visibility');if(select)select.value='private';
-      return profileContentStatus('پروفایل شما خصوصی است. برای انتشار عمومی، ابتدا نمایش عمومی پروفایل را در تنظیمات حریم خصوصی فعال کن؛ فعلاً محتوا روی «فقط من» قرار گرفت.',true);
+      return profileContentStatus('انتشار عمومی ممکن نیست؛ نمایه شما عمومی نیست یا وضعیت آن از سرور تأیید نشده است. ابتدا نمایش عمومی پروفایل را در تنظیمات حریم خصوصی فعال کن؛ برای انتشار خصوصی، گزینه «فقط من» را انتخاب کن.',true);
     }
     const button=$('profile-'+type+'-publish'),oldLabel=button?.innerHTML;
     if(button){button.disabled=true;button.innerHTML='<i class="fa-solid fa-circle-notch fa-spin"></i> در حال انتشار…';}
@@ -1944,6 +1946,7 @@
   window.renderSubMenu=(key)=>{try{if(featureRender(key))return;baseRender(key);}catch(error){console.error('Settings page failed:',key,error);featureHeader('خطا در بارگذاری تنظیمات');setBody(`<div class="limo-v2-card"><h3>این بخش بارگذاری نشد</h3><p class="limo-v2-muted">${esc(error?.message||'خطای نامشخص')}</p><button class="limo-v2-btn secondary" onclick="LimoV2.renderWorld()">بازگشت به جهان لیمو</button></div>`);}};
   window.startLimoVoiceNote=startMainVoiceNote;
   window.stopLimoVoiceNote=async()=>{if(mainRecorder?.state==='recording'){const wait=Math.max(0,500-(Date.now()-mainRecordingStartedAt));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));if(mainRecorder?.state==='recording')mainRecorder.stop();}$('voice-record-button')?.classList.remove('recording');window.setComposerRecordingUI?.(false);};
+  window.toggleLimoVoiceNote=async()=>{if(mainRecorder?.state==='recording'){await window.stopLimoVoiceNote();return;}if(mainVoiceStarting)return;await startMainVoiceNote();};
 
   const activeLocale=()=>['fa','en','ar'].includes(prefs().locale)?prefs().locale:'fa';
   document.documentElement.lang=activeLocale();document.documentElement.dir=prefs().direction==='ltr'?'ltr':'rtl';
