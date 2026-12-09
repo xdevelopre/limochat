@@ -278,6 +278,25 @@ window.openCreateMenu=()=>window.openNewMessagePage();
 // ------------------------- LIMO AI FLOATING ASSISTANT -------------------------
 let limoAssistantHistory = [];
 let limoAssistantPending = null;
+let limoAssistantStorageUser = '';
+const limoAssistantStorageKey = () => 'limo_ai_assistant_local_v1_' + String(currentUserData?.uid || 'guest');
+function persistLimoAssistantHistory() {
+  if (!currentUserData?.uid) return;
+  try { localStorage.setItem(limoAssistantStorageKey(), JSON.stringify(limoAssistantHistory.slice(-40))); }
+  catch (error) { console.warn('Limo assistant local history save:', error); showToast('فضای ذخیره محلی کافی نیست؛ گفتگو فقط در همین نشست می‌ماند.'); }
+}
+function restoreLimoAssistantHistory() {
+  const uid=String(currentUserData?.uid||'');
+  if(!uid||limoAssistantStorageUser===uid)return;
+  limoAssistantStorageUser=uid;
+  try { const saved=JSON.parse(localStorage.getItem(limoAssistantStorageKey())||'[]'); limoAssistantHistory=Array.isArray(saved)?saved.filter(item=>['user','assistant'].includes(item?.role)&&typeof item?.content==='string').slice(-40):[]; }
+  catch { limoAssistantHistory=[]; }
+}
+function renderLimoAssistantHistory() {
+  const log=$('limo-ai-assistant-log');if(!log)return;log.replaceChildren();
+  if(!limoAssistantHistory.length){assistantAppendMessage('assistant','سلام! من دستیار هوشمند لیمو هستم. می‌توانم در نوشتن، ترجمه، خلاصه‌سازی و استفاده از قابلیت‌های لیمو کمکت کنم.');return;}
+  limoAssistantHistory.forEach(item=>assistantAppendMessage(item.role,item.content));
+}
 function normalizeAssistantText(value) {
   return String(value || '').toLocaleLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک')
     .replace(/[\u0640\u200c\u200e\u200f]/g,'').replace(/[ًٌٍَُِّْـ]/g,'')
@@ -345,6 +364,7 @@ function ensureLimoAssistant() {
   overlay.querySelector('#limo-ai-assistant-voice').addEventListener('click', toggleLimoAssistantVoiceOutput);
   overlay.querySelector('#limo-ai-assistant-menu').addEventListener('click', () => {
     limoAssistantHistory = [];
+    persistLimoAssistantHistory();
     const log = $('limo-ai-assistant-log');
     if (log) {
       log.replaceChildren();
@@ -365,6 +385,8 @@ function ensureLimoAssistant() {
 window.openLimoAssistant = () => {
   if (!currentUserData) return openAuth();
   const overlay = ensureLimoAssistant();
+  restoreLimoAssistantHistory();
+  renderLimoAssistantHistory();
   limoAssistantVoiceOutput = true;
   updateLimoAssistantVoiceToggle();
   setLimoAssistantMode('voice');
@@ -420,8 +442,9 @@ function speakLimoAssistantText(value){
   if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance!=='function'){showToast('پخش صوتی در این مرورگر پشتیبانی نمی‌شود؛ از حالت متنی استفاده کن.');setLimoAssistantMode('text');return;}
   try{
     window.speechSynthesis.cancel();
-    const utterance=new SpeechSynthesisUtterance(text.slice(0,5000));utterance.lang=(document.documentElement.lang||'fa')==='en'?'en-US':'fa-IR';utterance.rate=1;utterance.pitch=1;
-    const voice=(window.speechSynthesis.getVoices?.()||[]).find(item=>new RegExp('^'+utterance.lang.split('-')[0]+'([_-]|$)','i').test(item.lang||''));if(voice)utterance.voice=voice;
+    const utterance=new SpeechSynthesisUtterance(text.slice(0,5000));utterance.lang=(document.documentElement.lang||'fa')==='en'?'en-US':'fa-IR';utterance.rate=0.96;utterance.pitch=1;
+    const voices=window.speechSynthesis.getVoices?.()||[];
+    const voice=voices.find(item=>/^fa([_-]|$)/i.test(item.lang||''))||voices.find(item=>new RegExp('^'+utterance.lang.split('-')[0]+'([_-]|$)','i').test(item.lang||''));if(voice)utterance.voice=voice;
     utterance.onstart=()=>{const overlay=$('limo-ai-assistant-overlay');overlay?.classList.add('is-speaking');overlay?.classList.remove('is-thinking');if($('limo-ai-assistant-status'))$('limo-ai-assistant-status').textContent='در حال پاسخ‌گویی…';};
     utterance.onend=()=>{const overlay=$('limo-ai-assistant-overlay');overlay?.classList.remove('is-speaking');if($('limo-ai-assistant-status')&&!overlay?.classList.contains('is-thinking'))$('limo-ai-assistant-status').textContent='آماده‌ام، صحبت کن';};
     utterance.onerror=()=>{const overlay=$('limo-ai-assistant-overlay');overlay?.classList.remove('is-speaking');if($('limo-ai-assistant-status'))$('limo-ai-assistant-status').textContent='آماده‌ام، صحبت کن';};
@@ -478,7 +501,8 @@ async function sendLimoAssistantPrompt(options={}){
       limoAssistantHistory.push({role:'user',content:prompt},{role:'assistant',content:finalAnswer});
       if(recipient&&message)await offerLimoAssistantMessage(recipient,message);else updateBubble(finalAnswer||'لطفاً نام مخاطب و متن دقیق پیام را مشخص کن.');
     }else limoAssistantHistory.push({role:'user',content:prompt},{role:'assistant',content:finalAnswer});
-    if(limoAssistantHistory.length>20)limoAssistantHistory=limoAssistantHistory.slice(-20);
+    if(limoAssistantHistory.length>40)limoAssistantHistory=limoAssistantHistory.slice(-40);
+    persistLimoAssistantHistory();
     if(voiceReply||(limoAssistantMode==='voice'&&limoAssistantVoiceOutput))speakLimoAssistantText(finalAnswer);
   }catch(error){
     if(error?.name==='AbortError'){if(responseBubble)responseBubble.textContent+='\n\nپاسخ توسط کاربر متوقف شد.';else assistantAppendMessage('assistant','تولید پاسخ متوقف شد.');}
