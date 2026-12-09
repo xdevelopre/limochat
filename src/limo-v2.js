@@ -956,7 +956,7 @@
   function profileContentDate(value){try{return new Date(value).toLocaleString(prefs().locale==='en'?'en-GB':prefs().locale==='ar'?'ar':'fa-IR');}catch{return '—';}}
   async function compressProfileContentImage(file){
     if(!file||!/^image\/(jpeg|png|webp)$/i.test(file.type))throw new Error('فقط تصویر JPG، PNG یا WebP قابل انتشار است.');
-    if(file.size>12*1024*1024)throw new Error('حجم تصویر اولیه باید کمتر از ۱۲ مگابایت باشد.');
+    if(file.size>8*1024*1024)throw new Error('حجم تصویر اولیه باید کمتر از ۸ مگابایت باشد.');
     let bitmap,objectUrl='';
     try{
       if(typeof createImageBitmap==='function')bitmap=await createImageBitmap(file);
@@ -1016,18 +1016,42 @@
   function closeProfileStoryViewer(){
     clearTimeout(profileStoryTimer);profileStoryTimer=null;
     const viewer=$('profile-story-viewer');if(viewer){viewer.hidden=true;viewer.setAttribute('aria-hidden','true');}
+    const progress=$('profile-story-progress');if(progress)progress.style.animationPlayState='paused';
+  }
+  function advanceProfileStory(step=1){
+    const nextIndex=profileStoryIndex+step;
+    if(nextIndex<0)return;
+    if(nextIndex>=profileStoryRows.length){closeProfileStoryViewer();return;}
+    const next=profileStoryRows[nextIndex];if(next)void openProfileStory(next.id);
+  }
+  function pauseProfileStory(){
+    if(!profileStoryTimer)return;
+    clearTimeout(profileStoryTimer);profileStoryTimer=null;
+    const progress=$('profile-story-progress');if(progress)progress.style.animationPlayState='paused';
+  }
+  function resumeProfileStory(){
+    const viewer=$('profile-story-viewer');if(!viewer||viewer.hidden)return;
+    const progress=$('profile-story-progress');if(progress)progress.style.animationPlayState='running';
+    clearTimeout(profileStoryTimer);profileStoryTimer=setTimeout(()=>advanceProfileStory(1),8000);
   }
   async function openProfileStory(id){
     const index=profileStoryRows.findIndex(row=>row.id===id);if(index<0)return;profileStoryIndex=index;
     const viewer=$('profile-story-viewer');if(!viewer)return;document.body.append(viewer);viewer.hidden=false;viewer.setAttribute('aria-hidden','false');
-    const media=$('profile-story-media'),caption=$('profile-story-caption'),date=$('profile-story-date');
-    if(media)media.replaceChildren();if(caption)caption.textContent=profileStoryRows[index].body||'';if(date)date.textContent=profileContentDate(profileStoryRows[index].created_at);
+    const media=$('profile-story-media'),caption=$('profile-story-caption'),date=$('profile-story-date'),owner=$('profile-story-owner');
     const row=profileStoryRows[index];
+    if(media)media.replaceChildren();
+    if(caption){caption.textContent=row.body||'';caption.hidden=!row.body;}
+    if(date)date.textContent=profileContentDate(row.created_at);
+    if(owner)owner.textContent=row.user_id===user()?.uid?'استوری من':(row.owner_name||'استوری کاربر');
     if(row.media_path&&media){const image=document.createElement('img');image.alt='استوری';image.loading='eager';media.append(image);try{image.src=await profileContentMediaUrl(row.media_path,row.expires_at);}catch{media.textContent='تصویر استوری بارگذاری نشد.';}}
     else if(media){const quote=document.createElement('div');quote.className='profile-story-text';quote.textContent=row.body||'استوری';media.append(quote);}
     const remove=$('profile-story-delete');if(remove)remove.hidden=row.user_id!==user()?.uid;
-    const progress=$('profile-story-progress');if(progress){progress.style.animation='none';void progress.offsetWidth;progress.style.animation='profileStoryProgress 8s linear forwards';}
-    clearTimeout(profileStoryTimer);profileStoryTimer=setTimeout(()=>{if(profileStoryIndex+1<profileStoryRows.length)void openProfileStory(profileStoryRows[profileStoryIndex+1].id);else closeProfileStoryViewer();},8000);
+    const previous=$('profile-story-step-prev'),next=$('profile-story-step-next');
+    if(previous)previous.disabled=index===0;
+    if(next)next.disabled=index===profileStoryRows.length-1;
+    const progress=$('profile-story-progress');
+    if(progress){progress.style.animation='none';progress.style.animationPlayState='running';void progress.offsetWidth;progress.style.animation='profileStoryProgress 8s linear forwards';}
+    clearTimeout(profileStoryTimer);profileStoryTimer=setTimeout(()=>advanceProfileStory(1),8000);
   }
   async function openStoryForUser(ownerId,storyId){
     if(!ownerId||!storyId)return toast('استوری پیدا نشد.');
@@ -1059,12 +1083,25 @@
     for(const row of profilePostRows){
       const card=document.createElement('article');card.className='profile-post-card';
       const head=document.createElement('div');head.className='profile-post-head';
-      const title=document.createElement('b');title.textContent=row.user_id===user()?.uid?'پست من':(row.owner_name||'پست');
-      const date=document.createElement('small');date.textContent=profileContentDate(row.created_at);head.append(title,date);card.append(head);
+      const author=document.createElement('div');author.className='profile-post-author';
+      const avatar=document.createElement('span');avatar.className='profile-post-avatar';avatar.textContent=(row.user_id===user()?.uid?'ش':(row.owner_name||'ل')).trim().slice(0,1)||'ل';
+      const identity=document.createElement('span');identity.className='profile-post-identity';
+      const title=document.createElement('b');title.textContent=row.user_id===user()?.uid?'شما':(row.owner_name||'کاربر لیمو');
+      const subtitle=document.createElement('small');subtitle.textContent='پست پروفایل';
+      identity.append(title,subtitle);author.append(avatar,identity);
+      const date=document.createElement('small');date.className='profile-post-date';date.textContent=profileContentDate(row.created_at);
+      head.append(author,date);card.append(head);
       if(row.body){const body=document.createElement('p');body.className='profile-post-body';body.textContent=row.body;card.append(body);}
-      if(row.media_path){const image=document.createElement('img');image.className='profile-post-image';image.alt='تصویر پست';image.loading='lazy';card.append(image);profileContentMediaUrl(row.media_path).then(url=>{if(image.isConnected)image.src=url;}).catch(()=>{image.alt='تصویر پست در دسترس نیست';});}
-      const foot=document.createElement('div');foot.className='profile-post-foot';const visibility=document.createElement('span');visibility.textContent=row.visibility==='public'?'عمومی':'فقط من';foot.append(visibility);
-      if(canDelete&&row.user_id===user()?.uid){const remove=document.createElement('button');remove.type='button';remove.className='profile-content-delete';remove.textContent='حذف';remove.onclick=()=>void deleteProfileContent(row);foot.append(remove);}
+      if(row.media_path){
+        const image=document.createElement('img');image.className='profile-post-image';image.alt='تصویر پست';image.loading='lazy';image.decoding='async';
+        image.addEventListener('error',()=>{image.alt='تصویر پست در دسترس نیست';image.classList.add('is-unavailable');});
+        card.append(image);
+        profileContentMediaUrl(row.media_path).then(url=>{if(image.isConnected&&url)image.src=url;}).catch(()=>{image.alt='تصویر پست در دسترس نیست';image.classList.add('is-unavailable');});
+      }
+      const foot=document.createElement('div');foot.className='profile-post-foot';
+      const visibility=document.createElement('span');visibility.className='profile-post-visibility';
+      visibility.innerHTML=row.visibility==='public'?'<i class="fa-solid fa-earth-americas"></i> عمومی':'<i class="fa-solid fa-lock"></i> فقط من';foot.append(visibility);
+      if(canDelete&&row.user_id===user()?.uid){const remove=document.createElement('button');remove.type='button';remove.className='profile-content-delete';remove.innerHTML='<i class="fa-solid fa-trash-can"></i> حذف پست';remove.onclick=()=>void deleteProfileContent(row);foot.append(remove);}
       card.append(foot);root.append(card);
     }
   }
@@ -1087,6 +1124,7 @@
     renderProfileStoryList(storyRoot,canManage);await renderProfilePostList(postRoot,canManage);
   }
   async function saveProfileContent(type){
+    if(!['story','post'].includes(type))return;
     const story=type==='story',body=$('profile-'+type+'-text')?.value.trim()||'',file=$('profile-'+type+'-image')?.files?.[0]||null;
     const visibility=$('profile-'+type+'-visibility')?.value==='private'?'private':'public';
     if(!body&&!file)return profileContentStatus('متن یا تصویر برای انتشار انتخاب کن.',true);
@@ -1151,9 +1189,29 @@
       updateProfileComposerUI(type);
     }
     $('profile-story-viewer-close').onclick=closeProfileStoryViewer;
-    $('profile-story-next').onclick=()=>{if(profileStoryIndex+1<profileStoryRows.length)void openProfileStory(profileStoryRows[profileStoryIndex+1].id);else closeProfileStoryViewer();};
+    $('profile-story-next').onclick=()=>advanceProfileStory(1);
+    $('profile-story-step-next').onclick=()=>advanceProfileStory(1);
+    $('profile-story-step-prev').onclick=()=>advanceProfileStory(-1);
     $('profile-story-delete').onclick=()=>{const row=profileStoryRows[profileStoryIndex];if(row?.user_id===user()?.uid)void deleteProfileContent(row);};
-    $('profile-story-viewer').onclick=event=>{if(event.target===$('profile-story-viewer'))closeProfileStoryViewer();};
+    const viewer=$('profile-story-viewer');
+    viewer.onclick=event=>{if(event.target===viewer)closeProfileStoryViewer();};
+    const media=$('profile-story-media');
+    if(media&&!media.dataset.pauseBound){
+      media.dataset.pauseBound='1';
+      media.addEventListener('pointerdown',pauseProfileStory);
+      media.addEventListener('pointerup',resumeProfileStory);
+      media.addEventListener('pointercancel',resumeProfileStory);
+      media.addEventListener('lostpointercapture',resumeProfileStory);
+    }
+    if(viewer&&!viewer.dataset.keyboardBound){
+      viewer.dataset.keyboardBound='1';
+      document.addEventListener('keydown',event=>{
+        if(viewer.hidden)return;
+        if(event.key==='Escape')closeProfileStoryViewer();
+        else if(event.key==='ArrowRight')advanceProfileStory(1);
+        else if(event.key==='ArrowLeft')advanceProfileStory(-1);
+      });
+    }
     if(profileContentChannel){void db.removeChannel(profileContentChannel);profileContentChannel=null;}
     profileContentChannel=db.channel('limo-profile-content-'+me.uid).on('postgres_changes',{event:'*',schema:'public',table:'limo_profile_content',filter:'user_id=eq.'+me.uid},()=>void loadProfileContent(me.uid,true,'profile-stories-list','profile-posts-list')).subscribe();
     void loadProfileContent(me.uid,true,'profile-stories-list','profile-posts-list');
