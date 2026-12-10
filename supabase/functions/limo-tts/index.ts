@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const allowedOrigin = "https://xdevelopre.github.io";
+const allowedOrigins = new Set([allowedOrigin, "http://localhost:5500", "http://127.0.0.1:5500"]);
 const rate = new Map<string, { count: number; resetAt: number }>();
 const jsonHeaders = {
   "Content-Type": "application/json; charset=utf-8",
@@ -9,12 +10,13 @@ const jsonHeaders = {
 };
 
 function cors(origin: string | null) {
-  const accepted = origin === allowedOrigin ? allowedOrigin : allowedOrigin;
+  const accepted = origin && allowedOrigins.has(origin) ? origin : allowedOrigin;
   return {
     ...jsonHeaders,
     "Access-Control-Allow-Origin": accepted,
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
 }
@@ -44,6 +46,7 @@ Deno.serve(async (request: Request) => {
     return new Response(null, { status: 204, headers: cors(origin) });
   }
   if (request.method !== "POST") return json(405, { error: "روش درخواست پشتیبانی نمی‌شود." }, origin);
+  if (origin && !allowedOrigins.has(origin)) return json(403, { error: "ORIGIN_NOT_ALLOWED" }, origin);
 
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   const subject = getSubject(token);
