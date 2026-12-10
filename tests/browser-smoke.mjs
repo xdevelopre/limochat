@@ -293,7 +293,7 @@ try {
       const registerTitle = await page.locator('#auth-title').textContent();
       check('login/register switch changes to registration mode', /ساخت حساب|Register|Sign up/i.test(registerTitle || ''), registerTitle || '');
       const registrationControls = await page.evaluate(() => ({
-        phoneFieldVisible: document.getElementById('auth-phone-field')?.hidden === false,
+        phoneFieldHidden: document.getElementById('auth-phone-field')?.hidden === true,
         googleHidden: document.getElementById('google-auth-button')?.hidden === true,
         otpStepInitiallyHidden: document.getElementById('auth-bale-otp-step')?.hidden === true,
         phoneInputType: document.getElementById('auth-phone')?.type || '',
@@ -301,8 +301,8 @@ try {
         resendButtonHidden: document.getElementById('auth-bale-resend')?.hidden === true,
         handlersReady: typeof window.verifyLimoBalePhoneCode === 'function' && typeof window.copyLimoBaleConnectCode === 'function' && typeof window.requestNewLimoBalePhoneCode === 'function'
       }));
-      check('registration requires a phone number and hides Google signup',registrationControls.phoneFieldVisible&&registrationControls.googleHidden&&registrationControls.phoneInputType==='tel',JSON.stringify(registrationControls));
-      check('Bale OTP controls remain locked before the server confirms delivery',registrationControls.otpStepInitiallyHidden&&registrationControls.verifyButtonDisabled&&registrationControls.resendButtonHidden&&registrationControls.handlersReady,JSON.stringify(registrationControls));
+      check('registration no longer requires a phone number or Bale bot token',registrationControls.phoneFieldHidden&&registrationControls.googleHidden&&registrationControls.otpStepInitiallyHidden,JSON.stringify(registrationControls));
+      check('registration exposes a direct account-creation action',/ساخت حساب|Create account/i.test(await page.locator('#auth-submit').textContent()||''),JSON.stringify(registrationControls));
       await page.locator('#auth-switch-text').click();
       const loginTitle = await page.locator('#auth-title').textContent();
       const loginControls = await page.evaluate(() => ({
