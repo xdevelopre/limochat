@@ -1,16 +1,16 @@
-// Limo Chat 2.22.43: verified assistant orb, SVG launcher and persistent TTS cache.
+// Limo Chat 2.24.0: verified assistant orb, SVG launcher and persistent TTS cache.
 // Regression suite aligns current release IDs and theme tokens.
-// Final 2.22.43 regression includes deferred voice return and microphone recovery.
+// Final 2.24.0 regression includes deferred voice return and microphone recovery.
 // Voice defer/return path preserves an enabled mic without reopening the modal.
 // register() checks and installs the worker; do not call update() before its script URL is established.
-const RELEASE_BUILD_ID = '22243-voice-orb-polish-r1';
-const RELEASE_INTEGRITY_SHA256 = 'cfbd811580b06a30f3b58b791d1e2a6385aa3c2d26139b8e135f54c892c9524f';
-const CACHE_NAME = 'limo-chat-v2.22.43-voice-orb-safe-r1';
+const RELEASE_BUILD_ID = '22400-limo-voice-stability-r1';
+const RELEASE_INTEGRITY_SHA256 = '1a6ccc1cd706b0bcb940abb017c27d6b21fee36603093ea63805792662b7a35c';
+const CACHE_NAME = 'limo-chat-v2.24.0-voice-stability-r1';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22243-voice-orb-polish-r1';
-const VOICE_ENTRY = './src/limo-persian-tts.js?build=22243-voice-orb-polish-r1';
-const VOICE_WORKER_ENTRY = './src/limo-persian-tts-worker.js?build=22243-voice-orb-polish-r1';
+const CORE_ENTRY = './src/limo-core.js?build=22400-limo-voice-stability-r1';
+const VOICE_ENTRY = './src/limo-persian-tts.js?build=22400-limo-voice-stability-r1';
+const VOICE_WORKER_ENTRY = './src/limo-persian-tts-worker.js?build=22400-limo-voice-stability-r1';
 const RELEASE_INTEGRITY_ENTRY = './release-integrity.json';
 
 async function sha256Hex(buffer) {
@@ -47,6 +47,7 @@ const APP_SHELL = [
 const STATIC_HOSTS = new Set([
   'cdnjs.cloudflare.com',
   'cdn.jsdelivr.net',
+  'fastly.jsdelivr.net',
   'unpkg.com',
   'esm.sh'
 ]);
