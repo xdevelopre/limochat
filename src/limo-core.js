@@ -3073,17 +3073,11 @@ window.handleAuth = async () => {
         throw new Error('ورود انجام شد اما نشست کاربری فعال نشد.');
       }
     } else {
-      const { data, error } = await supabase.auth.signUp({
-        email: userEmail(username), password,
-        options: { data: { username, display_name: username } }
-      });
+      const { data, error } = await supabase.auth.signInWithPassword({ email: userEmail(username), password });
       if (error) throw error;
-      if (data.session) {
-        const ready = await applySession(data.session);
-        if (ready && currentUserData) showToast('حساب شما ساخته شد');
-      } else {
-        showToast('حساب ثبت شد اما نشست فعال نشد. تنظیمات تأیید حساب را بررسی کنید و سپس وارد شوید.');
-      }
+      if (!data.session) throw new Error('حساب ساخته شد اما نشست ورود فعال نشد؛ دوباره با همین آیدی وارد شو.');
+      const ready = await applySession(data.session);
+      if (ready && currentUserData) showToast('حساب شما ساخته شد و وارد شدید');
     }
   } catch (error) {
     console.error('Supabase Auth:', error);
