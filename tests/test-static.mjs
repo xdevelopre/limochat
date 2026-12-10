@@ -31,7 +31,7 @@ check('2.19.20 explicit and idle logout mark the current device session as ended
 check('2.19.20 session screen styling adapts to the app theme tokens',sessionHtml.includes('.device-session-card')&&sessionHtml.includes('var(--panel)')&&sessionHtml.includes('var(--primary-soft)')&&sessionHtml.includes('22217-inbox-voice-avatars-r2'));
 check('2.19.20 session IP is obtained from the trusted Cloudflare client-IP header only',sessionManagerEdge.includes('cf-connecting-ip')&&!sessionManagerEdge.includes('x-forwarded-for')&&sessionManagerEdge.includes('ip_address:ip'));
 check('2.19.20 Edge Function authenticates the user and registers only their owned device session',sessionManagerEdge.includes('auth.getUser()')&&sessionManagerEdge.includes('limo_register_device_session')&&sessionManagerEdge.includes('.eq("user_id",user.id)'));
-check('2.19.20 service worker cache is refreshed for device session UI and IP capture',read('sw.js').includes('limo-chat-v2.22.18-inbox-scroll-fix-r1')&&read('sw.js').includes('limo-static-v1'));
+check('2.19.20 service worker cache is refreshed for device session UI and IP capture',read('sw.js').includes('limo-chat-v2.22.30-ai-app-actions-r1')&&read('sw.js').includes('limo-static-v1'));
 const premiumAdminPage=read('admin.html');
 const premiumClient=read('src/limo-v2.js');
 const premiumPricingSql=read('supabase/migrations/20261206153000_limo_premium_pricing.sql');
@@ -92,7 +92,7 @@ check('2.16.6 settings profile identity and avatar controls are rendered',app.in
 check('v2.15 UI layer is not injected over the original v2.13 interface',!app.includes("await import('./src/limo-v2-15-ui.js"));
 check('v2.13 five-tab navigation remains in original document markup',app.includes("switchTab('main',this)")&&app.includes("switchTab('calls',this)")&&app.includes("switchTab('apps',this)")&&app.includes("switchTab('settings',this)")&&app.includes("switchTab('profile',this)") );
 check('v2.14 feature modules load on demand while the v2.15 UI override stays disabled',app.includes('await window.ensureLimoV2(key)')&&app.includes("workspace: { file: './limo-v2-14.js?build=22201-workspace-retry'")&&!app.includes("await import('./src/limo-v2-15-ui.js"));
-check('module loader resolves sibling feature modules relative to the extracted core',app.includes("core: { file: './limo-v2.js?build=22217-inbox-voice-avatars-r2'")&&app.includes('new URL(spec.file, import.meta.url)'));
+check('module loader resolves sibling feature modules relative to the extracted core',app.includes("core: { file: './limo-v2.js?build=22223-ai-stream-voice-scroll-r1'")&&app.includes('new URL(spec.file, import.meta.url)'));
 check('module loader uses one shared dynamic import per module, without duplicate preflight downloads',app.includes('const importTask = (async () => {')&&app.includes('limoModulePromises.has(name)')&&app.includes('limoModulePromises.delete(name)')&&app.includes('await import(moduleUrl.href)')&&!app.includes('const probe = await fetch(moduleUrl'));
 check('module loader gives a useful file protocol warning',app.includes("location.protocol === 'file:'")&&app.includes('HTTPS'));
 check('module file exists beside index.html',fs.existsSync(path.join(root,'src/limo-v2.js')));
@@ -195,7 +195,7 @@ check('Google OAuth never sends local file localhost as redirect',app.includes('
 check('Google login uses account selection and useful provider errors',app.includes("prompt:'select_account'")&&app.includes('Google Provider و Client ID/Secret'));
 check('account switcher UI lists stored accounts',app.includes('saved-account-list')&&app.includes('حساب‌های این دستگاه')&&app.includes('با یک لمس'));
 
-check('2.20.3 splash watchdog exposes a recovery panel and retry path when the main module is late',app.indexOf('window.__limoClearBootGuard') < app.indexOf('<script type="module" src="./src/limo-core.js?build=22217-inbox-voice-avatars-r2"') && app.includes('}, 1800);') && app.includes('}, 6000);') && app.includes('function revealWelcome()') && app.includes('limo-boot-recovery') && app.includes('window.retryLimoBoot') && app.includes('window.location.reload()'));
+check('2.20.3 splash watchdog exposes a recovery panel and retry path when the main module is late',app.indexOf('window.__limoClearBootGuard') < app.indexOf('<script type="module" src="./src/limo-core.js?build=22230-ai-app-actions-r1"') && app.includes('}, 1800);') && app.includes('}, 6000);') && app.includes('function revealWelcome()') && app.includes('limo-boot-recovery') && app.includes('window.retryLimoBoot') && app.includes('window.location.reload()'));
 check('boot watchdog is cleared only after the main module initializes',app.includes('window.__limoClearBootGuard?.();'));
 
 check('offline shell assets are pre-cached while core and optional modules cache on demand',sw.includes("./offline.html")&&sw.includes("./src/offline.js")&&sw.includes("./src/limo-motion.css")&&!sw.includes("'./src/limo-core.js'")&&sw.includes('limo-core\\.js'));
@@ -543,7 +543,7 @@ check('2.19.10 chat updates are limited to message previews',integrityMigration.
 check('2.19.10 helper RPCs reject queries about other users',integrityMigration.includes('target_user is not distinct from auth.uid()')&&integrityMigration.includes('auth.uid() in (p_user_a, p_user_b)'));
 check('2.19.10 pin table is owner-readable and toggled through a membership-checked RPC',integrityMigration.includes('limo_message_pins_select_own')&&integrityMigration.includes('CHAT_MEMBERSHIP_REQUIRED')&&integrityMigration.includes('limo_toggle_message_pin'));
 check('2.19.10 caches are invalidated for the app and previous static cache keys are removed',read('sw.js').includes('limo-chat-v2.22.18-inbox-scroll-fix-r1')&&read('sw.js').includes('limo-static-v1')&&read('sw.js').includes("key.startsWith('limo-static-')")&&read('sw.js').includes('key !== STATIC_CACHE'));
-check('2.19.10 app metadata and manifest agree',read('index.html').includes('name="limo-version" content="2.22.18"')&&read('manifest.json').includes('Limo Chat 2.22.18'));
+check('2.19.10 app metadata and manifest agree',read('index.html').includes('name="limo-version" content="2.22.30"')&&read('manifest.json').includes('Limo Chat 2.22.30'));
 check('2.17.3 bulk session revocation migration is present in the repository',read('supabase/migrations/20261203110000_limo_v2_17_3_revoke_other_sessions.sql').includes('CURRENT_SESSION_NOT_ACTIVE')&&read('supabase/migrations/20261203110000_limo_v2_17_3_revoke_other_sessions.sql').includes('grant execute on function public.limo_revoke_other_device_sessions(uuid) to authenticated'));
 
 
@@ -627,7 +627,7 @@ check('2.19.13 global images and videos are held pending review and hidden from 
 check('2.19.13 admin moderation queue supports preview, approve, reject and audit logging',v21913Admin.includes("eq('moderation_status','pending')")&&v21913Admin.includes("update({moderation_status:action})")&&v21913Admin.includes("from('limo_media_moderation_audit')")&&v21913Admin.includes("data-page=\"moderationSection\""));
 check('2.19.13 report selection is limited to 1–5 messages from a single sender and validated by server trigger',v21913Core.includes('reportSelectedMessages.size>=5')&&v21913Core.includes('messageIds.length>5')&&v21913Sql.includes('limo_report_messages_do_not_match')&&v21913Sql.includes('selected_count<1 or selected_count>5'));
 check('2.19.13 report submission stores message IDs and global/private scope without copying message content',v21913Core.includes('message_ids:messageIds')&&v21913Core.includes("content:''")&&v21913Core.includes("source_scope:report.sourceScope==='global'?'global':'private'"));
-check('2.19.13 diagnostics logger identifies the new release and file-send failures are logged',v21913Core.includes("appVersion: '2.22.18'")&&v21913Core.includes("category:'file_upload'")&&read('src/limo-logger.js').includes('limo_client_logs'));
+check('2.19.13 diagnostics logger identifies the new release and file-send failures are logged',v21913Core.includes("appVersion: '2.22.30'")&&v21913Core.includes("category:'file_upload'")&&read('src/limo-logger.js').includes('limo_client_logs'));
 check('2.19.13 service worker cache keys are refreshed for all new modules and UI',read('sw.js').includes('limo-chat-v2.22.18-inbox-scroll-fix-r1')&&read('sw.js').includes('limo-static-v1'));
 
 const callCore=read('src/limo-core.js');
@@ -752,14 +752,14 @@ check('2.20.7 an authenticated cached profile restores the workspace after a Sup
 check('2.20.7 failed chat-list requests fall back to the encrypted device cache',read('src/limo-core.js').includes('getCachedChatList(ownerId)')&&read('src/limo-core.js').includes('isNetworkBootstrapFailure(error)'));
 check('2.20.7 pinned CDN assets remain cached across application releases',read('sw.js').includes("const STATIC_CACHE = 'limo-static-v1'"));
 check('2.20.7 versioned JavaScript modules use a persistent cache and stale fallback when unreachable',read('sw.js').includes("const MODULE_CACHE = 'limo-modules-v1'")&&read('sw.js').includes('cache.match(request, { ignoreSearch: true })'));
-check('2.20.7 manifest description matches the app release',read('manifest.json').includes('نسخه ۲.۲۲.۴'));
+check('2.20.7 manifest description matches the app release',read('manifest.json').includes('نسخه ۲.۲۲.۳۰'));
 
 
 check('2.20.7 service worker resolves every app-shell path to an absolute URL before Request construction',read('sw.js').includes('new URL(path, self.registration.scope).href')&&!read('sw.js').includes('new Request(path,'));
 check('2.20.7 service worker pre-caches the current HTML and core module before skipWaiting',read('sw.js').includes('appCache.match(INDEX_URL)')&&read('sw.js').includes('moduleCache.match(CORE_URL)')&&read('sw.js').includes('await self.skipWaiting()'));
 check('2.20.7 failed critical app-shell caching rejects the update instead of replacing the previous worker',read('sw.js').includes('Critical Limo app shell files could not be cached')&&read('sw.js').includes('await caches.delete(CACHE_NAME)'));
 check('2.20.7 navigation and code offline fallbacks use a scope-resolved index URL',read('sw.js').includes('cache.match(INDEX_URL)')&&read('sw.js').includes('caches.match(INDEX_URL)')&&!read('sw.js').includes("cache.match('./index.html')"));
-check('2.20.7 current core and logger are included in warm-up with versioned modules stored separately',read('sw.js').includes("const CORE_ENTRY = './src/limo-core.js?build=22217-inbox-voice-avatars-r2'")&&read('sw.js').includes("'./src/limo-logger.js?build=21812-logger'")&&read('sw.js').includes('const targetCache = isVersionedJs ? moduleCache : appCache'));
+check('2.20.7 current core and logger are included in warm-up with versioned modules stored separately',read('sw.js').includes("const CORE_ENTRY = './src/limo-core.js?build=22230-ai-app-actions-r1'")&&read('sw.js').includes("'./src/limo-logger.js?build=21812-logger'")&&read('sw.js').includes('const targetCache = isVersionedJs ? moduleCache : appCache'));
 
 check('2.20.7 service worker classifies query-versioned JavaScript by URL without fragile escaping',read('sw.js').includes("absoluteUrl.includes('.js?build=')"));
 
@@ -781,6 +781,12 @@ const scheduledClient = read('src/limo-v2.js');
 check('2.22.4 scheduled-message dispatch never calls the service-role-only RPC from a browser',!scheduledClient.includes('limo_dispatch_scheduled_messages')&&!scheduledClient.includes('dispatchScheduled'));
 check('2.22.4 scheduled-message UI explains server-side delivery without requiring the app to stay open',scheduledClient.includes('زمان‌بند امن سمت سرور و بدون نیاز به بازبودن برنامه'));
 const authCore2209 = read('src/limo-core.js');
+const limoAIActionCore=read('src/limo-core.js');
+check('2.22.30 Limo AI exposes a fixed allowlisted app-action registry',limoAIActionCore.includes('window.LimoAssistantActions=Object.freeze')&&limoAIActionCore.includes('LIMO_AI_ACTION_NAMES')&&limoAIActionCore.includes('function runLimoAssistantAppAction'));
+check('2.22.30 app actions require the active account and call the existing authenticated Supabase client',limoAIActionCore.includes('function limoAssistantActionAssertUser()')&&limoAIActionCore.includes("if (!uid) throw new Error('برای استفاده از دستیار")&&limoAIActionCore.includes("supabase.from('profiles')"));
+check('2.22.30 AI assistant dispatches app actions separately from chat and send-message intents',limoAIActionCore.includes("command?.intent==='app_action'")&&limoAIActionCore.includes("command?.intent==='send_message'")&&limoAIActionCore.includes('actionResult.historyText'));
+check('2.22.30 private action results are not persisted as assistant conversation content',limoAIActionCore.includes('actionResult.historyText||')&&limoAIActionCore.includes('متن نتایج در حافظه پایدار دستیار ذخیره نشد'));
+
 check('2.22.4 login and registration failures are recorded without storing credentials',authCore2209.includes("category: isLoginMode ? 'login_failed' : 'signup_failed'")&&authCore2209.includes("provider: 'email_password'")&&!authCore2209.includes("LimoLogger?.capture(password"));
 check('2.22.4 network and timeout auth failures have a dedicated user-facing message',authCore2209.includes('networkFailure')&&authCore2209.includes('ارتباط با سرور ورود برقرار نشد')&&authCore2209.includes('پاسخ سرور ثبت‌نام دریافت نشد'));
 check('2.22.4 rate-limited and server-side auth errors are classified separately',authCore2209.includes('status === 429')&&authCore2209.includes('status >= 500'));
