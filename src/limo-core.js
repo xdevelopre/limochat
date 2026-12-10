@@ -2921,12 +2921,18 @@ async function invokeLimoBalePhoneAuth(body) {
     let detail='';
     try{const response=error.context;if(response?.clone)detail=String((await response.clone().json())?.error||'');}catch(_){}
     const combined=String(detail||error.message||'');
-    if(/BALE_BOT_TOKEN|توکن تازه ربات|Secrets سرور|secret/i.test(combined)){
+    if(Number(error?.status||error?.context?.status||0)===503||/BALE_BOT_TOKEN|توکن تازه ربات|Secrets سرور|secret/i.test(combined)){
       throw new Error('ثبت‌نام هنوز آماده نیست: مدیر باید یک توکن تازه از ربات بله بگیرد و در Supabase → Edge Functions → Secrets با نام BALE_BOT_TOKEN ذخیره کند. این کلید را داخل سایت یا GitHub قرار نده.');
     }
     throw new Error(combined||'ارتباط با سرویس تأیید شماره برقرار نشد.');
   }
-  if(!data?.success)throw new Error(data?.error||'تأیید شماره انجام نشد.');
+  if(!data?.success){
+    const detail=String(data?.error||'');
+    if(/BALE_BOT_TOKEN|توکن تازه ربات|Secrets سرور|secret/i.test(detail)){
+      throw new Error('ثبت‌نام هنوز آماده نیست: مدیر باید یک توکن تازه از ربات بله بگیرد و در Supabase → Edge Functions → Secrets با نام BALE_BOT_TOKEN ذخیره کند. این کلید را داخل سایت یا GitHub قرار نده.');
+    }
+    throw new Error(detail||'تأیید شماره انجام نشد.');
+  }
   return data;
 }
 function stopLimoBalePhonePolling() {
