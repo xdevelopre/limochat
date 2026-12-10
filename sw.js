@@ -1,8 +1,9 @@
 // Limo Chat 2.22.43: verified assistant orb, SVG launcher and persistent TTS cache.
 // Regression suite aligns current release IDs and theme tokens.
+// Voice defer/return path preserves an enabled mic without reopening the modal.
 // register() checks and installs the worker; do not call update() before its script URL is established.
 const RELEASE_BUILD_ID = '22243-voice-orb-polish-r1';
-const RELEASE_INTEGRITY_SHA256 = '7a97bb07ca03a09aa5cb5322ba996e753dc43e7f478ca39030e7313d24d1daa8';
+const RELEASE_INTEGRITY_SHA256 = 'cfbd811580b06a30f3b58b791d1e2a6385aa3c2d26139b8e135f54c892c9524f';
 const CACHE_NAME = 'limo-chat-v2.22.43-voice-orb-safe-r1';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
