@@ -1,4 +1,5 @@
 name: Limo Chat browser smoke tests
+# Release 2.22.31: exercise the published Bale phone-registration UI in desktop and mobile Chromium.
 
 on:
   push:
