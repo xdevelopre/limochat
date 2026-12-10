@@ -3059,17 +3059,23 @@ window.handleAuth = async () => {
         throw new Error('ورود انجام شد اما نشست کاربری فعال نشد.');
       }
     } else {
-      const { data, error } = await supabase.auth.signUp({
-        email: userEmail(username), password,
-        options: { data: { username, display_name: username } }
+      const { data: registration, error: registrationError } = await supabase.functions.invoke('limo-username-auth', {
+        body: { action: 'signup', username, password }
       });
-      if (error) throw error;
-      if (data.session) {
-        const ready = await applySession(data.session);
-        if (ready && currentUserData) showToast('حساب شما ساخته شد');
-      } else {
-        showToast('حساب ثبت شد، اما نشست فعال نشد. تأیید ایمیل در تنظیمات Supabase فعال است یا باید بعداً وارد شوید.');
+      if (registrationError) {
+        let detail = '';
+        try {
+          const response = registrationError.context;
+          if (response?.clone) detail = String((await response.clone().json())?.error || '');
+        } catch (_) {}
+        throw new Error(detail || registrationError.message || 'ساخت حساب در سرور انجام نشد.');
       }
+      if (!registration?.success) throw new Error(registration?.error || 'ساخت حساب انجام نشد.');
+      const { data, error } = await supabase.auth.signInWithPassword({ email: userEmail(username), password });
+      if (error) throw error;
+      if (!data.session) throw new Error('حساب ساخته شد اما ورود خودکار انجام نشد؛ دوباره وارد شو.');
+      const ready = await applySession(data.session);
+      if (ready && currentUserData) showToast('حساب شما ساخته شد و وارد شدید');
     }
   } catch (error) {
     console.error('Supabase Auth:', error);
