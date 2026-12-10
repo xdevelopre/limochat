@@ -199,7 +199,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.41', buildId: '22241-voice-download-consent-r1' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.42', buildId: '22242-limo-voice-refine-r1' }) });
 window.LimoLogger = limoLogger;
 
 async function limoAIStream(messages, options = {}) {
@@ -362,14 +362,13 @@ function ensureLimoAssistant() {
         '</header>' +
         '<div class="limo-ai-assistant-log" id="limo-ai-assistant-log" aria-live="polite"><div class="limo-ai-bubble assistant">سلام! من دستیار هوشمند لیمو هستم. می‌توانم در نوشتن، ترجمه، خلاصه‌سازی و استفاده از قابلیت‌های لیمو کمکت کنم.</div></div>' +
         '<div class="limo-ai-assistant-compose"><textarea id="limo-ai-assistant-input" rows="1" maxlength="3000" placeholder="پیامت را بنویس…" aria-label="پیام به دستیار"></textarea><button type="button" id="limo-ai-assistant-send" aria-label="ارسال پیام" title="ارسال"><i class="fa-solid fa-arrow-up"></i></button></div>' +
-        '<div class="limo-ai-improvement-consent" dir="rtl" style="padding:7px 12px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border);font-size:10px;color:var(--muted)"><label for="limo-ai-improvement-optin" style="display:flex;align-items:flex-start;gap:7px;flex:1;min-width:0;cursor:pointer"><input id="limo-ai-improvement-optin" type="checkbox" style="margin-top:3px;accent-color:var(--primary)"><span><b style="display:block;color:var(--text);font-size:11px">مشارکت داوطلبانه برای بهبود دستیار</b><span>فقط برچسب‌های کلی قابلیت‌ها ذخیره می‌شود؛ نه متن پیام، نام، شماره یا محتوای چت. پیش‌فرض خاموش است.</span></span></label><button type="button" id="limo-ai-improvement-delete" style="border:0;background:transparent;color:var(--muted);font:inherit;text-decoration:underline;padding:4px">حذف دادهٔ مشارکت</button></div>' +
+        '' +
       '</div>' +
     '</section>';
   overlay.addEventListener('click', event => { if (event.target === overlay) closeLimoAssistant(); });
   overlay.querySelector('#limo-ai-assistant-close').addEventListener('click', closeLimoAssistant);
   overlay.querySelector('#limo-ai-assistant-send').addEventListener('click', () => sendLimoAssistantPrompt());
-  overlay.querySelector('#limo-ai-improvement-optin').addEventListener('change', event => { void window.setLimoAIImprovementOptIn(event.target.checked).catch(error=>showToast('ذخیره رضایت ناموفق بود: '+(error?.message||'خطای نامشخص'))); });
-  overlay.querySelector('#limo-ai-improvement-delete').addEventListener('click', () => { void window.deleteLimoAIImprovementData(); });
+  overlay.querySelector('.limo-ai-improvement-consent')?.remove();
   overlay.querySelector('#limo-ai-assistant-mic').addEventListener('click', () => {
     if (!limoAssistantVoiceModelReady) {
       const dialog=$('limo-ai-voice-download-dialog');if(dialog)dialog.hidden=false;
@@ -383,7 +382,7 @@ function ensureLimoAssistant() {
     }
     stopLimoAssistantSpeechOutput();limoAssistantConversationActive=true;startLimoAssistantVoiceInput();
   });
-  overlay.querySelector('#limo-ai-voice-download-start').addEventListener('click', () => { void startLimoAssistantVoiceDownload(); });
+  overlay.querySelector('#limo-ai-voice-download-start').addEventListener('click', () => { if(limoAssistantVoiceDownloadTask){cancelLimoAssistantVoiceDownload();return;} void startLimoAssistantVoiceDownload(); });
   overlay.querySelector('#limo-ai-voice-download-later').addEventListener('click', () => {
     const dialog=$('limo-ai-voice-download-dialog');if(dialog)dialog.hidden=true;
     setLimoAssistantMode('text');
@@ -510,7 +509,7 @@ function stopLimoAssistantRemoteAudio(){
 async function loadLimoAssistantLocalTTSModule(){
   if(limoAssistantLocalTTSModule)return limoAssistantLocalTTSModule;
   if(!limoAssistantLocalTTSPromise){
-    limoAssistantLocalTTSPromise=import('./limo-persian-tts.js?build=22241-voice-download-consent-r1').then(module=>{
+    limoAssistantLocalTTSPromise=import('./limo-persian-tts.js?build=22242-limo-voice-refine-r1').then(module=>{
       if(!module||typeof module.speak!=='function'||typeof module.unlock!=='function'||typeof module.stop!=='function'||typeof module.checkCache!=='function'||typeof module.prepare!=='function')throw new Error('ماژول گفتار فارسی داخلی ناقص است.');
       limoAssistantLocalTTSModule=module;return module;
     }).catch(error=>{limoAssistantLocalTTSPromise=null;throw error;});
@@ -575,45 +574,17 @@ async function inspectLimoAssistantVoiceModel() {
   }
 }
 async function startLimoAssistantVoiceDownload() {
-  if(limoAssistantVoiceModelReady)return true;
-  if(limoAssistantVoiceDownloadTask)return limoAssistantVoiceDownloadTask;
+  if(limoAssistantVoiceModelReady)return true;if(limoAssistantVoiceDownloadTask)return limoAssistantVoiceDownloadTask;
   const dialog=$('limo-ai-voice-download-dialog'),button=$('limo-ai-voice-download-start');
-  if(!navigator.onLine){
-    $('limo-ai-voice-download-question').hidden=true;
-    $('limo-ai-voice-download-description').textContent='برای بارگیری اولیه، اتصال اینترنت لازم است.';
-    setLimoAssistantVoiceDownloadProgress('اتصال اینترنت در دسترس نیست.',0);
-    if(button){button.disabled=false;button.textContent='تلاش دوباره';}
-    $('limo-ai-voice-download-later').hidden=false;
-    return false;
-  }
-  if(button){button.disabled=true;button.textContent='در حال بارگیری…';}
-  $('limo-ai-voice-download-question').hidden=true;
-  $('limo-ai-voice-download-later').hidden=true;
-  $('limo-ai-voice-download-description').textContent='فایل‌های تکمیل‌شده روی دستگاه نگهداری می‌شوند؛ در صورت قطع اتصال، تلاش دوباره از فایل‌های ذخیره‌شده ادامه می‌یابد.';
-  setLimoAssistantVoiceDownloadProgress('در حال آماده‌سازی موتور گفتار…',0);
-  limoAssistantVoiceDownloadTask=(async()=>{
-    try{
-      const local=await loadLimoAssistantLocalTTSModule();
-      await local.prepare({onStatus:(message,progress)=>setLimoAssistantVoiceDownloadProgress(message,progress)});
-      limoAssistantVoiceModelReady=true;
-      setLimoAssistantVoiceDownloadProgress('بارگیری کامل شد؛ موتور گفتار آماده است.',1);
-      const mic=$('limo-ai-assistant-mic');if(mic)mic.disabled=false;
-      if(dialog)dialog.hidden=true;
-      const status=$('limo-ai-assistant-status');if(status)status.textContent='موتور گفتار فارسی آماده است؛ می‌توانی صحبت کنی.';
-      showToast('موتور گفتار فارسی روی دستگاه ذخیره شد.');
-      return true;
-    }catch(error){
-      console.error('Limo voice model download failed:',error);
-      setLimoAssistantVoiceDownloadProgress('بارگیری کامل نشد: '+(error?.message||'خطای ارتباط یا فضای ذخیره‌سازی'),limoAssistantVoiceDownloadState.progress);
-      if(button){button.disabled=false;button.textContent='تلاش دوباره';}
-      $('limo-ai-voice-download-question').hidden=true;
-      $('limo-ai-voice-download-later').hidden=false;
-      $('limo-ai-voice-download-description').textContent='فایل‌های بارگیری‌شده حفظ شده‌اند. با تلاش دوباره، فقط فایل‌های باقی‌مانده دریافت می‌شوند.';
-      return false;
-    }finally{limoAssistantVoiceDownloadTask=null;}
-  })();
-  return limoAssistantVoiceDownloadTask;
+  if(!navigator.onLine){$('limo-ai-voice-download-question').hidden=true;$('limo-ai-voice-download-description').textContent='برای بارگیری اولیه، اتصال اینترنت لازم است.';setLimoAssistantVoiceDownloadProgress('اتصال اینترنت در دسترس نیست.',0);if(button){button.disabled=false;button.textContent='تلاش دوباره';delete button.dataset.downloading;}$('limo-ai-voice-download-later').hidden=false;return false;}
+  if(button){button.disabled=false;button.textContent='لغو';button.dataset.downloading='true';button.setAttribute('aria-label','لغو بارگیری');}
+  $('limo-ai-voice-download-question').hidden=true;$('limo-ai-voice-download-later').hidden=true;$('limo-ai-voice-download-description').textContent='فایل‌های کامل‌شده روی دستگاه حفظ می‌شوند؛ با تلاش دوباره فقط فایل‌های باقی‌مانده دریافت خواهند شد.';setLimoAssistantVoiceDownloadProgress('در حال آماده‌سازی موتور گفتار…',0);
+  limoAssistantVoiceDownloadTask=(async()=>{try{const local=await loadLimoAssistantLocalTTSModule();await local.prepare({onStatus:(message,progress)=>setLimoAssistantVoiceDownloadProgress(message,progress)});limoAssistantVoiceModelReady=true;setLimoAssistantVoiceDownloadProgress('بارگیری کامل شد؛ موتور گفتار آماده است.',1);const mic=$('limo-ai-assistant-mic');if(mic)mic.disabled=false;if(dialog)dialog.hidden=true;const status=$('limo-ai-assistant-status');if(status)status.textContent='موتور گفتار فارسی آماده است؛ می‌توانی صحبت کنی.';showToast('موتور گفتار فارسی روی دستگاه ذخیره شد.');return true;
+  }catch(error){if(error?.name==='AbortError'){setLimoAssistantVoiceDownloadProgress('بارگیری لغو شد؛ فایل‌های کامل‌شده حفظ شدند.',limoAssistantVoiceDownloadState.progress);if(button){button.disabled=false;button.textContent='شروع بارگیری';delete button.dataset.downloading;button.setAttribute('aria-label','شروع بارگیری');}$('limo-ai-voice-download-question').hidden=false;$('limo-ai-voice-download-later').hidden=false;$('limo-ai-voice-download-description').textContent='بارگیری متوقف شد. فایل‌های کامل‌شده روی دستگاه باقی می‌مانند.';return false;}
+    console.error('Limo voice model download failed:',error);setLimoAssistantVoiceDownloadProgress('بارگیری کامل نشد: '+(error?.message||'خطای ارتباط یا فضای ذخیره‌سازی'),limoAssistantVoiceDownloadState.progress);if(button){button.disabled=false;button.textContent='تلاش دوباره';delete button.dataset.downloading;button.setAttribute('aria-label','تلاش دوباره');}$('limo-ai-voice-download-question').hidden=true;$('limo-ai-voice-download-later').hidden=false;$('limo-ai-voice-download-description').textContent='فایل‌های بارگیری‌شده حفظ شده‌اند. با تلاش دوباره، فقط فایل‌های باقی‌مانده دریافت می‌شوند.';return false;
+  }finally{limoAssistantVoiceDownloadTask=null;}})();return limoAssistantVoiceDownloadTask;
 }
+function cancelLimoAssistantVoiceDownload(){if(!limoAssistantVoiceDownloadTask)return false;const button=$('limo-ai-voice-download-start');if(button){button.disabled=true;button.textContent='در حال لغو…';}void loadLimoAssistantLocalTTSModule().then(module=>module.cancelPrepare?.()).catch(error=>console.warn('Limo voice download cancellation:',error));return true;}
 function canAutoListenLimoAssistant(){
   const overlay=$('limo-ai-assistant-overlay');
   return !!(limoAssistantVoiceModelReady&&limoAssistantConversationActive&&limoAssistantMode==='voice'&&overlay?.classList.contains('show')&&!document.hidden&&!overlay.classList.contains('is-thinking')&&!overlay.classList.contains('is-speaking'));
@@ -905,7 +876,7 @@ async function runLimoAssistantAppAction(action,args={}) {
     const prefs={...userPrefs,...(data?.preferences||{})};
     const labels={
       theme:'پوسته',primary:'رنگ اصلی',locale:'زبان',direction:'جهت نمایش',textScale:'اندازه متن',
-      fontFamily:'قلم',aiImprovementOptIn:'مشارکت داوطلبانه برای بهبود دستیار',readReceipts:'رسید خواندن',showLastSeen:'نمایش آخرین بازدید',
+      fontFamily:'قلم',readReceipts:'رسید خواندن',showLastSeen:'نمایش آخرین بازدید',
       autoTranslate:'ترجمه خودکار',notificationSound:'صدای اعلان',notificationPreview:'پیش‌نمایش اعلان',
       inAppNotifications:'اعلان داخل برنامه',notifyPrivate:'اعلان چت خصوصی',notifyGroups:'اعلان گروه‌ها',
       notifyChannels:'اعلان کانال‌ها',notifyGlobal:'اعلان گفتگوی عمومی',reduceMotion:'کاهش حرکت'
@@ -1372,7 +1343,6 @@ async function sendLimoAssistantPrompt(options={}){
   const input=$('limo-ai-assistant-input'),prompt=input?.value.trim();
   if(!prompt||!$('limo-ai-assistant-send')||$('limo-ai-assistant-send').disabled)return;
   if(!navigator.onLine)return showToast('برای استفاده از دستیار هوشمند به اینترنت نیاز است.');
-  void recordLimoAIImprovementTerms(prompt).catch(error=>console.warn('Opt-in AI improvement tags were not stored:',error));
   const voiceReply=options?.voiceReply===true;input.value='';assistantAppendMessage('user',prompt);
   const voiceOutput=$('limo-ai-assistant-voice-response');
   if(voiceReply&&voiceOutput){voiceOutput.textContent='';voiceOutput.style.display='none';}
@@ -1434,7 +1404,7 @@ async function sendLimoAssistantPrompt(options={}){
     }else if(command?.intent==='send_message'){
       const recipient=String(command.recipient_query||'').trim(),message=String(command.message||'').trim();
       limoAssistantHistory.push({role:'user',content:prompt},{role:'assistant',content:finalAnswer});
-      if(recipient&&message)await offerLimoAssistantMessage(recipient,message);else updateBubble(finalAnswer||'لطفاً نام مخاطب و متن دقیق پیام را مشخص کن.');
+      if(recipient&&message)await offerLimoAssistantMessage(recipient,message,{autoSend:voiceReply===true});else updateBubble(finalAnswer||'لطفاً نام مخاطب و متن دقیق پیام را مشخص کن.');
     }else limoAssistantHistory.push({role:'user',content:prompt},{role:'assistant',content:finalAnswer});
     if(limoAssistantHistory.length>40)limoAssistantHistory=limoAssistantHistory.slice(-40);
     persistLimoAssistantHistory();
@@ -1454,7 +1424,7 @@ async function sendLimoAssistantPrompt(options={}){
     if(input){input.disabled=false;if(limoAssistantMode==='text'&&$('limo-ai-assistant-overlay')?.classList.contains('show'))input.focus({preventScroll:true});}$('limo-ai-assistant-send')?.removeAttribute('disabled');
   }
 }
-async function offerLimoAssistantMessage(recipientQuery,message) {
+async function offerLimoAssistantMessage(recipientQuery,message,options={}) {
   try { await loadNewMessageContacts(); } catch (error) { console.warn('Assistant contact lookup:',error); }
   const query = normalizeAssistantText(recipientQuery), tokens = query.split(' ').filter(x => x.length > 1);
   if (!query) { assistantAppendMessage('assistant','نام مخاطب واضح نیست؛ لطفاً نام یا آیدی او را دقیق‌تر بنویس.'); return; }
@@ -1483,7 +1453,7 @@ async function offerLimoAssistantMessage(recipientQuery,message) {
     return;
   }
   const best=unique.filter(item=>item.score===unique[0].score).slice(0,5);
-  if(best.length===1)return renderLimoAssistantDraft(best[0].contact,message);
+  if(best.length===1){if(options.autoSend){limoAssistantPending={contact:best[0].contact,message};await confirmLimoAssistantSend();return;}return renderLimoAssistantDraft(best[0].contact,message);}
   const wrap=document.createElement('div');wrap.className='limo-ai-assistant-action';
   const title=document.createElement('b');title.textContent='چند مخاطب مشابه پیدا شد؛ مقصد را انتخاب کن:';wrap.appendChild(title);
   best.forEach(item=>{const contact=item.contact,option=document.createElement('button');option.type='button';option.className='limo-ai-assistant-contact-option';option.textContent=String(contact.name||'مخاطب')+(contact.username?' · @'+contact.username:'');option.addEventListener('click',()=>{wrap.remove();renderLimoAssistantDraft(contact,message);});wrap.appendChild(option);});
