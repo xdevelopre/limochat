@@ -91,10 +91,20 @@ async function fetchBytes(url, label, baseP, spanP) {
 
   const resp = await fetch(url);
   if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching ${url}`);
-  const total = Number(resp.headers.get("content-length")) || 0;
-  if (!resp.body || !total) {
+  const sizeHint = url.endsWith("/g2p/g2p_encoder.onnx") ? 3.5 * 1024 * 1024
+    : url.endsWith("/g2p/g2p_decoder.onnx") ? 5.3 * 1024 * 1024
+    : url.endsWith("/lexicon_en.tsv") ? 3.3 * 1024 * 1024
+    : url.endsWith("/tiny-ava-v2.onnx") ? 34.4 * 1024 * 1024 : 0;
+  const total = Number(resp.headers.get("content-length")) || sizeHint;
+  if (!resp.body) {
     const buf = new Uint8Array(await resp.arrayBuffer());
-    if (store) store.put(url, new Response(buf)).catch(() => {});
+    if (store) await store.put(url, new Response(buf));
+    sendStatus(label, baseP + spanP);
+    return buf;
+  }
+  if (!total) {
+    const buf = new Uint8Array(await resp.arrayBuffer());
+    if (store) await store.put(url, new Response(buf));
     sendStatus(label, baseP + spanP);
     return buf;
   }
@@ -106,12 +116,13 @@ async function fetchBytes(url, label, baseP, spanP) {
     if (done) break;
     chunks.push(value);
     got += value.length;
-    sendStatus(label, baseP + spanP * Math.min(1, got / total));
+    sendStatus(label, baseP + spanP * Math.min(0.99, got / total));
   }
   const out = new Uint8Array(got);
   let off = 0;
   for (const c of chunks) { out.set(c, off); off += c.length; }
-  if (store) store.put(url, new Response(out)).catch(() => {});
+  if (store) await store.put(url, new Response(out));
+  sendStatus(label, baseP + spanP);
   return out;
 }
 

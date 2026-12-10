@@ -1,11 +1,11 @@
-const RELEASE_BUILD_ID = '22240-limo-voice-cache-safe-r1';
-const RELEASE_INTEGRITY_SHA256 = '5d98bf551a7487ba116ba20423177abb9ee73bbe004ec8bc65e39ac2a0c21a8d';
-const CACHE_NAME = 'limo-chat-v2.22.40-limo-voice-cache-safe-r1';
+const RELEASE_BUILD_ID = '22241-voice-download-consent-r1';
+const RELEASE_INTEGRITY_SHA256 = 'b51c2f6abcf024fae72117e20660f490d8599c3d05a6dfc2b61610db92acf965';
+const CACHE_NAME = 'limo-chat-v2.22.41-limo-voice-cache-safe-r1';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22240-limo-voice-cache-safe-r1';
-const VOICE_ENTRY = './src/limo-persian-tts.js?build=22240-limo-voice-cache-safe-r1';
-const VOICE_WORKER_ENTRY = './src/limo-persian-tts-worker.js?build=22240-limo-voice-cache-safe-r1';
+const CORE_ENTRY = './src/limo-core.js?build=22241-voice-download-consent-r1';
+const VOICE_ENTRY = './src/limo-persian-tts.js?build=22241-voice-download-consent-r1';
+const VOICE_WORKER_ENTRY = './src/limo-persian-tts-worker.js?build=22241-voice-download-consent-r1';
 const RELEASE_INTEGRITY_ENTRY = './release-integrity.json';
 
 async function sha256Hex(buffer) {

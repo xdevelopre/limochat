@@ -1,5 +1,5 @@
 // Limo Chat local Persian TTS bridge. Model assets are fetched once and cached in this browser.
-const WORKER_URL = new URL('./limo-persian-tts-worker.js?build=22240-limo-voice-cache-safe-r1', import.meta.url);
+const WORKER_URL = new URL('./limo-persian-tts-worker.js?build=22241-voice-download-consent-r1', import.meta.url);
 let worker = null;
 let sequence = 0;
 let activeId = null;
@@ -7,7 +7,22 @@ let activeRequest = null;
 let audioContext = null;
 let nextPlayTime = 0;
 let isSpeaking = false;
+let prepareTask = null;
 const activeSources = new Set();
+const MODEL_CACHE_NAME = "limo-persian-tts-v1-cfc21c2f";
+const MODEL_ASSET_ROOT = "https://raw.githubusercontent.com/mallahyari/tiny-ava/cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf/demo/assets/";
+const MODEL_ASSETS = [
+  MODEL_ASSET_ROOT + "g2p/g2p_encoder.onnx",
+  MODEL_ASSET_ROOT + "g2p/g2p_decoder.onnx",
+  MODEL_ASSET_ROOT + "lexicon_en.tsv",
+  MODEL_ASSET_ROOT + "tiny-ava-v2.onnx"
+];
+
+function settlePrepare(task, value, error = null) {
+  if (!task || prepareTask !== task) return;
+  prepareTask = null;
+  if (error) task.reject(error); else task.resolve(value || { ok:true });
+}
 
 function getAudioContext() {
   const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
@@ -37,9 +52,16 @@ function ensureWorker() {
   worker.onmessage = event => handleWorkerMessage(event.data || {});
   worker.onerror = event => {
     const error = new Error(event?.message || 'موتور گفتار فارسی بارگذاری نشد.');
+    worker = null;
+    if (prepareTask) settlePrepare(prepareTask, null, error);
     rejectActive(error);
   };
-  worker.onmessageerror = () => rejectActive(new Error('پاسخ موتور گفتار قابل خواندن نبود.'));
+  worker.onmessageerror = () => {
+    const error = new Error('پاسخ موتور گفتار قابل خواندن نبود.');
+    worker = null;
+    if (prepareTask) settlePrepare(prepareTask, null, error);
+    rejectActive(error);
+  };
   return worker;
 }
 
@@ -104,11 +126,19 @@ function queueChunk(request, message) {
 function handleWorkerMessage(message) {
   const request = activeRequest;
   if (message.type === 'status') {
-    request?.onStatus?.(String(message.text || 'در حال آماده‌سازی صدای فارسی…'), message.progress ?? null);
+    const callback = request?.onStatus || prepareTask?.onStatus;
+    callback?.(String(message.text || 'در حال آماده‌سازی صدای فارسی…'), message.progress ?? null);
     return;
   }
   if (message.type === 'ready') {
     request?.onStatus?.('موتور گفتار فارسی آماده شد.', 1);
+    if (prepareTask) settlePrepare(prepareTask, { ok:true });
+    return;
+  }
+  if (message.type === 'error') {
+    const error = new Error(String(message.message || 'ساخت صدای فارسی ناموفق بود.'));
+    if (prepareTask) settlePrepare(prepareTask, null, error);
+    if (request && message.id === request.id) rejectActive(error);
     return;
   }
   if (!request || message.id !== request.id) return;
@@ -124,11 +154,35 @@ function handleWorkerMessage(message) {
   if (message.type === 'done') {
     request.done = true;
     resolveWhenFinished(request);
-    return;
   }
-  if (message.type === 'error') {
-    rejectActive(new Error(String(message.message || 'ساخت صدای فارسی ناموفق بود.')));
+}
+
+export async function checkCache() {
+  try {
+    const store = await caches.open(MODEL_CACHE_NAME);
+    const entries = await Promise.all(MODEL_ASSETS.map(url => store.match(url)));
+    return entries.every(Boolean);
+  } catch (_) {
+    return false;
   }
+}
+
+export function prepare(options = {}) {
+  if (prepareTask) return prepareTask.promise;
+  const instance = ensureWorker();
+  const task = {
+    resolve:null, reject:null, promise:null,
+    onStatus:typeof options.onStatus === 'function' ? options.onStatus : null
+  };
+  task.promise = new Promise((resolve,reject) => { task.resolve=resolve; task.reject=reject; });
+  prepareTask = task;
+  void (async () => {
+    try {
+      try { if (navigator.storage?.persist) await navigator.storage.persist(); } catch (_) {}
+      if (prepareTask === task) instance.postMessage({ type:'load' });
+    } catch (error) { settlePrepare(task, null, error); }
+  })();
+  return task.promise;
 }
 
 export function speak(text, options = {}) {

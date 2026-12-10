@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="limo-version" content="2.22.40">
+<meta name="limo-version" content="2.22.41">
 <meta name="theme-color" content="#a7ef45">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" id="limo-favicon" href="./favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://zvgpqakgaudtrxjgsrfk.supabase.co" crossorigin>
-<link rel="modulepreload" href="./src/limo-core.js?build=22240-limo-voice-cache-safe-r1" crossorigin fetchpriority="high">
+<link rel="modulepreload" href="./src/limo-core.js?build=22241-voice-download-consent-r1" crossorigin fetchpriority="high">
 <!-- Font uses font-display:swap; do not make a large optional font compete with the critical app module. -->
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" as="style" crossorigin="anonymous" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"></noscript>
@@ -1379,6 +1379,26 @@ html[data-theme="dark"] .message .sender,html[data-theme="carbon"] .message .sen
 .limo-ai-assistant-panel{position:relative;width:100%;height:100%;height:100dvh;min-height:100%;max-height:none;overflow:hidden;background:#fff;color:#16191d;font-family:inherit;box-shadow:none}
 .limo-ai-voice-view,.limo-ai-text-view{position:absolute;inset:0;width:100%;height:100%;background:#fff}
 .limo-ai-voice-view{display:flex;flex-direction:column;align-items:stretch}
+.limo-ai-voice-download{position:absolute;inset:0;z-index:24;display:grid;place-items:center;padding:24px;background:rgba(7,12,16,.34);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);direction:rtl}
+.limo-ai-voice-download[hidden],.limo-ai-voice-download-card [hidden]{display:none!important}
+.limo-ai-voice-download-card{width:min(430px,100%);box-sizing:border-box;padding:28px 24px 24px;border:1px solid color-mix(in srgb,var(--border,#dfe4e8) 74%,transparent);border-radius:26px;background:var(--panel-solid,#fff);color:var(--text,#1d2329);box-shadow:0 28px 90px rgba(0,0,0,.20);text-align:center;direction:rtl;animation:limoVoiceDownloadIn .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes limoVoiceDownloadIn{from{opacity:0;transform:translateY(12px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+.limo-ai-voice-download-icon{width:58px;height:58px;margin:0 auto 15px;border-radius:20px;display:grid;place-items:center;background:color-mix(in srgb,var(--primary,#91d832) 14%,transparent);color:var(--text,#20252a);font-size:23px}
+.limo-ai-voice-download-card h2{margin:0 0 12px;font-size:19px;font-weight:850;letter-spacing:-.3px}
+.limo-ai-voice-download-description{margin:0 auto;color:var(--muted,#77818a);font-size:13px;line-height:2;max-width:330px}
+.limo-ai-voice-download-question{margin:10px 0 18px;font-size:13px;font-weight:750;color:var(--text,#20252a)}
+.limo-ai-voice-download-button{width:100%;min-height:52px;margin-top:18px;border:0;border-radius:15px;background:#090a0b;color:#fff;font:inherit;font-size:14px;font-weight:800;box-shadow:0 8px 22px rgba(0,0,0,.15);transition:transform .16s ease,opacity .16s ease}
+.limo-ai-voice-download-button:active{transform:scale(.985)}
+.limo-ai-voice-download-button:disabled{opacity:.68}
+.limo-ai-voice-download-later{display:block;margin:10px auto 0;padding:7px 14px;border:0;background:transparent;color:var(--muted,#77818a);font:inherit;font-size:12px}
+.limo-ai-voice-download-progress{margin-top:20px;text-align:right}
+.limo-ai-voice-download-track{height:9px;overflow:hidden;border-radius:20px;background:color-mix(in srgb,var(--border,#dce1e5) 65%,transparent)}
+.limo-ai-voice-download-track>span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#91d832,#c4ef72);transition:width .24s ease}
+.limo-ai-voice-download-track>span.is-indeterminate{width:34%;animation:limoVoiceDownloadIndeterminate 1.15s ease-in-out infinite alternate}
+@keyframes limoVoiceDownloadIndeterminate{from{transform:translateX(190%)}to{transform:translateX(-20%)}}
+.limo-ai-voice-download-progress-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;color:var(--muted,#77818a);font-size:11px;line-height:1.8}
+.limo-ai-voice-download-progress-meta b{color:var(--text,#20252a);font-variant-numeric:tabular-nums;white-space:nowrap}
+
 .limo-ai-assistant-top{position:absolute;z-index:3;top:calc(22px + env(safe-area-inset-top));left:26px;right:26px;display:flex;align-items:center;justify-content:space-between;direction:ltr}
 .limo-ai-top-button{width:56px;height:56px;border:0;border-radius:50%;display:grid;place-items:center;background:#fff;color:#111;box-shadow:0 5px 22px rgba(0,0,0,.055);font-size:22px}
 .limo-ai-top-button:active,.limo-ai-mic-control:active,.limo-ai-hangup:active,.limo-ai-text-mode-button:active{transform:scale(.95)}
@@ -1790,7 +1810,7 @@ html[data-theme="dark"] .limo-ai-orb-status{color:#eff5ea!important;text-shadow:
 })();
 </script>
 <script src="./src/offline.js"></script>
-<script type="module" src="./src/limo-core.js?build=22240-limo-voice-cache-safe-r1" onerror="window.__limoShowBootRecovery?.('بارگذاری هسته برنامه ناموفق شد. اتصال اینترنت را بررسی و دوباره تلاش کن.')"></script>
+<script type="module" src="./src/limo-core.js?build=22241-voice-download-consent-r1" onerror="window.__limoShowBootRecovery?.('بارگذاری هسته برنامه ناموفق شد. اتصال اینترنت را بررسی و دوباره تلاش کن.')"></script>
 
 
 

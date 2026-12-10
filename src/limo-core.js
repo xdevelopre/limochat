@@ -199,7 +199,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.40', buildId: '22240-limo-voice-cache-safe-r1' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.41', buildId: '22241-voice-download-consent-r1' }) });
 window.LimoLogger = limoLogger;
 
 async function limoAIStream(messages, options = {}) {
@@ -327,6 +327,20 @@ function ensureLimoAssistant() {
   overlay.innerHTML =
     '<section class="limo-ai-assistant-panel" role="dialog" aria-modal="true" aria-labelledby="limo-ai-assistant-title">' +
       '<div class="limo-ai-voice-view" id="limo-ai-assistant-voice-view">' +
+        '<div class="limo-ai-voice-download" id="limo-ai-voice-download-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="limo-ai-voice-download-title">' +
+          '<div class="limo-ai-voice-download-card">' +
+            '<div class="limo-ai-voice-download-icon" aria-hidden="true"><i class="fa-solid fa-microphone-lines"></i></div>' +
+            '<h2 id="limo-ai-voice-download-title">دستیار صوتی لیمو</h2>' +
+            '<p class="limo-ai-voice-download-description" id="limo-ai-voice-download-description">در حال بررسی وضعیت موتور گفتار روی دستگاه…</p>' +
+            '<p class="limo-ai-voice-download-question" id="limo-ai-voice-download-question" hidden>مایل به بارگیری دستیار صوتی هستید؟</p>' +
+            '<button type="button" class="limo-ai-voice-download-button" id="limo-ai-voice-download-start" hidden>شروع بارگیری</button>' +
+            '<button type="button" class="limo-ai-voice-download-later" id="limo-ai-voice-download-later" hidden>فعلاً نه</button>' +
+            '<div class="limo-ai-voice-download-progress" id="limo-ai-voice-download-progress" hidden>' +
+              '<div class="limo-ai-voice-download-track" role="progressbar" aria-label="پیشرفت بارگیری موتور گفتار" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="limo-ai-voice-download-bar"><span id="limo-ai-voice-download-fill"></span></div>' +
+              '<div class="limo-ai-voice-download-progress-meta"><span id="limo-ai-voice-download-status" aria-live="polite">در حال آماده‌سازی…</span><b id="limo-ai-voice-download-percent">۰٪</b></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
         '<main class="limo-ai-orb-stage">' +
           '<div class="limo-ai-orb" id="limo-ai-assistant-orb" aria-hidden="true"><span></span></div>' +
           '<p class="limo-ai-orb-status" id="limo-ai-assistant-status" aria-live="polite">آماده‌ام، صحبت کن</p>' +
@@ -357,20 +371,28 @@ function ensureLimoAssistant() {
   overlay.querySelector('#limo-ai-improvement-optin').addEventListener('change', event => { void window.setLimoAIImprovementOptIn(event.target.checked).catch(error=>showToast('ذخیره رضایت ناموفق بود: '+(error?.message||'خطای نامشخص'))); });
   overlay.querySelector('#limo-ai-improvement-delete').addEventListener('click', () => { void window.deleteLimoAIImprovementData(); });
   overlay.querySelector('#limo-ai-assistant-mic').addEventListener('click', () => {
+    if (!limoAssistantVoiceModelReady) {
+      const dialog=$('limo-ai-voice-download-dialog');if(dialog)dialog.hidden=false;
+      showToast('برای استفاده از دستیار صوتی، ابتدا موتور گفتار را بارگیری کن.');return;
+    }
     if (limoAssistantSpeechRecognition) {
-      limoAssistantConversationActive=false;
-      clearTimeout(limoAssistantAutoListenTimer);
+      limoAssistantConversationActive=false;clearTimeout(limoAssistantAutoListenTimer);
       try { limoAssistantSpeechRecognition.stop(); } catch (_) {}
-      const status=$('limo-ai-assistant-status');
-      if(status)status.textContent='گوش‌دادن متوقف شد؛ برای ادامه دوباره میکروفون را لمس کن.';
+      const status=$('limo-ai-assistant-status');if(status)status.textContent='گوش‌دادن متوقف شد؛ برای ادامه دوباره میکروفون را لمس کن.';
       return;
     }
-    stopLimoAssistantSpeechOutput();
-    limoAssistantConversationActive=true;
-    startLimoAssistantVoiceInput();
+    stopLimoAssistantSpeechOutput();limoAssistantConversationActive=true;startLimoAssistantVoiceInput();
+  });
+  overlay.querySelector('#limo-ai-voice-download-start').addEventListener('click', () => { void startLimoAssistantVoiceDownload(); });
+  overlay.querySelector('#limo-ai-voice-download-later').addEventListener('click', () => {
+    const dialog=$('limo-ai-voice-download-dialog');if(dialog)dialog.hidden=true;
+    setLimoAssistantMode('text');
   });
   overlay.querySelector('#limo-ai-assistant-text-mode').addEventListener('click', () => setLimoAssistantMode('text'));
-  overlay.querySelector('#limo-ai-assistant-voice-mode').addEventListener('click', () => setLimoAssistantMode('voice'));
+  overlay.querySelector('#limo-ai-assistant-voice-mode').addEventListener('click', () => {
+    setLimoAssistantMode('voice');
+    if(!limoAssistantVoiceModelReady&&!limoAssistantVoiceDownloadTask)showLimoAssistantVoiceConsent();
+  });
   overlay.querySelector('#limo-ai-assistant-input').addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendLimoAssistantPrompt(); }
   });
@@ -391,7 +413,13 @@ window.openLimoAssistant = () => {
   setLimoAssistantMode('voice');
   overlay.classList.add('show');
   warmLimoAssistantAudioContext();
-  if ($('limo-ai-assistant-status')) $('limo-ai-assistant-status').textContent = 'آماده‌ام، صحبت کن';
+  if ($('limo-ai-assistant-status')) $('limo-ai-assistant-status').textContent = 'در حال بررسی موتور گفتار…';
+  if (!limoAssistantVoiceModelReady) {
+    const mic=$('limo-ai-assistant-mic');if(mic)mic.disabled=true;
+    void inspectLimoAssistantVoiceModel();
+  } else {
+    const mic=$('limo-ai-assistant-mic');if(mic)mic.disabled=false;
+  }
 };
 function closeLimoAssistant() {
   stopLimoAssistantGeneration();
@@ -455,7 +483,7 @@ function extractStreamingAssistantField(raw,key){
   return{found:true,value,complete};
 }
 let limoAssistantAbortController=null,limoAssistantSpeechRecognition=null,limoAssistantVoiceOutput=false,limoAssistantRemoteAudio=null,limoAssistantRemoteAudioUrl=null,limoAssistantRemoteRequestSeq=0;
-let limoAssistantSpeechSeq=0,limoAssistantLocalTTSModule=null,limoAssistantLocalTTSPromise=null,limoAssistantConversationActive=false,limoAssistantAutoListenTimer=null,limoAssistantSpeechPending=false;
+let limoAssistantSpeechSeq=0,limoAssistantLocalTTSModule=null,limoAssistantLocalTTSPromise=null,limoAssistantConversationActive=false,limoAssistantAutoListenTimer=null,limoAssistantSpeechPending=false,limoAssistantVoiceModelReady=false,limoAssistantVoiceDownloadTask=null,limoAssistantVoiceDownloadState={message:'',progress:null};
 function updateLimoAssistantVoiceToggle(){
   const button=$('limo-ai-assistant-voice');if(!button)return;
   button.classList.toggle('is-active',limoAssistantVoiceOutput);button.setAttribute('aria-pressed',limoAssistantVoiceOutput?'true':'false');
@@ -482,16 +510,113 @@ function stopLimoAssistantRemoteAudio(){
 async function loadLimoAssistantLocalTTSModule(){
   if(limoAssistantLocalTTSModule)return limoAssistantLocalTTSModule;
   if(!limoAssistantLocalTTSPromise){
-    limoAssistantLocalTTSPromise=import('./limo-persian-tts.js?build=22240-limo-voice-cache-safe-r1').then(module=>{
+    limoAssistantLocalTTSPromise=import('./limo-persian-tts.js?build=22241-voice-download-consent-r1').then(module=>{
       if(!module||typeof module.speak!=='function'||typeof module.unlock!=='function'||typeof module.stop!=='function')throw new Error('ماژول گفتار فارسی داخلی ناقص است.');
       limoAssistantLocalTTSModule=module;return module;
     }).catch(error=>{limoAssistantLocalTTSPromise=null;throw error;});
   }
   return limoAssistantLocalTTSPromise;
 }
+function setLimoAssistantVoiceDownloadProgress(message, progress) {
+  const dialog=$('limo-ai-voice-download-dialog');if(!dialog)return;
+  const area=$('limo-ai-voice-download-progress'),status=$('limo-ai-voice-download-status'),bar=$('limo-ai-voice-download-bar'),fill=$('limo-ai-voice-download-fill'),percent=$('limo-ai-voice-download-percent');
+  if(area)area.hidden=false;
+  const text=String(message||'در حال بارگیری فایل‌های موتور گفتار…');
+  const value=Number.isFinite(progress)?Math.max(0,Math.min(1,progress)):null;
+  limoAssistantVoiceDownloadState={message:text,progress:value};
+  if(status)status.textContent=text;
+  if(fill){fill.classList.toggle('is-indeterminate',value===null);fill.style.width=value===null?'34%':Math.round(value*100)+'%';}
+  if(bar&&value!==null)bar.setAttribute('aria-valuenow',String(Math.round(value*100)));
+  if(percent)percent.textContent=value===null?'…':Math.round(value*100).toLocaleString('fa-IR')+'٪';
+}
+function showLimoAssistantVoiceConsent() {
+  const dialog=$('limo-ai-voice-download-dialog');if(!dialog)return;
+  dialog.hidden=false;
+  $('limo-ai-voice-download-description').textContent='برای فعال‌سازی پاسخ‌گویی صوتی فارسی، موتور گفتار لیمو یک‌بار روی دستگاه بارگیری می‌شود و در به‌روزرسانی‌های بعدی برنامه حفظ خواهد شد.';
+  $('limo-ai-voice-download-question').hidden=false;
+  const button=$('limo-ai-voice-download-start');if(button){button.hidden=false;button.disabled=false;button.textContent='شروع بارگیری';}
+  $('limo-ai-voice-download-later').hidden=false;
+  $('limo-ai-voice-download-progress').hidden=true;
+}
+async function inspectLimoAssistantVoiceModel() {
+  const dialog=$('limo-ai-voice-download-dialog'),mic=$('limo-ai-assistant-mic');
+  if(!dialog)return false;
+  if(limoAssistantVoiceModelReady){dialog.hidden=true;if(mic)mic.disabled=false;return true;}
+  if(limoAssistantVoiceDownloadTask){
+    dialog.hidden=false;
+    $('limo-ai-voice-download-description').textContent='بارگیری موتور گفتار در حال انجام است. پس از پایان، دستیار صوتی آماده خواهد بود.';
+    $('limo-ai-voice-download-question').hidden=true;
+    $('limo-ai-voice-download-start').hidden=true;
+    $('limo-ai-voice-download-later').hidden=true;
+    setLimoAssistantVoiceDownloadProgress(limoAssistantVoiceDownloadState.message,limoAssistantVoiceDownloadState.progress);
+    return false;
+  }
+  dialog.hidden=false;
+  $('limo-ai-voice-download-description').textContent='در حال بررسی وضعیت موتور گفتار روی دستگاه…';
+  $('limo-ai-voice-download-question').hidden=true;
+  $('limo-ai-voice-download-start').hidden=true;
+  $('limo-ai-voice-download-later').hidden=true;
+  $('limo-ai-voice-download-progress').hidden=true;
+  if(mic)mic.disabled=true;
+  try{
+    const local=await loadLimoAssistantLocalTTSModule();
+    const cached=await local.checkCache();
+    if(cached){
+      limoAssistantVoiceModelReady=true;dialog.hidden=true;if(mic)mic.disabled=false;
+      const status=$('limo-ai-assistant-status');if(status)status.textContent='موتور گفتار فارسی آماده است؛ صحبت کن.';
+      return true;
+    }
+    showLimoAssistantVoiceConsent();return false;
+  }catch(error){
+    console.warn('Limo voice model cache check failed:',error);
+    showLimoAssistantVoiceConsent();
+    $('limo-ai-voice-download-description').textContent='بررسی موتور گفتار کامل نشد. برای تلاش دوباره، بارگیری را آغاز کن.';
+    return false;
+  }
+}
+async function startLimoAssistantVoiceDownload() {
+  if(limoAssistantVoiceModelReady)return true;
+  if(limoAssistantVoiceDownloadTask)return limoAssistantVoiceDownloadTask;
+  const dialog=$('limo-ai-voice-download-dialog'),button=$('limo-ai-voice-download-start');
+  if(!navigator.onLine){
+    $('limo-ai-voice-download-question').hidden=true;
+    $('limo-ai-voice-download-description').textContent='برای بارگیری اولیه، اتصال اینترنت لازم است.';
+    setLimoAssistantVoiceDownloadProgress('اتصال اینترنت در دسترس نیست.',0);
+    if(button){button.disabled=false;button.textContent='تلاش دوباره';}
+    $('limo-ai-voice-download-later').hidden=false;
+    return false;
+  }
+  if(button){button.disabled=true;button.textContent='در حال بارگیری…';}
+  $('limo-ai-voice-download-question').hidden=true;
+  $('limo-ai-voice-download-later').hidden=true;
+  $('limo-ai-voice-download-description').textContent='فایل‌های تکمیل‌شده روی دستگاه نگهداری می‌شوند؛ در صورت قطع اتصال، تلاش دوباره از فایل‌های ذخیره‌شده ادامه می‌یابد.';
+  setLimoAssistantVoiceDownloadProgress('در حال آماده‌سازی موتور گفتار…',0);
+  limoAssistantVoiceDownloadTask=(async()=>{
+    try{
+      const local=await loadLimoAssistantLocalTTSModule();
+      await local.prepare({onStatus:(message,progress)=>setLimoAssistantVoiceDownloadProgress(message,progress)});
+      limoAssistantVoiceModelReady=true;
+      setLimoAssistantVoiceDownloadProgress('بارگیری کامل شد؛ موتور گفتار آماده است.',1);
+      const mic=$('limo-ai-assistant-mic');if(mic)mic.disabled=false;
+      if(dialog)dialog.hidden=true;
+      const status=$('limo-ai-assistant-status');if(status)status.textContent='موتور گفتار فارسی آماده است؛ می‌توانی صحبت کنی.';
+      showToast('موتور گفتار فارسی روی دستگاه ذخیره شد.');
+      return true;
+    }catch(error){
+      console.error('Limo voice model download failed:',error);
+      setLimoAssistantVoiceDownloadProgress('بارگیری کامل نشد: '+(error?.message||'خطای ارتباط یا فضای ذخیره‌سازی'),limoAssistantVoiceDownloadState.progress);
+      if(button){button.disabled=false;button.textContent='تلاش دوباره';}
+      $('limo-ai-voice-download-question').hidden=true;
+      $('limo-ai-voice-download-later').hidden=false;
+      $('limo-ai-voice-download-description').textContent='فایل‌های بارگیری‌شده حفظ شده‌اند. با تلاش دوباره، فقط فایل‌های باقی‌مانده دریافت می‌شوند.';
+      return false;
+    }finally{limoAssistantVoiceDownloadTask=null;}
+  })();
+  return limoAssistantVoiceDownloadTask;
+}
 function canAutoListenLimoAssistant(){
   const overlay=$('limo-ai-assistant-overlay');
-  return !!(limoAssistantConversationActive&&limoAssistantMode==='voice'&&overlay?.classList.contains('show')&&!document.hidden&&!overlay.classList.contains('is-thinking')&&!overlay.classList.contains('is-speaking'));
+  return !!(limoAssistantVoiceModelReady&&limoAssistantConversationActive&&limoAssistantMode==='voice'&&overlay?.classList.contains('show')&&!document.hidden&&!overlay.classList.contains('is-thinking')&&!overlay.classList.contains('is-speaking'));
 }
 function scheduleLimoAssistantVoiceListen(delay=450){
   clearTimeout(limoAssistantAutoListenTimer);
@@ -578,6 +703,7 @@ async function getLimoAssistantVoices(synth){
 async function speakLimoAssistantText(value){
   const text=String(value||'').trim();
   if(!text||!limoAssistantVoiceOutput)return;
+  if(!limoAssistantVoiceModelReady){void inspectLimoAssistantVoiceModel();return;}
   const speechId=++limoAssistantSpeechSeq;
   stopLimoAssistantSpeechOutput(false);
   limoAssistantSpeechPending=true;

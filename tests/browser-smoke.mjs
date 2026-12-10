@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const baseURL = process.env.LIMO_TEST_URL || 'https://xdevelopre.github.io/limochat/';
 const artifactDir = path.resolve('browser-test-artifacts');
-const expectedRelease = '2.22.40';
+const expectedRelease = '2.22.41';
 fs.mkdirSync(artifactDir, { recursive: true });
 
 const scenarios = [
@@ -97,15 +97,15 @@ try {
           new Promise(resolve => setTimeout(() => resolve(null), 25000))
         ]);
         if (!registration?.active) return { active: false };
-        const releaseCacheName = 'limo-chat-v2.22.40-limo-voice-cache-safe-r1';
+        const releaseCacheName = 'limo-chat-v2.22.41-limo-voice-cache-safe-r1';
         const keys = await caches.keys();
         const appCache = await caches.open(releaseCacheName);
         const integrityResponse = await appCache.match(new URL('./release-integrity.json', location.href).href);
         const integrity = integrityResponse ? await integrityResponse.json().catch(() => null) : null;
         const moduleCache = await caches.open('limo-modules-v1');
-        const core = await moduleCache.match(new URL('./src/limo-core.js?build=22240-limo-voice-cache-safe-r1', location.href).href);
-        const voice = await moduleCache.match(new URL('./src/limo-persian-tts.js?build=22240-limo-voice-cache-safe-r1', location.href).href);
-        const worker = await moduleCache.match(new URL('./src/limo-persian-tts-worker.js?build=22240-limo-voice-cache-safe-r1', location.href).href);
+        const core = await moduleCache.match(new URL('./src/limo-core.js?build=22241-voice-download-consent-r1', location.href).href);
+        const voice = await moduleCache.match(new URL('./src/limo-persian-tts.js?build=22241-voice-download-consent-r1', location.href).href);
+        const worker = await moduleCache.match(new URL('./src/limo-persian-tts-worker.js?build=22241-voice-download-consent-r1', location.href).href);
         return {
           active: registration.active.state === 'activated',
           controller: !!navigator.serviceWorker.controller,
@@ -117,7 +117,7 @@ try {
       });
       check('verified 2.22.40 service worker activates with the core and local voice modules cached',
         verifiedWorker.active && verifiedWorker.appShellCache &&
-        verifiedWorker.integrityBuild === '22240-limo-voice-cache-safe-r1' &&
+        verifiedWorker.integrityBuild === '22241-voice-download-consent-r1' &&
         verifiedWorker.integrityEntries >= 21 && verifiedWorker.core && verifiedWorker.voice && verifiedWorker.worker,
         JSON.stringify(verifiedWorker));
       check('Limo AI action router is available after the app core boots', boot.assistantActionCount >= 25, String(boot.assistantActionCount));
