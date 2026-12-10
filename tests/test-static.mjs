@@ -786,6 +786,19 @@ check('2.22.31 signup only proceeds after a server-confirmed Bale phone challeng
 check('2.22.31 registration UI collects international phone and a six-digit Bale code',baleRegistrationHtml.includes('id="auth-phone"')&&baleRegistrationHtml.includes('type="tel"')&&baleRegistrationHtml.includes('id="auth-bale-otp"')&&baleRegistrationHtml.includes('maxlength="6"')&&baleRegistrationHtml.includes('id="auth-bale-open-bot"'));
 check('2.22.31 private phone verification state is not stored in public profiles or user metadata',!baleRegistrationCore.includes("profiles').update({ phone")&&!baleRegistrationCore.includes('localStorage.setItem("limo_phone')&&baleRegistrationCore.includes("phone_challenge_id: limoBalePhoneChallenge.challengeId"));
 check('2.22.31 login continues to use the existing Supabase password authentication flow',baleRegistrationCore.includes("supabase.auth.signInWithPassword({ email: userEmail(username), password })"));
+const baleOtpMigration=read('supabase/migrations/20261210062319_limo_bale_phone_otp_registration.sql');
+const baleOtpAfterInsert=read('supabase/migrations/20261210062721_limo_bale_phone_otp_after_auth_insert.sql');
+const baleOtpSearchPath=read('supabase/migrations/20261210063000_limo_bale_phone_security_definer_path.sql');
+const baleOtpEdge=read('supabase/functions/limo-bale-phone-auth/index.ts');
+const supabaseFunctionConfig=read('supabase/config.toml');
+check('2.22.31 phone challenge and verified-phone tables are RLS protected from client roles',baleOtpMigration.includes('enable row level security')&&baleOtpMigration.includes('revoke all on table public.limo_bale_phone_challenges from public, anon, authenticated')&&baleOtpMigration.includes('revoke all on table public.limo_verified_phone_numbers from public, anon, authenticated'));
+check('2.22.31 direct Auth signup is blocked unless a verified unconsumed challenge is claimed',baleOtpMigration.includes('LIMO_PHONE_VERIFICATION_REQUIRED')&&baleOtpMigration.includes("c.status = 'verified'")&&baleOtpAfterInsert.includes('after insert on auth.users'));
+check('2.22.31 SECURITY DEFINER trigger functions use an empty search_path',baleOtpSearchPath.includes("set search_path = '';"));
+check('2.22.31 Bale Edge Function keeps its bot token in a server environment secret',baleOtpEdge.includes('Deno.env.get("BALE_BOT_TOKEN")')&&baleOtpEdge.includes('https://tapi.bale.ai/bot')&&!/\d{7,10}:[A-Za-z0-9_-]{25,}/.test(baleOtpEdge));
+check('2.22.31 Bale webhook requests self-contact and matches both account identity and phone',baleOtpEdge.includes('request_contact: true')&&baleOtpEdge.includes('senderNumeric & 0xffffffffn')&&baleOtpEdge.includes('sharedPhone !== pending.phone_e164'));
+check('2.22.31 Bale OTP is single-use, HMAC-protected, expires in five minutes and limits attempts',baleOtpEdge.includes('keyedHash("otp:" + pending.id, otp)')&&baleOtpEdge.includes('5 * 60 * 1000')&&baleOtpEdge.includes('attempts: 0')&&baleOtpEdge.includes('Number(challenge.attempts) >= 5'));
+check('2.22.31 unauthenticated Bale challenge and webhook routes have explicit JWT verification config',supabaseFunctionConfig.includes('[functions.limo-bale-phone-auth]')&&supabaseFunctionConfig.includes('verify_jwt = false'));
+
 const authCore2209 = read('src/limo-core.js');
 const limoAIActionCore=read('src/limo-core.js');
 check('2.22.31 Limo AI exposes a fixed allowlisted app-action registry',limoAIActionCore.includes('window.LimoAssistantActions=Object.freeze')&&limoAIActionCore.includes('LIMO_AI_ACTION_NAMES')&&limoAIActionCore.includes('function runLimoAssistantAppAction'));
