@@ -320,7 +320,7 @@ function setLimoAssistantMode(mode) {
 }
 function ensureLimoAssistant() {
   let overlay = $('limo-ai-assistant-overlay');
-  if (overlay) { updateLimoAssistantVoiceToggle(); const consent=overlay.querySelector('#limo-ai-improvement-optin'); if(consent)consent.checked=!!userPrefs.aiImprovementOptIn; return overlay; }
+  if (overlay) { updateLimoAssistantVoiceToggle(); return overlay; }
   overlay = document.createElement('div');
   overlay.id = 'limo-ai-assistant-overlay';
   overlay.className = 'limo-ai-assistant-overlay voice-mode-active';
@@ -368,7 +368,6 @@ function ensureLimoAssistant() {
   overlay.addEventListener('click', event => { if (event.target === overlay) closeLimoAssistant(); });
   overlay.querySelector('#limo-ai-assistant-close').addEventListener('click', closeLimoAssistant);
   overlay.querySelector('#limo-ai-assistant-send').addEventListener('click', () => sendLimoAssistantPrompt());
-  overlay.querySelector('.limo-ai-improvement-consent')?.remove();
   overlay.querySelector('#limo-ai-assistant-mic').addEventListener('click', () => {
     if (!limoAssistantVoiceModelReady) {
       const dialog=$('limo-ai-voice-download-dialog');if(dialog)dialog.hidden=false;
@@ -396,7 +395,6 @@ function ensureLimoAssistant() {
     if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendLimoAssistantPrompt(); }
   });
   document.body.appendChild(overlay);
-  const consent=overlay.querySelector('#limo-ai-improvement-optin'); if(consent)consent.checked=!!userPrefs.aiImprovementOptIn;
   updateLimoAssistantVoiceToggle();
   return overlay;
 }
