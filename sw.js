@@ -1,5 +1,5 @@
-const CACHE_NAME = 'limo-chat-v2.22.35-auth-fallback-r1';
-// Release 2.22.35: remove the hard dependency on Bale secrets for account creation; create username accounts through a server-side Supabase Auth function.
+const CACHE_NAME = 'limo-chat-v2.22.35-username-auth-r2';
+// Release 2.22.35: create username accounts server-side, sign in immediately, and remove the Bale bot secret dependency.
 // Browser smoke suite now waits for auth bootstrap and accepts protected ad data only when a session exists.
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
