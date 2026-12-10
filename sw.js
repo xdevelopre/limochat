@@ -1,9 +1,9 @@
-const CACHE_NAME = 'limo-chat-v2.22.37-remote-tts-r1';
-// Release 2.22.37: use authenticated Supabase TTS fallback when a device voice is unavailable; no local model download.
+const CACHE_NAME = 'limo-chat-v2.22.38-fa-voice-ready-r1';
+// Release 2.22.38: wait for Android/browser voice catalog initialization before falling back to remote Persian TTS; no local model download.
 // Browser smoke suite now waits for auth bootstrap and accepts protected ad data only when a session exists.
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22237-remote-tts-r1';
+const CORE_ENTRY = './src/limo-core.js?build=22238-fa-voice-ready-r1';
 const CORE_URL = new URL(CORE_ENTRY, self.registration.scope).href;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
