@@ -627,7 +627,8 @@ check('2.19.13 global images and videos are held pending review and hidden from 
 check('2.19.13 admin moderation queue supports preview, approve, reject and audit logging',v21913Admin.includes("eq('moderation_status','pending')")&&v21913Admin.includes("update({moderation_status:action})")&&v21913Admin.includes("from('limo_media_moderation_audit')")&&v21913Admin.includes("data-page=\"moderationSection\""));
 check('2.19.13 report selection is limited to 1–5 messages from a single sender and validated by server trigger',v21913Core.includes('reportSelectedMessages.size>=5')&&v21913Core.includes('messageIds.length>5')&&v21913Sql.includes('limo_report_messages_do_not_match')&&v21913Sql.includes('selected_count<1 or selected_count>5'));
 check('2.19.13 report submission stores message IDs and global/private scope without copying message content',v21913Core.includes('message_ids:messageIds')&&v21913Core.includes("content:''")&&v21913Core.includes("source_scope:report.sourceScope==='global'?'global':'private'"));
-check('2.19.13 diagnostics logger identifies the new release and file-send failures are logged',v21913Core.includes("appVersion: '2.22.35'")&&v21913Core.includes("category:'file_upload'")&&read('src/limo-logger.js').includes('limo_client_logs'));
+check('2.19.13 diagnostics logger identifies the historical release and file-send failures are logged',v21913Core.includes("appVersion: '2.22.35'")&&v21913Core.includes("category:'file_upload'")&&read('src/limo-logger.js').includes('limo_client_logs'));
+check('2.22.36 client diagnostics identify the native voice release',read('src/limo-core.js').includes("appVersion: '2.22.36'")&&read('src/limo-core.js').includes("buildId: '22236-native-voice-r1'"));
 check('2.19.13 service worker cache keys are refreshed for all new modules and UI',read('sw.js').includes('limo-chat-v2.22.35-auth-fallback-r1')&&read('sw.js').includes('limo-static-v1'));
 
 const callCore=read('src/limo-core.js');
