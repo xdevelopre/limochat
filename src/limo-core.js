@@ -499,10 +499,10 @@ function limoAssistantActionAssertUser() {
   return uid;
 }
 async function runLimoAssistantAppAction(action,args={}) {
-  const uid=limoAssistantActionAssertUser();
   const name=String(action || '');
-  const input=args && typeof args==='object' && !Array.isArray(args) ? args : {};
   if (!LIMO_AI_ACTION_NAMES.includes(name)) throw new Error('این عملیات در فهرست مجاز دستیار وجود ندارد.');
+  const uid=limoAssistantActionAssertUser();
+  const input=args && typeof args==='object' && !Array.isArray(args) ? args : {};
   if (name==='get_account_overview' || name==='get_premium_status') {
     const fields=name==='get_premium_status'?'is_premium,premium_expires_at':'username,display_name,bio,avatar_url,public_id,is_premium,premium_expires_at,locale,timezone,public_profile,created_at,is_suspended,suspended_until';
     const {data,error}=await supabase.from('profiles').select(fields).eq('id',uid).maybeSingle();
