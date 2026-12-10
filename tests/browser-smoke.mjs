@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const baseURL = process.env.LIMO_TEST_URL || 'https://xdevelopre.github.io/limochat/';
 const artifactDir = path.resolve('browser-test-artifacts');
-const expectedRelease = '2.22.17';
+const expectedRelease = '2.22.30';
 fs.mkdirSync(artifactDir, { recursive: true });
 
 const scenarios = [
@@ -84,11 +84,26 @@ try {
         auth: !!window.LimoCore?.supabase?.auth,
         version: document.querySelector('meta[name="limo-version"]')?.content || '',
         welcomeActive: !!document.querySelector('#screen-welcome.active'),
-        splashActive: !!document.querySelector('#screen-splash.active')
+        splashActive: !!document.querySelector('#screen-splash.active'),
+        assistantActionCount: Array.isArray(window.LimoAssistantActions?.supportedActions) ? window.LimoAssistantActions.supportedActions.length : 0
       }));
       check('application core and Supabase Auth finish booting', boot.ready && boot.core && boot.auth, JSON.stringify(boot));
       check('welcome screen is reachable after startup', welcomeReached && boot.welcomeActive, JSON.stringify({...boot,welcomeReached}));
       check('release meta is present', boot.version === expectedRelease, boot.version);
+      check('Limo AI action router is available after the app core boots', boot.assistantActionCount >= 25, String(boot.assistantActionCount));
+      const actionGuards = await page.evaluate(async () => {
+        const registry = window.LimoAssistantActions;
+        let unknownRejected = false;
+        let unauthenticatedReadRejected = false;
+        try { await registry?.run('not_in_allowlist', {}); }
+        catch (error) { unknownRejected = /فهرست مجاز/.test(String(error?.message || error)); }
+        try { await registry?.run('get_my_settings', {}); }
+        catch (error) { unauthenticatedReadRejected = /ابتدا وارد حساب/.test(String(error?.message || error)); }
+        return { unknownRejected, unauthenticatedReadRejected };
+      });
+      check('AI action router rejects unknown operations and unauthenticated private-data reads',
+        actionGuards.unknownRejected && actionGuards.unauthenticatedReadRejected, JSON.stringify(actionGuards));
+
 
       const appWidth = await page.locator('#app').evaluate(el => Math.round(el.getBoundingClientRect().width));
       check('app canvas fits the tested viewport', appWidth <= scenario.viewport.width + 1, `app width ${appWidth}, viewport ${scenario.viewport.width}`);
