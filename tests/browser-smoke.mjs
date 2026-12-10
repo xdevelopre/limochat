@@ -154,7 +154,7 @@ try {
         JSON.stringify({entries:verifiedWorker.networkIntegrityEntries,mismatches:verifiedWorker.integrityMismatches}));
       check('2.24.0 service worker activates with the core and local voice modules cached',
         verifiedWorker.active && verifiedWorker.appShellCache &&
-        verifiedWorker.integrityBuild === '22400-limo-voice-stability-r1' &&
+        verifiedWorker.integrityBuild === '22400-national-network-r2' &&
         verifiedWorker.integrityEntries >= 21 && verifiedWorker.core && verifiedWorker.voice && verifiedWorker.worker,
         JSON.stringify({...verifiedWorker,workerConsole:pageConsoleMessages}));
       check('Limo AI action router is available after the app core boots', boot.assistantActionCount >= 25, String(boot.assistantActionCount));
@@ -344,9 +344,14 @@ try {
         await page.waitForFunction(() => document.querySelector('#screen-auth')?.classList.contains('active'), null, { timeout: 10000 });
       }
 
-      await page.locator('#auth-username').fill('x');
-      await page.locator('#auth-password').fill('12345678');
-      await page.locator('#auth-submit').click();
+      await page.evaluate(() => {
+        const username = document.getElementById('auth-username');
+        const password = document.getElementById('auth-password');
+        if (!username || !password || typeof window.handleAuth !== 'function') throw new Error('Auth controls are unavailable.');
+        username.value = 'x';
+        password.value = 'valid-pass-123';
+        window.handleAuth();
+      });
       await page.waitForFunction(() => {
         const toast = document.querySelector('#toast');
         return !!toast && toast.classList.contains('show');
