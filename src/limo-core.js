@@ -551,7 +551,7 @@ function startLimoAssistantVoiceInput(){
     if(!transcript)return showToast('گفتار واضحی دریافت نشد؛ دوباره تلاش کن.');
     input.value=transcript;limoAssistantVoiceOutput=true;updateLimoAssistantVoiceToggle();void sendLimoAssistantPrompt({voiceReply:true});
   };
-  recognition.onerror=event=>{if(event?.error==='no-speech')showToast('صدایی تشخیص داده نشد؛ دوباره صحبت کن.');else if(event?.error!=='aborted')showToast('دریافت صدا ناموفق بود: '+String(event?.error||'خطای میکروفون'));const micIcon=mic?.querySelector('i');if(micIcon)micIcon.className='fa-solid fa-microphone-slash';const overlay=$('limo-ai-assistant-overlay');overlay?.classList.remove('is-listening');if($('limo-ai-assistant-status'))$('limo-ai-assistant-status').textContent='میکروفون در دسترس نیست؛ از حالت متنی استفاده کن.';};
+  recognition.onerror=event=>{const code=String(event?.error||'');if(code==='no-speech')showToast('صدایی تشخیص داده نشد؛ دوباره صحبت کن.');else if(code==='language-not-supported'||code==='language-unavailable'){showToast('تشخیص گفتار فارسی در سرویس میکروفون این مرورگر در دسترس نیست؛ زبان فارسی متنی داخل Limo Chat فعال است.');setLimoAssistantMode('text');}else if(code!=='aborted')showToast('دریافت صدا ناموفق بود: '+(code||'خطای میکروفون'));const micIcon=mic?.querySelector('i');if(micIcon)micIcon.className='fa-solid fa-microphone-slash';const overlay=$('limo-ai-assistant-overlay');overlay?.classList.remove('is-listening');if($('limo-ai-assistant-status'))$('limo-ai-assistant-status').textContent='میکروفون در دسترس نیست؛ می‌توانی فارسی را مستقیم تایپ کنی.';};
   recognition.onend=()=>{mic?.classList.remove('is-listening');mic?.setAttribute('aria-pressed','false');const micIcon=mic?.querySelector('i');if(micIcon)micIcon.className='fa-solid fa-microphone-slash';if(mic)mic.title='برای صحبت‌کردن لمس کن';const overlay=$('limo-ai-assistant-overlay');overlay?.classList.remove('is-listening');if($('limo-ai-assistant-status')&&!overlay?.classList.contains('is-thinking')&&!limoAssistantAbortController)$('limo-ai-assistant-status').textContent='آماده‌ام، صحبت کن';if(limoAssistantSpeechRecognition===recognition)limoAssistantSpeechRecognition=null;};
   try{recognition.start();}catch(_){limoAssistantSpeechRecognition=null;showToast('شروع میکروفون ممکن نشد؛ مجوز دسترسی را بررسی کن.');}
 }
@@ -1016,16 +1016,16 @@ function inferLimoAssistantDirectAction(value){
     for(const [name,color] of Object.entries(colors))if(text.includes(name))return {action:'set_accent_color',args:{color}};
   }
 
-  const languageRequest=/(زبان|language|(?:فارسی|پارسی|انگلیسی|عربی)\s*(?:کن|بکن|بذار|بگذار|شود|باشه|قرار بده)|(?:به|روی)\s*(?:فارسی|انگلیسی|عربی))/i.test(text);
+  const languageRequest=/(زبان|language|(?:فارسی|پارسی|انگلیسی|عربی)\s*(?:کن|بکن|بذار|بگذار|شود|باشه|قرار بده)|(?:به|روی)\s*(?:فارسی|انگلیسی|عربی))/i.test(text)||/^(فارسی|پارسی|persian|farsi|انگلیسی|english|عربی|arabic)$/i.test(text);
   if(languageRequest){
     if(/(فارسی|پارسی|persian|farsi)/i.test(text))return {action:'set_language',args:{locale:'fa'}};
     if(/(انگلیسی|english)/i.test(text))return {action:'set_language',args:{locale:'en'}};
     if(/(عربی|العربی|arabic)/i.test(text))return {action:'set_language',args:{locale:'ar'}};
   }
 
-  if(/(جهت نمایش|راست به چپ|راستبهچپ|چپ به راست|چپبهراست|direction|\brtl\b|\bltr\b)/i.test(text)){
-    if(/(راست به چپ|راستبهچپ|\brtl\b)/i.test(text))return {action:'set_direction',args:{direction:'rtl'}};
-    if(/(چپ به راست|چپبهراست|\bltr\b)/i.test(text))return {action:'set_direction',args:{direction:'ltr'}};
+  if(/(جهت نمایش|راست به چپ|راستبهچپ|راست.?چین|چپ به راست|چپبهراست|چپ.?چین|direction|
+    if(/(راست به چپ|راستبهچپ|راست.?چین|
+    if(/(چپ به راست|چپبهراست|چپ.?چین|
   }
 
   if(/(قلم|فونت|font family|typeface)/i.test(text)){
@@ -1070,7 +1070,7 @@ function inferLimoAssistantDirectAction(value){
   if(/(اشتراک من|وضعیت پرمیوم|وضعیت پریمیوم|اشتراک ویژه من|premium status)/i.test(text))
     return {action:'get_premium_status',args:{}};
 
-  if(/(تنظیمات را باز|تنظیمات رو باز|رفتن به تنظیمات|open settings)/i.test(text))
+  if(/(تنظیمات را باز|تنظیمات رو باز|رفتن به تنظیمات|برو به? تنظیمات|برو توی? تنظیمات|وارد تنظیمات شو|تنظیمات رو بیار|open settings)/i.test(text))
     return {action:'navigate',args:{section:'settings'}};
   const modules=[
     [/حریم خصوصی|privacy/,'privacy'],[/پوسته|تم برنامه|ظاهر برنامه|theme settings/,'theme'],
