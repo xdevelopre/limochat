@@ -900,5 +900,10 @@ nodeCheck(read('src/limo-persian-tts-worker.js'),'local Persian TTS worker synta
 check('Limo AI consent defaults off and stores only allowlisted category tags',read('src/limo-core.js').includes('aiImprovementOptIn: false')&&read('src/limo-core.js').includes('recordLimoAIImprovementTerms')&&read('src/limo-core.js').includes('tags:fresh.slice(0,3)')&&!read('src/limo-core.js').includes('insert({user_id:uid,content:prompt'));
 check('Limo AI action inference is exposed for deterministic browser testing',read('src/limo-core.js').includes('infer:inferLimoAssistantDirectAction')&&read('src/limo-core.js').includes('numericRaw=raw.replace'));
 
+check('2.22.34 registration no longer blocks on the Bale bot token or phone challenge',read('src/limo-core.js').includes("supabase.auth.signUp({")&&!read('src/limo-core.js').includes("await startLimoBalePhoneChallenge(username)")&&!read('src/limo-core.js').includes("phone_challenge_id: limoBalePhoneChallenge.challengeId"));
+check('2.22.34 registration UI explains the no-secret username flow and hides the unused phone challenge',read('index.html').includes('ثبت‌نام بدون نیاز به توکن یا ربات بله')&&read('src/limo-core.js').includes('if(phoneField)phoneField.hidden=true;'));
+check('2.22.34 registration entry module and PWA shell share the refreshed release key',read('index.html').includes('limo-core.js?build=22234-auth-fallback-r1')&&read('sw.js').includes('limo-chat-v2.22.34-auth-fallback-r1')&&read('manifest.json').includes('Limo Chat 2.22.34'));
+
+
 const report = `LimoChat 2.22.34 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
