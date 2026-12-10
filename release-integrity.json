@@ -24,7 +24,7 @@
     "./src/limo-motion.css": "ecd211c09b6aa81be26259c899adf6034b60085070323d3ea96a103d691af47e",
     "./favicon.svg": "b02da78bd219ab0497097a8bcb66648073c029c8b2b36521bc454d4cea052198",
     "./logo.svg": "b02da78bd219ab0497097a8bcb66648073c029c8b2b36521bc454d4cea052198",
-    "./src/limo-core.js?build=22242-limo-voice-refine-r1": "7428a845f6d743ff7d8fbe488842bc6164923dde392fff677844427b4a12b351",
+    "./src/limo-core.js?build=22242-limo-voice-refine-r1": "1622bc2fb5c41705d82f760b635e8b70f15b214db898fe1f242e646f473848ee",
     "./src/limo-persian-tts.js?build=22242-limo-voice-refine-r1": "31fe825c6cea170318eaf73c471a3dd6b976fcdb6ad5c38a4db9317ae93b05c9",
     "./src/limo-persian-tts-worker.js?build=22242-limo-voice-refine-r1": "c1ae7fcec601199f477235fcab6e22c95604d92ffd502e28003f8f27b570b1ce"
   }
