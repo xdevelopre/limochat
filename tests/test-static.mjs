@@ -758,9 +758,9 @@ check('2.20.7 manifest description matches the app release',read('manifest.json'
 
 check('2.20.7 service worker resolves every app-shell path to an absolute URL before Request construction',read('sw.js').includes('new URL(path, self.registration.scope).href')&&!read('sw.js').includes('new Request(path,'));
 check('2.20.7 service worker pre-caches the current HTML and core module before skipWaiting',read('sw.js').includes('appCache.match(INDEX_URL)')&&read('sw.js').includes('moduleCache.match(CORE_URL)')&&read('sw.js').includes('await self.skipWaiting()'));
-check('2.20.7 failed critical app-shell caching rejects the update instead of replacing the previous worker',read('sw.js').includes('Critical Limo app shell files could not be cached')&&read('sw.js').includes('await caches.delete(CACHE_NAME)'));
+check('2.22.40 critical app/voice integrity failure rejects the update and keeps the previous worker',read('sw.js').includes('Critical Limo app shell files could not be cached')&&read('sw.js').includes('await caches.delete(CACHE_NAME)'));
 check('2.20.7 navigation and code offline fallbacks use a scope-resolved index URL',read('sw.js').includes('cache.match(INDEX_URL)')&&read('sw.js').includes('caches.match(INDEX_URL)')&&!read('sw.js').includes("cache.match('./index.html')"));
-check('2.20.7 current core and logger are included in warm-up with versioned modules stored separately',read('sw.js').includes("const CORE_ENTRY = './src/limo-core.js?build=22237-remote-tts-r1'")&&read('sw.js').includes("'./src/limo-logger.js?build=21812-logger'")&&read('sw.js').includes('const targetCache = isVersionedJs ? moduleCache : appCache'));
+check('2.22.40 current core and logger are included in warm-up with versioned modules stored separately',read('sw.js').includes("const CORE_ENTRY = './src/limo-core.js?build=22240-limo-voice-cache-safe-r1'")&&read('sw.js').includes("'./src/limo-logger.js?build=21812-logger'")&&read('sw.js').includes('const targetCache = isVersionedJs ? moduleCache : appCache'));
 
 check('2.20.7 service worker classifies query-versioned JavaScript by URL without fragile escaping',read('sw.js').includes("absoluteUrl.includes('.js?build=')"));
 

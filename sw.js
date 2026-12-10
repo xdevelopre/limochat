@@ -106,7 +106,7 @@ self.addEventListener('install', event => {
     ]);
     if (!cachedIndex || !cachedCore || !cachedVoice || !cachedVoiceWorker) {
       await caches.delete(CACHE_NAME);
-      throw new Error('Critical Limo app/voice files could not be verified; keeping the previous worker active.');
+      throw new Error('Critical Limo app shell files could not be cached or voice files verified; keeping the previous worker active.');
     }
     await self.skipWaiting();
   })());
