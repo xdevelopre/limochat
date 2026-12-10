@@ -1,5 +1,5 @@
 # Limo Chat — AI project context
-Version: 2.22.30
+Version: 2.22.31
 Updated: 2026-12-10
 
 ## Product identity
@@ -66,3 +66,14 @@ For ordinary questions, return `intent: "chat"` and fill `answer`. For an explic
 - All message/table reads are performed through the authenticated Supabase client; RLS remains authoritative. Table and column names were checked against the connected project schema before adding the queries. No database schema change or migration was required.
 - index.html and sw.js now use build 22230-ai-app-actions-r2; the service-worker core entry is aligned with the index entry so stale core assets are not intentionally reused.
 - Verification status: source-level schema/policy inspection completed; a headless browser smoke test is added under tests/ and runs in GitHub Actions. An authenticated end-to-end pass that exercises a real signed-in user's private data and account preferences still requires an authorized browser session and must not be claimed from an unauthenticated smoke run.
+
+ 
+## Bale phone verification for new registrations — 2.22.31
+- New account registration requires a phone number, a one-time connection code sent to the official Limo bot in Bale, and a six-digit OTP sent only to that same Bale private chat after the user shares their own Contact using Bale's contact-request button.
+- Supabase Edge Function limo-bale-phone-auth handles challenge creation, Bale webhook updates, OTP delivery, status polling, and verification. The browser never receives the OTP from the server and stores the short-lived poll token only in memory.
+- A database trigger on auth.users rejects direct account creation without a verified, unconsumed challenge bound to the requested Limo username and synthetic @limochat.app email. A second AFTER INSERT trigger writes the verified phone-to-user mapping only after the Auth row exists; both operations are transactional.
+- limo_bale_phone_challenges and limo_verified_phone_numbers have RLS enabled and no anon/authenticated table privileges. Phone numbers are not added to profiles, public app metadata, or user JWT claims.
+- Existing password login remains unchanged. Google sign-in stays available for existing accounts but the Google button is hidden in registration mode; new Google-only account creation is blocked by the same database trigger unless a trusted server-side exemption is explicitly used.
+- The Bale bot token is not part of source control. Configure a newly rotated token as the Edge Function secret BALE_BOT_TOKEN. The token previously pasted into chat must be revoked and must not be reused. Until a new secret is configured, the registration endpoint intentionally fails closed.
+- The Edge Function safely refuses to replace a pre-existing webhook URL it does not own. A successful bot getMe/webhook setup and actual OTP delivery cannot be verified until the rotated token is configured.
+- Database verification completed: RLS/grants checked; a transactional test confirmed direct signup without a challenge is rejected and a valid test challenge creates the private mapping after Auth insertion; test records were rolled back.
