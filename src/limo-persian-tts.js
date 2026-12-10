@@ -1,5 +1,5 @@
 // Limo Chat local Persian TTS bridge. Model assets are fetched once and cached in this browser.
-const WORKER_URL = new URL('./limo-persian-tts-worker.js?build=22241-voice-download-consent-r1', import.meta.url);
+const WORKER_URL = new URL('./limo-persian-tts-worker.js?build=22242-limo-voice-refine-r1', import.meta.url);
 let worker = null;
 let sequence = 0;
 let activeId = null;
@@ -135,6 +135,7 @@ function handleWorkerMessage(message) {
     if (prepareTask) settlePrepare(prepareTask, { ok:true });
     return;
   }
+  if (message.type === 'cancelled') { if(prepareTask)settlePrepare(prepareTask,null,new DOMException('Voice model download cancelled','AbortError')); return; }
   if (message.type === 'error') {
     const error = new Error(String(message.message || 'ساخت صدای فارسی ناموفق بود.'));
     if (prepareTask) settlePrepare(prepareTask, null, error);
@@ -184,6 +185,8 @@ export function prepare(options = {}) {
   })();
   return task.promise;
 }
+
+export function cancelPrepare() { const task=prepareTask;if(!task)return false;try{worker?.postMessage({type:'cancel_download'});}catch(_){}settlePrepare(task,null,new DOMException('Voice model download cancelled','AbortError'));return true; }
 
 export function speak(text, options = {}) {
   const value = String(text || '').trim();
