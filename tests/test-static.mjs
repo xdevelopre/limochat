@@ -752,7 +752,7 @@ check('2.20.7 an authenticated cached profile restores the workspace after a Sup
 check('2.20.7 failed chat-list requests fall back to the encrypted device cache',read('src/limo-core.js').includes('getCachedChatList(ownerId)')&&read('src/limo-core.js').includes('isNetworkBootstrapFailure(error)'));
 check('2.20.7 pinned CDN assets remain cached across application releases',read('sw.js').includes("const STATIC_CACHE = 'limo-static-v1'"));
 check('2.20.7 versioned JavaScript modules use a persistent cache and stale fallback when unreachable',read('sw.js').includes("const MODULE_CACHE = 'limo-modules-v1'")&&read('sw.js').includes('cache.match(request, { ignoreSearch: true })'));
-check('2.20.7 manifest description matches the app release',read('manifest.json').includes('نسخه ۲.۲۲.۳۰'));
+check('2.20.7 manifest description matches the app release',read('manifest.json').includes('نسخه ۲.۲۲.۳۱'));
 
 
 check('2.20.7 service worker resolves every app-shell path to an absolute URL before Request construction',read('sw.js').includes('new URL(path, self.registration.scope).href')&&!read('sw.js').includes('new Request(path,'));
@@ -810,7 +810,7 @@ check('2.22.4 message reports are stored in the in-app reports table without red
 check('2.22.4 root browser history is initialized from the actual visible screen after startup',read('index.html').includes("var initialScreen = document.querySelector('.screen.active')")&&read('index.html').includes("current.screen = initialScreen.id.replace('screen-', '')"));
 check('2.22.4 selecting the already active tab does not add a duplicate browser history entry',read('index.html').includes("name !== current.screen || current.submenu || current.overlay"));
 check('2.22.4 Back between transient message layers preserves the open conversation instead of reopening it',read('index.html').includes('var currentChatKey = current.chat')&&read('index.html').includes('if (currentChatKey !== targetChatKey) original.openChatRoom.apply(window, state.chat)'));
-check('2.22.4 PWA manifest description matches the visible release version',read('manifest.json').includes('نسخه ۲.۲۲.۳۰'));
+check('2.22.4 PWA manifest description matches the visible release version',read('manifest.json').includes('نسخه ۲.۲۲.۳۱'));
 check('2.22.4 history wrappers install as soon as the ES-module core is ready, even if DOMContentLoaded already fired',read('index.html').includes('function installNavigationHistory()')&&read('index.html').includes("window.addEventListener('limo:boot-ready', installNavigationHistory")&&read('index.html').includes("if (historyInstalled || typeof window.navigateTo !== 'function') return"));
 
 check('2.22.4 profile screen has a bounded flex scroll area and safe-area bottom padding',read('index.html').includes('#screen-profile .profile-page-scroll{box-sizing:border-box;flex:1 1 0%')&&read('index.html').includes('min-height:0;overflow-x:hidden;overflow-y:auto'));
