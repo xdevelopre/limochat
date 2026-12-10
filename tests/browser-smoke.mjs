@@ -110,6 +110,12 @@ try {
             } catch (error) { integrityMismatches.push({asset,error:error?.message||String(error)}); }
           }
         }
+        let registrationError = '';
+        try {
+          await navigator.serviceWorker.register('./sw.js', { updateViaCache:'none' });
+        } catch (error) {
+          registrationError = error?.message || String(error);
+        }
         const registrationBefore = await navigator.serviceWorker.getRegistration().catch(() => null);
         const registration = await Promise.race([
           navigator.serviceWorker.ready,
@@ -128,6 +134,8 @@ try {
         return {
           active: reg?.active?.state === 'activated',
           controller: !!navigator.serviceWorker.controller,
+          registrationError,
+          registrationSupported:'serviceWorker' in navigator,
           registrationScope: reg?.scope || registrationBefore?.scope || '',
           activeState:reg?.active?.state||'none',
           installingState:reg?.installing?.state||'none',
@@ -148,7 +156,7 @@ try {
         verifiedWorker.active && verifiedWorker.appShellCache &&
         verifiedWorker.integrityBuild === '22241-voice-download-consent-r1' &&
         verifiedWorker.integrityEntries >= 21 && verifiedWorker.core && verifiedWorker.voice && verifiedWorker.worker,
-        JSON.stringify(verifiedWorker));
+        JSON.stringify({...verifiedWorker,workerConsole:pageConsoleMessages}));
       check('Limo AI action router is available after the app core boots', boot.assistantActionCount >= 25, String(boot.assistantActionCount));
       check('Limo AI exposes the profile photo picker action', boot.assistantHasAvatarPicker, String(boot.assistantHasAvatarPicker));
       const actionGuards = await page.evaluate(async () => {
