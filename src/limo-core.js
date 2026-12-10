@@ -1023,9 +1023,9 @@ function inferLimoAssistantDirectAction(value){
     if(/(عربی|العربی|arabic)/i.test(text))return {action:'set_language',args:{locale:'ar'}};
   }
 
-  if(/(جهت نمایش|راست به چپ|راستبهچپ|راست.?چین|چپ به راست|چپبهراست|چپ.?چین|direction|
-    if(/(راست به چپ|راستبهچپ|راست.?چین|
-    if(/(چپ به راست|چپبهراست|چپ.?چین|
+  if(/(جهت نمایش|راست به چپ|راستبهچپ|راست.?چین|چپ به راست|چپبهراست|چپ.?چین|direction|\brtl\b|\bltr\b)/i.test(text)){
+    if(/(راست به چپ|راستبهچپ|راست.?چین|\brtl\b)/i.test(text))return {action:'set_direction',args:{direction:'rtl'}};
+    if(/(چپ به راست|چپبهراست|چپ.?چین|\bltr\b)/i.test(text))return {action:'set_direction',args:{direction:'ltr'}};
   }
 
   if(/(قلم|فونت|font family|typeface)/i.test(text)){
