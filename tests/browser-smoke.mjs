@@ -123,14 +123,14 @@ try {
         ]);
         const reg = registration || await navigator.serviceWorker.getRegistration().catch(() => null);
         const keys = await caches.keys();
-        const releaseCacheName = 'limo-chat-v2.24.0-voice-stability-r1';
+        const releaseCacheName = 'limo-chat-v2.24.0-national-network-r2';
         const appCache = await caches.open(releaseCacheName);
         const integrityCacheResponse = await appCache.match(new URL('./release-integrity.json', location.href).href);
         const cachedIntegrity = integrityCacheResponse ? await integrityCacheResponse.json().catch(() => null) : null;
         const moduleCache = await caches.open('limo-modules-v1');
-        const core = await moduleCache.match(new URL('./src/limo-core.js?build=22400-limo-voice-stability-r1', location.href).href);
-        const voice = await moduleCache.match(new URL('./src/limo-persian-tts.js?build=22400-limo-voice-stability-r1', location.href).href);
-        const worker = await moduleCache.match(new URL('./src/limo-persian-tts-worker.js?build=22400-limo-voice-stability-r1', location.href).href);
+        const core = await moduleCache.match(new URL('./src/limo-core.js?build=22400-national-network-r2', location.href).href);
+        const voice = await moduleCache.match(new URL('./src/limo-persian-tts.js?build=22400-national-network-r2', location.href).href);
+        const worker = await moduleCache.match(new URL('./src/limo-persian-tts-worker.js?build=22400-national-network-r2', location.href).href);
         return {
           active: reg?.active?.state === 'activated',
           controller: !!navigator.serviceWorker.controller,
