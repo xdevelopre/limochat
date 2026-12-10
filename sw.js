@@ -88,7 +88,10 @@ self.addEventListener('install', event => {
       }
 
       const controller = new AbortController();
-      const timeoutMs = absoluteUrl.includes('limo-core.js') || absoluteUrl.includes('limo-v2-14.js') ? 8000 : 5000;
+      // GitHub Pages and slower mobile networks can take longer than a few seconds.
+      // Give every integrity-pinned asset enough time; optional shell assets get a
+      // shorter but still mobile-safe timeout. Critical failures still abort install.
+      const timeoutMs = expectedHash ? 45000 : 15000;
       const timeout = setTimeout(() => controller.abort(), timeoutMs);
       try {
         const networkRequest = new Request(absoluteUrl, { cache: 'reload', signal: controller.signal });
