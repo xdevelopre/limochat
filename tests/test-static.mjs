@@ -395,7 +395,7 @@ check('2.17.7 no escaped newline token is emitted between head and body',!app.in
 
 
 check('2.17.11 Arabic language is selectable and saved with RTL direction',app.includes("['fa','en','ar'].includes(locale)")&&app.includes("setAppLanguage('ar','rtl')")&&app.includes("window.LimoV2?.applyBasicLocale?.(locale,document.body)"));
-check('2.17.11 locale module is loaded lazily and cached by the service worker',read('src/limo-core.js').includes("./limo-locale.js?build=21918-full-localization")&&sw.includes('limo-locale.js')&&sw.includes('limo-chat-v2.22.30-ai-app-actions-r1'));
+check('2.17.11 locale module is loaded lazily and cached by the generic versioned-module service-worker handler',read('src/limo-core.js').includes("./limo-locale.js?build=21918-full-localization")&&sw.includes("absoluteUrl.includes('.js?build=')")&&sw.includes('const targetCache = isVersionedJs ? moduleCache : appCache')&&sw.includes('limo-chat-v2.22.30-ai-app-actions-r1'));
 check('2.17.11 Limo Studio groups theme accent text size and font controls',app.includes('Limo Studio · پوسته و ظاهر')&&app.includes('نوع قلم برنامه')&&app.includes('setAppFont'));
 check('2.17.11 browser title remains LimoChat and visible app version increments',app.includes('<title>LimoChat</title>')&&app.includes('LimoChat 2.22.30<br>'));
 check('2.17.11 Arabic locale source includes Arabic strings and skips message content',read('src/limo-locale.js').includes("ar:{")&&read('src/limo-locale.js').includes(".msg-text,.message-bubble")&&read('src/limo-locale.js').includes("[data-no-translate]"));
@@ -802,7 +802,7 @@ check('2.22.4 message reports are stored in the in-app reports table without red
 check('2.22.4 root browser history is initialized from the actual visible screen after startup',read('index.html').includes("var initialScreen = document.querySelector('.screen.active')")&&read('index.html').includes("current.screen = initialScreen.id.replace('screen-', '')"));
 check('2.22.4 selecting the already active tab does not add a duplicate browser history entry',read('index.html').includes("name !== current.screen || current.submenu || current.overlay"));
 check('2.22.4 Back between transient message layers preserves the open conversation instead of reopening it',read('index.html').includes('var currentChatKey = current.chat')&&read('index.html').includes('if (currentChatKey !== targetChatKey) original.openChatRoom.apply(window, state.chat)'));
-check('2.22.4 PWA manifest description matches the visible release version',read('manifest.json').includes('نسخه ۲.۲۲.۴'));
+check('2.22.4 PWA manifest description matches the visible release version',read('manifest.json').includes('نسخه ۲.۲۲.۳۰'));
 check('2.22.4 history wrappers install as soon as the ES-module core is ready, even if DOMContentLoaded already fired',read('index.html').includes('function installNavigationHistory()')&&read('index.html').includes("window.addEventListener('limo:boot-ready', installNavigationHistory")&&read('index.html').includes("if (historyInstalled || typeof window.navigateTo !== 'function') return"));
 
 check('2.22.4 profile screen has a bounded flex scroll area and safe-area bottom padding',read('index.html').includes('#screen-profile .profile-page-scroll{box-sizing:border-box;flex:1 1 0%')&&read('index.html').includes('min-height:0;overflow-x:hidden;overflow-y:auto'));
