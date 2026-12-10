@@ -123,7 +123,7 @@ try {
         ]);
         const reg = registration || await navigator.serviceWorker.getRegistration().catch(() => null);
         const keys = await caches.keys();
-        const releaseCacheName = 'limo-chat-v2.24.0-limo-voice-cache-safe-r1';
+        const releaseCacheName = 'limo-chat-v2.24.0-voice-stability-r1';
         const appCache = await caches.open(releaseCacheName);
         const integrityCacheResponse = await appCache.match(new URL('./release-integrity.json', location.href).href);
         const cachedIntegrity = integrityCacheResponse ? await integrityCacheResponse.json().catch(() => null) : null;
