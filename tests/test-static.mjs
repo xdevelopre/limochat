@@ -41,7 +41,7 @@ check('2.19.21 premium pricing is readable by signed-in users and seeded once wi
 check('2.19.21 premium plan prices are loaded from Supabase instead of hardcoded in the UI',premiumClient.includes("from('limo_premium_pricing')")&&premiumClient.includes('monthly_price_toman')&&premiumClient.includes('quarterly_price_toman')&&premiumClient.includes('yearly_price_toman'));
 check('2.19.21 purchase requests refresh server pricing and include the selected amount',premiumClient.includes('await loadPremiumPrices();')&&premiumClient.includes('مبلغ طرح:'));
 check('2.19.21 premium page exposes selectable plan cards and live account expiry state',premiumClient.includes('data-premium-plan')&&premiumClient.includes('premium-expiry-date')&&premiumClient.includes('premium-expiry-remaining'));
-check('2.19.21 app core, premium module and service worker use the current release cache',read('index.html').includes('limo-core.js?build=22235-username-auth-r2')&&read('src/limo-core.js').includes('limo-v2.js?build=22223-ai-stream-voice-scroll-r1')&&read('sw.js').includes('limo-chat-v2.22.35-auth-fallback-r1'));
+check('2.19.21 app core, premium module and service worker use the current release cache',read('index.html').includes('limo-core.js?build=22237-remote-tts-r1')&&read('src/limo-core.js').includes('limo-v2.js?build=22223-ai-stream-voice-scroll-r1')&&read('sw.js').includes('limo-chat-v2.22.37-remote-tts-r1'));
 
 check('2.20.8 Limo Life is cached using the exact versioned module URL',read('sw.js').includes("'./src/limo-life.js?build=22004-fast-start'")&&!read('sw.js').includes("'./src/limo-life.js',"));
 nodeCheck(read('src/limo-core.js'),'LimoChat 2.19.18 extracted core module syntax');
@@ -382,7 +382,7 @@ check('2.17.5 visible Settings version is current while document title is brand-
 
 check('2.17.6 mobile app shell fills the viewport without the 520px desktop cap',app.includes('@media(max-width:699px){html,body{width:100%;min-width:0;max-width:100%;overflow:hidden}')&&app.includes('#app{width:100%;max-width:none;min-width:0;height:100dvh;height:100svh;min-height:100%;border:0;border-radius:0;box-shadow:none}'));
 check('2.17.6 malformed literal backslash-n before head close is removed',!app.includes('content="strict-origin-when-cross-origin">\\n</head>'));
-check('2.17.6 settings version was incremented while browser title stayed LimoChat',app.includes('<title>LimoChat</title>')&&app.includes('name="limo-version" content="2.22.35"'));
+check('2.17.6 settings version was incremented while browser title stayed LimoChat',app.includes('<title>LimoChat</title>')&&app.includes('name="limo-version" content="2.22.37"'));
 check('2.17.6 service worker uses fresh full-screen fix cache keys',sw.includes('limo-chat-v2.22.35-auth-fallback-r1')&&sw.includes('limo-static-v1'));
 
 
@@ -627,7 +627,7 @@ check('2.19.13 global images and videos are held pending review and hidden from 
 check('2.19.13 admin moderation queue supports preview, approve, reject and audit logging',v21913Admin.includes("eq('moderation_status','pending')")&&v21913Admin.includes("update({moderation_status:action})")&&v21913Admin.includes("from('limo_media_moderation_audit')")&&v21913Admin.includes("data-page=\"moderationSection\""));
 check('2.19.13 report selection is limited to 1–5 messages from a single sender and validated by server trigger',v21913Core.includes('reportSelectedMessages.size>=5')&&v21913Core.includes('messageIds.length>5')&&v21913Sql.includes('limo_report_messages_do_not_match')&&v21913Sql.includes('selected_count<1 or selected_count>5'));
 check('2.19.13 report submission stores message IDs and global/private scope without copying message content',v21913Core.includes('message_ids:messageIds')&&v21913Core.includes("content:''")&&v21913Core.includes("source_scope:report.sourceScope==='global'?'global':'private'"));
-check('2.19.13 diagnostics logger identifies the historical release and file-send failures are logged',v21913Core.includes("appVersion: '2.22.35'")&&v21913Core.includes("category:'file_upload'")&&read('src/limo-logger.js').includes('limo_client_logs'));
+check('2.19.13 diagnostics logger identifies the historical release and file-send failures are logged',v21913Core.includes("appVersion: '2.22.37'")&&v21913Core.includes("category:'file_upload'")&&read('src/limo-logger.js').includes('limo_client_logs'));
 check('2.22.37 client diagnostics identify the remote TTS release',read('src/limo-core.js').includes("appVersion: '2.22.37'")&&read('src/limo-core.js').includes("buildId: '22237-remote-tts-r1'"));
 check('2.19.13 service worker cache keys are refreshed for all new modules and UI',read('sw.js').includes('limo-chat-v2.22.35-auth-fallback-r1')&&read('sw.js').includes('limo-static-v1'));
 
@@ -706,7 +706,7 @@ check('2.22 Limo Life dashboard binds real profile, daily messages, moments, int
 check('2.22 Limo Life dashboard inner navigation routes to existing moments, map, achievements and identity pages',lifeDashboard.includes("original.renderMoments()")&&lifeDashboard.includes("original.renderMap()")&&lifeDashboard.includes("original.renderAchievements()")&&lifeDashboard.includes("profilePage()")&&lifeDashboard.includes("renderWorld?.()")&&lifeDashboard.includes("renderSpace?.()"));
 check('2.22 Limo Life dashboard stylesheet includes responsive glass dock and reference dashboard components',lifeDashboardCss.includes('.life-dock')&&lifeDashboardCss.includes('.life-chart-bars')&&lifeDashboardCss.includes('.life-network')&&lifeDashboardCss.includes('.life-moments-grid')&&lifeDashboardCss.includes('@media'));
 check('2.22 Limo Life dashboard and stylesheet are pre-cached by the service worker',read('sw.js').includes("'./src/limo-life-dashboard.js?build=22203-profile-space'")&&read('sw.js').includes("'./src/limo-life-dashboard.css?build=22203-profile-space'")&&read('sw.js').includes("'./src/limo-v2.js?build=22223-ai-stream-voice-scroll-r1'"));
-check('2.22 current release metadata and cache IDs are synchronized',read('index.html').includes('content="2.22.35"')&&read('manifest.json').includes('Limo Chat 2.22.35')&&read('src/limo-core.js').includes("appVersion: '2.22.35'")&&read('sw.js').includes('limo-chat-v2.22.35-auth-fallback-r1'));
+check('2.22 current release metadata and cache IDs are synchronized',read('index.html').includes('content="2.22.35"')&&read('manifest.json').includes('Limo Chat 2.22.35')&&read('src/limo-core.js').includes("appVersion: '2.22.37'")&&read('sw.js').includes('limo-chat-v2.22.35-auth-fallback-r1'));
 check('2.22.4 dynamic feature imports retry with a fresh URL after transient fetch or modulepreload failures',read('src/limo-core.js').includes("retryUrl.searchParams.set('retry', '1')")&&read('src/limo-core.js').includes('await import(retryUrl.href)'));
 check('2.22.4 workspace bundle uses a fresh build URL and is pre-cached by the service worker',read('src/limo-core.js').includes("limo-v2-14.js?build=22201-workspace-retry")&&read('sw.js').includes("'./src/limo-v2-14.js?build=22201-workspace-retry'")&&read('sw.js').includes("absoluteUrl.includes('limo-v2-14.js') ? 8000"));
 check('2.22.4 SW retry prefers the cached exact build before falling back to an older module',read('sw.js').includes("sameBuildUrl.searchParams.delete('retry')")&&read('sw.js').includes('const sameBuild = await cache.match(sameBuildUrl.href)')&&read('sw.js').includes('const stale = sameBuild || await cache.match(request, { ignoreSearch: true })'));
@@ -735,7 +735,7 @@ check('2.20.3 optional brand-logo request is deferred from critical startup',rea
 check('2.20.7 PWA, core and service-worker caches have a distinct fast-boot version',read('index.html').includes('limo-core.js?build=22235-username-auth-r2')&&read('src/limo-core.js').includes("appVersion: '2.22.35'")&&read('sw.js').includes('limo-chat-v2.22.35-auth-fallback-r1')&&read('sw.js').includes('limo-static-v1'));
 
 check('2.20.3 preconnect warms Supabase and all supported SDK CDNs before module evaluation',read('index.html').includes('rel="preconnect" href="https://esm.sh"')&&read('index.html').includes('rel="preconnect" href="https://cdn.jsdelivr.net"')&&read('index.html').includes('rel="preconnect" href="https://zvgpqakgaudtrxjgsrfk.supabase.co"'));
-check('2.20.3 the core module is preloaded before the HTML parser reaches the app scripts',read('index.html').includes('rel="modulepreload" href="./src/limo-core.js?build=22235-username-auth-r2"'));
+check('2.20.3 the core module is preloaded before the HTML parser reaches the app scripts',read('index.html').includes('rel="modulepreload" href="./src/limo-core.js?build=22237-remote-tts-r1"'));
 check('2.20.3 core no longer forces the splash back after the welcome watchdog has run',!read('src/limo-core.js').includes("window.navigateTo('splash')"));
 check('2.20.3 clearing the boot watchdog also reveals welcome instead of leaving users on splash',read('index.html').includes('window.__limoClearBootGuard = function ()')&&read('index.html').includes('revealWelcome();'));
 
@@ -760,7 +760,7 @@ check('2.20.7 service worker resolves every app-shell path to an absolute URL be
 check('2.20.7 service worker pre-caches the current HTML and core module before skipWaiting',read('sw.js').includes('appCache.match(INDEX_URL)')&&read('sw.js').includes('moduleCache.match(CORE_URL)')&&read('sw.js').includes('await self.skipWaiting()'));
 check('2.20.7 failed critical app-shell caching rejects the update instead of replacing the previous worker',read('sw.js').includes('Critical Limo app shell files could not be cached')&&read('sw.js').includes('await caches.delete(CACHE_NAME)'));
 check('2.20.7 navigation and code offline fallbacks use a scope-resolved index URL',read('sw.js').includes('cache.match(INDEX_URL)')&&read('sw.js').includes('caches.match(INDEX_URL)')&&!read('sw.js').includes("cache.match('./index.html')"));
-check('2.20.7 current core and logger are included in warm-up with versioned modules stored separately',read('sw.js').includes("const CORE_ENTRY = './src/limo-core.js?build=22235-username-auth-r2'")&&read('sw.js').includes("'./src/limo-logger.js?build=21812-logger'")&&read('sw.js').includes('const targetCache = isVersionedJs ? moduleCache : appCache'));
+check('2.20.7 current core and logger are included in warm-up with versioned modules stored separately',read('sw.js').includes("const CORE_ENTRY = './src/limo-core.js?build=22237-remote-tts-r1'")&&read('sw.js').includes("'./src/limo-logger.js?build=21812-logger'")&&read('sw.js').includes('const targetCache = isVersionedJs ? moduleCache : appCache'));
 
 check('2.20.7 service worker classifies query-versioned JavaScript by URL without fragile escaping',read('sw.js').includes("absoluteUrl.includes('.js?build=')"));
 
@@ -871,7 +871,7 @@ nodeCheck(limoCoreForAssistant,'Limo core module syntax');
 check('Limo assistant directly routes common theme, color, language, direction and typography requests',limoCoreForAssistant.includes('function inferLimoAssistantDirectAction')&&limoCoreForAssistant.includes("action:'set_theme'")&&limoCoreForAssistant.includes("action:'set_accent_color'")&&limoCoreForAssistant.includes("action:'set_language'")&&limoCoreForAssistant.includes("action:'set_direction'")&&limoCoreForAssistant.includes("action:'set_text_scale'")&&limoCoreForAssistant.includes("action:'set_font_family'"));
 check('Limo assistant verifies text size and font changes against saved account preferences',limoCoreForAssistant.includes("if(name==='set_text_scale')")&&limoCoreForAssistant.includes("if(name==='set_font_family')")&&limoCoreForAssistant.includes("data?.preferences?.textScale")&&limoCoreForAssistant.includes("data?.preferences?.fontFamily"));
 check('Limo assistant routes last-seen and reduced-motion changes through their functional privacy and UI handlers',limoCoreForAssistant.includes("if(key==='showLastSeen')await window.setLastSeenVisibility(value)")&&limoCoreForAssistant.includes("else if(key==='reduceMotion')await window.setReducedMotion(value)"));
-check('Persian assistant speech attempts fa-IR without requiring a device-installed fa voice',limoCoreForAssistant.includes("utterance.lang=voice?.lang||lang")&&limoCoreForAssistant.includes("if(voice)utterance.voice=voice")&&!limoCoreForAssistant.includes('صدای فارسی روی دستگاه پیدا نشد'));
+check('Persian assistant uses server TTS when a device voice is unavailable',limoCoreForAssistant.includes('speakLimoAssistantRemote(text,lang)')&&limoCoreForAssistant.includes("functions/v1/limo-tts"));
 
 const profileSocialSql=read('limo-profile-content-social-interactions-v2.22.13.sql');
 const profileSocialAclSql=read('limo-profile-content-social-interactions-acl-v2.22.13.sql');
@@ -891,11 +891,11 @@ check('2.22.17 profile hero exposes direct story and post composer actions',read
 
 
 
-check('2.22.35 local Persian TTS module and worker are in the app shell and pinned to the licensed upstream revision',read('src/limo-core.js').includes('loadLimoLocalTTSModule')&&read('src/limo-persian-tts.js').includes('limo-persian-tts-worker.js?build=22232-persian-tts')&&read('src/limo-persian-tts-worker.js').includes('cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf')&&read('sw.js').includes("'./src/limo-persian-tts.js?build=22232-persian-tts'")&&read('sw.js').includes("'./src/limo-persian-tts-worker.js?build=22232-persian-tts'"));
+check('2.22.37 bundled Persian TTS model is not loaded or precached by the app',!read('src/limo-core.js').includes('loadLimoLocalTTSModule')&&!read('sw.js').includes('limo-persian-tts'));
 check('2.22.35 Persian TTS avoids a required system Persian voice and caches model assets locally',read('src/limo-core.js').includes('در حال آماده‌سازی صدای فارسی داخلی')&&read('src/limo-persian-tts-worker.js').includes('caches.open(CACHE_NAME)')&&read('THIRD_PARTY_NOTICES.md').includes('CC BY 4.0'));
 check('2.22.35 AI improvement collection is opt-in and stores allowlisted tags only',read('src/limo-core.js').includes('aiImprovementOptIn: false')&&read('src/limo-core.js').includes('limo_ai_improvement_terms')&&read('src/limo-core.js').includes('tags:fresh.slice(0,3)')&&read('supabase/migrations/20261210170000_limo_ai_opt_in_aggregated_terms.sql').includes('enable row level security'));
 
-check('2.22.35 local Persian TTS bridge and worker are served by the versioned module cache',read('sw.js').includes('limo-persian-tts\\.js')&&read('sw.js').includes('limo-persian-tts-worker\\.js')&&read('sw.js').includes("./src/limo-persian-tts.js?build=22232-persian-tts"));
+check('2.22.37 remote TTS does not cache a large local speech model',!read('sw.js').includes('limo-persian-tts'));
 nodeCheck(read('src/limo-persian-tts.js'),'local Persian TTS bridge module syntax');
 nodeCheck(read('src/limo-persian-tts-worker.js'),'local Persian TTS worker syntax');
 check('Limo AI consent defaults off and stores only allowlisted category tags',read('src/limo-core.js').includes('aiImprovementOptIn: false')&&read('src/limo-core.js').includes('recordLimoAIImprovementTerms')&&read('src/limo-core.js').includes('tags:fresh.slice(0,3)')&&!read('src/limo-core.js').includes('insert({user_id:uid,content:prompt'));
