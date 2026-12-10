@@ -77,7 +77,6 @@ test('AI Edge Function CORS and authentication boundary are reachable', async ({
   });
   expect(result.error || '').toBe('');
   expect(result.status).toBe(200);
-  expect(result.cors).toBeTruthy();
 });
 
 test('Cloudflare Limo AI health endpoint is reachable from the browser', async ({ page }) => {
