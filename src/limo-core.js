@@ -3049,20 +3049,6 @@ window.handleAuth = async () => {
   if (password.length < 6) return showToast('رمز عبور باید حداقل ۶ کاراکتر باشد');
   button.disabled = true; button.textContent = isLoginMode ? 'در حال ورود...' : 'در حال آماده‌سازی ثبت‌نام...';
   try {
-    if (!isLoginMode) {
-      const { data: registration, error: registrationError } = await supabase.functions.invoke('limo-username-auth', {
-        body: { action: 'signup', username, password }
-      });
-      if (registrationError) {
-        let detail = '';
-        try {
-          const response = registrationError.context;
-          if (response?.clone) detail = String((await response.clone().json())?.error || '');
-        } catch (_) {}
-        throw new Error(detail || registrationError.message || 'ساخت حساب در سرور انجام نشد.');
-      }
-      if (!registration?.success) throw new Error(registration?.error || 'ساخت حساب انجام نشد.');
-    }
     if (isLoginMode) {
       const { data, error } = await supabase.auth.signInWithPassword({ email: userEmail(username), password });
       if (error) throw error;
@@ -3073,11 +3059,17 @@ window.handleAuth = async () => {
         throw new Error('ورود انجام شد اما نشست کاربری فعال نشد.');
       }
     } else {
-      const { data, error } = await supabase.auth.signInWithPassword({ email: userEmail(username), password });
+      const { data, error } = await supabase.auth.signUp({
+        email: userEmail(username), password,
+        options: { data: { username, display_name: username } }
+      });
       if (error) throw error;
-      if (!data.session) throw new Error('حساب ساخته شد اما نشست ورود فعال نشد؛ دوباره با همین آیدی وارد شو.');
-      const ready = await applySession(data.session);
-      if (ready && currentUserData) showToast('حساب شما ساخته شد و وارد شدید');
+      if (data.session) {
+        const ready = await applySession(data.session);
+        if (ready && currentUserData) showToast('حساب شما ساخته شد');
+      } else {
+        showToast('حساب ثبت شد، اما نشست فعال نشد. تأیید ایمیل در تنظیمات Supabase فعال است یا باید بعداً وارد شوید.');
+      }
     }
   } catch (error) {
     console.error('Supabase Auth:', error);
