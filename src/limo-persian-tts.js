@@ -6,6 +6,7 @@ let activeId = null;
 let activeRequest = null;
 let audioContext = null;
 let nextPlayTime = 0;
+let isSpeaking = false;
 const activeSources = new Set();
 
 function getAudioContext() {
@@ -55,6 +56,7 @@ function resolveWhenFinished(request) {
   if (activeRequest === request) {
     activeRequest = null;
     activeId = null;
+    isSpeaking = false;
   }
   request.resolve({ ok: true, chunks: request.sourceCount });
 }
@@ -65,6 +67,7 @@ function rejectActive(error) {
   stopSources(request);
   activeRequest = null;
   activeId = null;
+  isSpeaking = false;
   request.reject(error instanceof Error ? error : new Error(String(error)));
 }
 
@@ -141,6 +144,7 @@ export function speak(text, options = {}) {
       sources: new Set()
     };
     activeId = id;
+    isSpeaking = true;
     instance.postMessage({
       type: 'speak',
       id,
@@ -170,8 +174,9 @@ export function stop() {
     activeSources.delete(source);
   }
   nextPlayTime = audioContext?.currentTime || 0;
+  isSpeaking = false;
 }
 
 export function status() {
-  return { workerReady: !!worker, audioUnlocked: audioContext?.state === 'running' };
+  return { workerReady: !!worker, audioUnlocked: audioContext?.state === 'running', speaking: isSpeaking };
 }
