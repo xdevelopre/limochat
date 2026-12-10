@@ -933,6 +933,7 @@ const voiceConsentCore=read('src/limo-core.js');
 const voiceConsentBridge=read('src/limo-persian-tts.js');
 const voiceConsentWorker=read('src/limo-persian-tts-worker.js');
 const voiceConsentSw=read('sw.js');
+check('2.22.41 initial registration relies on the browser update lifecycle without an immediate duplicate update call',read('index.html').includes("navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })")&&!read('index.html').includes('registration.update()'));
 check('2.22.41 local voice model requires explicit consent before loading or downloading',voiceConsentCore.includes('inspectLimoAssistantVoiceModel()')&&voiceConsentCore.includes('شروع بارگیری')&&voiceConsentCore.includes('مایل به بارگیری دستیار صوتی هستید؟')&&voiceConsentCore.includes('if(!limoAssistantVoiceModelReady){void inspectLimoAssistantVoiceModel();return;}'));
 check('2.22.41 voice download dialog exposes an accessible progress bar with live percentage',voiceConsentCore.includes('limo-ai-voice-download-bar')&&voiceConsentCore.includes('setLimoAssistantVoiceDownloadProgress')&&read('index.html').includes('.limo-ai-voice-download-track>span'));
 check('2.22.41 voice model downloader reports progress and waits for each model file to be persisted',voiceConsentBridge.includes('export function prepare(options = {})')&&voiceConsentBridge.includes('export async function checkCache()')&&voiceConsentWorker.includes('await store.put(url, new Response(out))')&&voiceConsentWorker.includes('sizeHint'));

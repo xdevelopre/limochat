@@ -1798,11 +1798,6 @@ html[data-theme="dark"] .limo-ai-orb-status{color:#eff5ea!important;text-shadow:
   if (!('serviceWorker' in navigator) || (location.protocol !== 'https:' && location.hostname !== 'localhost')) return;
   var register = function () {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-      .then(function (registration) {
-        if (navigator.onLine && typeof registration.update === 'function') {
-          return registration.update().catch(function (error) { console.warn('Limo PWA update check:', error); });
-        }
-      })
       .catch(function (error) { console.warn('Limo PWA worker registration:', error); });
   };
   if ('requestIdleCallback' in window) window.requestIdleCallback(register, { timeout: 1800 });
