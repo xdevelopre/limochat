@@ -383,6 +383,7 @@ window.openLimoAssistant = () => {
   updateLimoAssistantVoiceToggle();
   setLimoAssistantMode('voice');
   overlay.classList.add('show');
+  warmLimoAssistantAudioContext();
   if ($('limo-ai-assistant-status')) $('limo-ai-assistant-status').textContent = 'آماده‌ام، صحبت کن';
 };
 function closeLimoAssistant() {
@@ -444,7 +445,7 @@ function extractStreamingAssistantField(raw,key){
   let value=encoded;try{value=JSON.parse('"'+encoded+'"');}catch(_){value=encoded.replace(/\\n/g,'\n').replace(/\\r/g,'\r').replace(/\\"/g,'"').replace(/\\\\/g,'\\');}
   return{found:true,value,complete};
 }
-let limoAssistantAbortController=null,limoAssistantSpeechRecognition=null,limoAssistantVoiceOutput=false;
+let limoAssistantAbortController=null,limoAssistantSpeechRecognition=null,limoAssistantVoiceOutput=false,limoAssistantRemoteAudio=null,limoAssistantRemoteAudioUrl=null,limoAssistantRemoteRequestSeq=0;
 function updateLimoAssistantVoiceToggle(){
   const button=$('limo-ai-assistant-voice');if(!button)return;
   button.classList.toggle('is-active',limoAssistantVoiceOutput);button.setAttribute('aria-pressed',limoAssistantVoiceOutput?'true':'false');
@@ -461,54 +462,86 @@ function warmLimoAssistantAudioContext(){
     return context;
   }catch(error){console.warn('Limo assistant audio unlock:',error);return null;}
 }
+function stopLimoAssistantRemoteAudio(){
+  limoAssistantRemoteRequestSeq++;
+  try{if(limoAssistantRemoteAudio?.stop)limoAssistantRemoteAudio.stop();else limoAssistantRemoteAudio?.pause?.();}catch(_){}
+  limoAssistantRemoteAudio=null;
+  if(limoAssistantRemoteAudioUrl){try{URL.revokeObjectURL(limoAssistantRemoteAudioUrl);}catch(_){}limoAssistantRemoteAudioUrl=null;}
+  $('limo-ai-assistant-overlay')?.classList.remove('is-speaking');
+}
+async function speakLimoAssistantRemote(value,locale='fa-IR'){
+  const text=String(value||'').trim().slice(0,1800);if(!text)return;
+  stopLimoAssistantRemoteAudio();
+  const requestId=++limoAssistantRemoteRequestSeq;
+  const overlay=$('limo-ai-assistant-overlay'),status=$('limo-ai-assistant-status');
+  if(status)status.textContent='در حال ساخت صدای فارسی از سرور…';
+  try{
+    const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
+    if(sessionError)throw new Error(sessionError.message||'نشست ورود قابل دریافت نیست.');
+    const accessToken=sessionData?.session?.access_token;
+    if(!accessToken)throw new Error('برای دریافت صدای آنلاین باید وارد حساب لیمو شده باشی.');
+    const response=await fetch(SUPABASE_URL+'/functions/v1/limo-tts',{
+      method:'POST',cache:'no-store',
+      headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+accessToken,'Content-Type':'application/json',Accept:'audio/mpeg'},
+      body:JSON.stringify({text,locale})
+    });
+    if(!response.ok){
+      const payload=await response.json().catch(()=>({}));
+      const error=new Error(payload?.error||'ساخت صدای آنلاین ناموفق بود.');
+      error.code=payload?.code||null;throw error;
+    }
+    const blob=await response.blob();
+    if(requestId!==limoAssistantRemoteRequestSeq)return;
+    if(!blob.size)throw new Error('فایل صوتی از سرور خالی برگشت.');
+    const context=warmLimoAssistantAudioContext();
+    if(context){
+      const buffer=await context.decodeAudioData(await blob.arrayBuffer());
+      if(requestId!==limoAssistantRemoteRequestSeq)return;
+      if(context.state==='suspended')await context.resume();
+      const source=context.createBufferSource();source.buffer=buffer;source.connect(context.destination);
+      source.onended=()=>{if(requestId!==limoAssistantRemoteRequestSeq)return;limoAssistantRemoteAudio=null;overlay?.classList.remove('is-speaking');if(status&&!overlay?.classList.contains('is-thinking'))status.textContent='آماده‌ام، صحبت کن';};
+      limoAssistantRemoteAudio=source;overlay?.classList.add('is-speaking');overlay?.classList.remove('is-thinking');if(status)status.textContent='در حال پاسخ‌گویی…';source.start(0);return;
+    }
+    const url=URL.createObjectURL(blob),audio=new Audio(url);limoAssistantRemoteAudioUrl=url;limoAssistantRemoteAudio=audio;
+    audio.onended=()=>{if(requestId!==limoAssistantRemoteRequestSeq)return;limoAssistantRemoteAudio=null;URL.revokeObjectURL(url);limoAssistantRemoteAudioUrl=null;overlay?.classList.remove('is-speaking');if(status&&!overlay?.classList.contains('is-thinking'))status.textContent='آماده‌ام، صحبت کن';};
+    audio.onerror=()=>{if(requestId!==limoAssistantRemoteRequestSeq)return;showToast('پخش فایل صوتی برگشتی از سرور ناموفق بود.');overlay?.classList.remove('is-speaking');};
+    overlay?.classList.add('is-speaking');overlay?.classList.remove('is-thinking');if(status)status.textContent='در حال پاسخ‌گویی…';await audio.play();
+  }catch(error){
+    if(requestId!==limoAssistantRemoteRequestSeq)return;
+    console.warn('Limo remote speech failed:',error);
+    overlay?.classList.remove('is-speaking');
+    if(status)status.textContent='پاسخ متنی آماده است؛ سرویس صدای آنلاین در دسترس نیست.';
+    showToast(error?.code==='TTS_PROVIDER_NOT_CONFIGURED'?'سرویس صدای آنلاین هنوز روی سرور پیکربندی نشده است.':(error?.message||'تبدیل پاسخ به صدا ناموفق بود.'));
+  }
+}
 function speakLimoAssistantText(value){
   const text=String(value||'').trim();
   if(!text||!limoAssistantVoiceOutput)return;
-  if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance!=='function'){
-    showToast('پخش صوتی در این مرورگر پشتیبانی نمی‌شود؛ پاسخ متنی همچنان در دسترس است.');
-    setLimoAssistantMode('text');return;
-  }
   const hasPersian=/[\u0600-\u06FF]/.test(text);
   const preferred=hasPersian?'fa':(/[A-Za-z]/.test(text)?'en':String(userPrefs?.locale||document.documentElement.lang||'fa').toLowerCase().slice(0,2));
   const lang=preferred==='en'?'en-US':preferred==='ar'?'ar-SA':'fa-IR';
   const synth=window.speechSynthesis;
-  const overlay=$('limo-ai-assistant-overlay'),status=$('limo-ai-assistant-status');
-  let finished=false;
-  const speakWithAvailableVoice=()=>{
-    const voices=synth.getVoices?.()||[];
-    const voice=voices.find(item=>new RegExp('^'+preferred+'([_-]|$)','i').test(item.lang||''));
-    if(preferred==='fa'&&!voice){
-      if(voices.length){
-        finished=true;
-        if(status)status.textContent='صدای فارسی روی موتور گفتار دستگاه موجود نیست؛ پاسخ متنی فعال است.';
-        showToast('دستگاه صدای فارسی آماده ندارد؛ متن پاسخ همچنان نمایش داده می‌شود.');
-        return true;
-      }
-      return false;
-    }
-    try{
-      synth.cancel();const utterance=new SpeechSynthesisUtterance(text.slice(0,1800));
-      utterance.lang=voice?.lang||lang;if(voice)utterance.voice=voice;
-      utterance.rate=0.92;utterance.pitch=1;
-      utterance.onstart=()=>{overlay?.classList.add('is-speaking');overlay?.classList.remove('is-thinking');if(status)status.textContent='در حال پاسخ‌گویی…';};
-      utterance.onend=()=>{overlay?.classList.remove('is-speaking');if(status&&!overlay?.classList.contains('is-thinking'))status.textContent='آماده‌ام، صحبت کن';};
-      utterance.onerror=()=>{overlay?.classList.remove('is-speaking');if(status)status.textContent='پخش پاسخ صوتی ناموفق بود؛ متن پاسخ در دسترس است.';};
-      synth.speak(utterance);return true;
-    }catch(error){console.warn('Limo AI speech output unavailable:',error);showToast('پخش پاسخ صوتی انجام نشد؛ متن پاسخ در دسترس است.');return true;}
-  };
-  if(speakWithAvailableVoice())return;
-  const onVoices=()=>{if(finished)return;if(speakWithAvailableVoice()){finished=true;synth.removeEventListener?.('voiceschanged',onVoices);}};
-  synth.addEventListener?.('voiceschanged',onVoices);
-  setTimeout(()=>{
-    if(finished)return;finished=true;synth.removeEventListener?.('voiceschanged',onVoices);
-    if(status)status.textContent='صدای فارسی در موتور گفتار دستگاه پیدا نشد؛ پاسخ متنی در دسترس است.';
-    if(preferred==='fa')showToast('برای پخش صوتی فارسی، دستگاه باید صدای فارسی داشته باشد. دانلود مدل از داخل لیمو لازم نیست.');
-  },1200);
+  if(!synth||typeof SpeechSynthesisUtterance!=='function'){
+    void speakLimoAssistantRemote(text,lang);return;
+  }
+  const voices=synth.getVoices?.()||[];
+  const voice=voices.find(item=>new RegExp('^'+preferred+'([_-]|$)','i').test(item.lang||''));
+  if(!voice){synth.cancel();void speakLimoAssistantRemote(text,lang);return;}
+  try{
+    stopLimoAssistantRemoteAudio();synth.cancel();
+    const utterance=new SpeechSynthesisUtterance(text.slice(0,1800));
+    utterance.lang=voice.lang||lang;utterance.voice=voice;utterance.rate=0.92;utterance.pitch=1;
+    const overlay=$('limo-ai-assistant-overlay'),status=$('limo-ai-assistant-status');
+    utterance.onstart=()=>{overlay?.classList.add('is-speaking');overlay?.classList.remove('is-thinking');if(status)status.textContent='در حال پاسخ‌گویی…';};
+    utterance.onend=()=>{overlay?.classList.remove('is-speaking');if(status&&!overlay?.classList.contains('is-thinking'))status.textContent='آماده‌ام، صحبت کن';};
+    utterance.onerror=()=>{overlay?.classList.remove('is-speaking');if(status)status.textContent='پخش پاسخ صوتی ناموفق بود؛ متن پاسخ در دسترس است.';};
+    synth.speak(utterance);
+  }catch(error){console.warn('Limo device speech unavailable:',error);void speakLimoAssistantRemote(text,lang);}
 }
 function toggleLimoAssistantVoiceOutput(){
   limoAssistantVoiceOutput=!limoAssistantVoiceOutput;updateLimoAssistantVoiceToggle();
-  if(!limoAssistantVoiceOutput){if('speechSynthesis' in window)window.speechSynthesis.cancel();}
-  else{showToast('پاسخ صوتی از صداهای موجود در دستگاه استفاده می‌کند؛ هیچ مدل حجیمی دانلود نمی‌شود.');}
+  if(!limoAssistantVoiceOutput){if('speechSynthesis' in window)window.speechSynthesis.cancel();stopLimoAssistantRemoteAudio();}
+  else{showToast('پاسخ صوتی فعال است؛ اگر صدای زبان روی دستگاه نباشد، لیمو آن را از سرور دریافت می‌کند.');}
 }
 function startLimoAssistantVoiceInput(){
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -532,6 +565,7 @@ function stopLimoAssistantGeneration(){
   if(limoAssistantAbortController)limoAssistantAbortController.abort();
   if(limoAssistantSpeechRecognition){try{limoAssistantSpeechRecognition.stop();}catch(_){}limoAssistantSpeechRecognition=null;}
   if('speechSynthesis' in window)window.speechSynthesis.cancel();
+  stopLimoAssistantRemoteAudio();
 }
 
 const LIMO_AI_ACTION_NAMES = Object.freeze([
