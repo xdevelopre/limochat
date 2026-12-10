@@ -1,5 +1,5 @@
 const RELEASE_BUILD_ID = '22240-limo-voice-cache-safe-r1';
-const RELEASE_INTEGRITY_SHA256 = 'cf47daf1d4966145ba9e75b6762f1a7905c727a05d7d0d0312f85bb0a74042b6';
+const RELEASE_INTEGRITY_SHA256 = '5d98bf551a7487ba116ba20423177abb9ee73bbe004ec8bc65e39ac2a0c21a8d';
 const CACHE_NAME = 'limo-chat-v2.22.40-limo-voice-cache-safe-r1';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
@@ -114,7 +114,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    const previousAppCaches = keys.filter(key => key.startsWith('limo-chat-') && key !== CACHE_NAME);
+    const previousAppCaches = keys.filter(key => key.startsWith('limo-chat-v') && key !== CACHE_NAME);
     // Keep the two previous app-shell releases for rollback/offline recovery.
     // User data in IndexedDB/localStorage and the separate model cache are untouched.
     const staleAppCaches = previousAppCaches.slice(0, Math.max(0, previousAppCaches.length - 2));
