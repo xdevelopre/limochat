@@ -1,4 +1,5 @@
 name: Limo Chat browser smoke tests
+# 2.22.31 r2: verify the resend control and registration handlers in published desktop/mobile Chromium.
 # Release 2.22.31: exercise the published Bale phone-registration UI in desktop and mobile Chromium.
 
 on:
