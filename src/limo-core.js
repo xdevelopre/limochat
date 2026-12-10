@@ -199,7 +199,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.43', buildId: '22243-voice-orb-polish-r1' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.24.0', buildId: '22400-limo-voice-stability-r1' }) });
 window.LimoLogger = limoLogger;
 
 async function limoAIStream(messages, options = {}) {
@@ -208,11 +208,20 @@ async function limoAIStream(messages, options = {}) {
   if (sessionError) throw new Error(sessionError.message || 'نشست ورود قابل دریافت نیست.');
   const accessToken = sessionData?.session?.access_token;
   if (!accessToken) throw new Error('نشست معتبر لیمو پیدا نشد؛ دوباره وارد حساب شو.');
-  const response = await fetch(SUPABASE_URL + '/functions/v1/limo-ai', {
-    method: 'POST', cache: 'no-store', signal,
-    headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-    body: JSON.stringify({ messages, stream: true })
-  });
+  let response;
+  try {
+    response = await fetch(SUPABASE_URL + '/functions/v1/limo-ai', {
+      method: 'POST', cache: 'no-store', signal,
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      body: JSON.stringify({ messages, stream: true })
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    const failure = new Error('ارتباط با سرویس دستیار برقرار نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.');
+    failure.code = 'AI_NETWORK_FAILED';
+    failure.cause = error;
+    throw failure;
+  }
   const contentType = response.headers.get('content-type') || '';
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
@@ -238,16 +247,28 @@ async function limoAIStream(messages, options = {}) {
     const choice=packet?.choices?.[0]||{}, delta=getText(choice?.delta?.content??choice?.text??packet?.delta);
     if(delta){answer+=delta;onDelta?.(delta);}
   };
-  try{
-    while(!done){
-      const {value,done:readerDone}=await reader.read();
-      if(readerDone)break;
-      buffer+=decoder.decode(value,{stream:true});
-      const events=buffer.split(/\r?\n\r?\n/);buffer=events.pop()||'';
-      for(const event of events)consume(event);
+  try {
+    while (!done) {
+      const { value, done: readerDone } = await reader.read();
+      if (readerDone) break;
+      buffer += decoder.decode(value, { stream: true });
+      const events = buffer.split(/\r?\n\r?\n/);
+      buffer = events.pop() || '';
+      for (const event of events) consume(event);
     }
-    buffer+=decoder.decode();if(buffer.trim())consume(buffer);
-  }finally{try{reader.releaseLock();}catch(_){}}
+    buffer += decoder.decode();
+    if (buffer.trim()) consume(buffer);
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    const failure = new Error(answer.trim()
+      ? 'ارتباط هنگام دریافت پاسخ دستیار قطع شد. پاسخ کامل دریافت نشد؛ دوباره تلاش کن.'
+      : 'ارتباط با جریان پاسخ دستیار قطع شد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.');
+    failure.code = 'AI_STREAM_INTERRUPTED';
+    failure.cause = error;
+    throw failure;
+  } finally {
+    try { reader.releaseLock(); } catch (_) {}
+  }
   if(!answer.trim())throw new Error('مدل هیچ متن قابل‌نمایشی برنگرداند.');
   return answer;
 }
@@ -515,7 +536,7 @@ function stopLimoAssistantRemoteAudio(){
 async function loadLimoAssistantLocalTTSModule(){
   if(limoAssistantLocalTTSModule)return limoAssistantLocalTTSModule;
   if(!limoAssistantLocalTTSPromise){
-    limoAssistantLocalTTSPromise=import('./limo-persian-tts.js?build=22243-voice-orb-polish-r1').then(module=>{
+    limoAssistantLocalTTSPromise=import('./limo-persian-tts.js?build=22400-limo-voice-stability-r1').then(module=>{
       if(!module||typeof module.speak!=='function'||typeof module.unlock!=='function'||typeof module.stop!=='function'||typeof module.checkCache!=='function'||typeof module.prepare!=='function')throw new Error('ماژول گفتار فارسی داخلی ناقص است.');
       limoAssistantLocalTTSModule=module;return module;
     }).catch(error=>{limoAssistantLocalTTSPromise=null;throw error;});
