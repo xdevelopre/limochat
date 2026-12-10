@@ -628,7 +628,7 @@ check('2.19.13 admin moderation queue supports preview, approve, reject and audi
 check('2.19.13 report selection is limited to 1–5 messages from a single sender and validated by server trigger',v21913Core.includes('reportSelectedMessages.size>=5')&&v21913Core.includes('messageIds.length>5')&&v21913Sql.includes('limo_report_messages_do_not_match')&&v21913Sql.includes('selected_count<1 or selected_count>5'));
 check('2.19.13 report submission stores message IDs and global/private scope without copying message content',v21913Core.includes('message_ids:messageIds')&&v21913Core.includes("content:''")&&v21913Core.includes("source_scope:report.sourceScope==='global'?'global':'private'"));
 check('2.19.13 diagnostics logger identifies the historical release and file-send failures are logged',v21913Core.includes("appVersion: '2.22.35'")&&v21913Core.includes("category:'file_upload'")&&read('src/limo-logger.js').includes('limo_client_logs'));
-check('2.22.36 client diagnostics identify the native voice release',read('src/limo-core.js').includes("appVersion: '2.22.36'")&&read('src/limo-core.js').includes("buildId: '22236-native-voice-r1'"));
+check('2.22.37 client diagnostics identify the remote TTS release',read('src/limo-core.js').includes("appVersion: '2.22.37'")&&read('src/limo-core.js').includes("buildId: '22237-remote-tts-r1'"));
 check('2.19.13 service worker cache keys are refreshed for all new modules and UI',read('sw.js').includes('limo-chat-v2.22.35-auth-fallback-r1')&&read('sw.js').includes('limo-static-v1'));
 
 const callCore=read('src/limo-core.js');
@@ -907,9 +907,9 @@ check('2.22.35 registration entry module and PWA shell share the refreshed relea
 
 
 
-check('2.22.36 voice assistant never imports or precaches the bundled large Persian TTS engine',!read('src/limo-core.js').includes('limo-persian-tts')&&!read('src/limo-core.js').includes('loadLimoLocalTTSModule')&&!read('sw.js').includes('limo-persian-tts'));
-check('2.22.36 Persian speech output uses native device voices and falls back to text when unavailable',read('src/limo-core.js').includes("const preferred=hasPersian?'fa'")&&read('src/limo-core.js').includes("صدای فارسی روی موتور گفتار دستگاه موجود نیست")&&read('src/limo-core.js').includes('window.speechSynthesis'));
-check('2.22.36 release and service-worker cache keys are aligned',read('index.html').includes('name="limo-version" content="2.22.36"')&&read('index.html').includes('limo-core.js?build=22236-native-voice-r1')&&read('sw.js').includes('limo-chat-v2.22.36-native-voice-r1')&&read('sw.js').includes('limo-core.js?build=22236-native-voice-r1')&&read('manifest.json').includes('Limo Chat 2.22.36'));
+check('2.22.37 voice assistant never imports or precaches the bundled large Persian TTS engine',!read('src/limo-core.js').includes('limo-persian-tts')&&!read('src/limo-core.js').includes('loadLimoLocalTTSModule')&&!read('sw.js').includes('limo-persian-tts'));
+check('2.22.37 Persian assistant uses native voices when available and remote server TTS when the device voice is missing',read('src/limo-core.js').includes("const preferred=hasPersian?'fa'")&&read('src/limo-core.js').includes('speakLimoAssistantRemote(text,lang)')&&read('src/limo-core.js').includes('window.speechSynthesis'));
+check('2.22.37 release and service-worker cache keys are aligned',read('index.html').includes('name="limo-version" content="2.22.37"')&&read('index.html').includes('limo-core.js?build=22237-remote-tts-r1')&&read('sw.js').includes('limo-chat-v2.22.37-remote-tts-r1')&&read('sw.js').includes('limo-core.js?build=22237-remote-tts-r1')&&read('manifest.json').includes('Limo Chat 2.22.37'));
 
 const report = `LimoChat 2.22.37 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
