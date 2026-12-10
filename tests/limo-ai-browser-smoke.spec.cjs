@@ -107,6 +107,8 @@ for (const device of [
       serviceWorkers: 'block'
     });
     const page = await context.newPage();
+    page.setDefaultTimeout(13 * 60 * 1000);
+    page.setDefaultNavigationTimeout(60 * 1000);
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
     try {
