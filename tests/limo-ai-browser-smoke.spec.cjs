@@ -35,6 +35,11 @@ test('Limo Chat boots in Chromium and exposes the guarded AI action registry', a
       hasMessageSearch: actions.supportedActions.includes('search_messages'),
       hasPrivateChatRead: actions.supportedActions.includes('read_current_chat'),
       hasAvatarPicker: actions.supportedActions.includes('open_avatar_picker'),
+      persianLanguageAction: actions.infer('لطفاً زبان برنامه را فارسی کن'),
+      darkThemeAction: actions.infer('حالت تاریک را فعال کن'),
+      accentAction: actions.infer('رنگ اصلی را بنفش کن'),
+      directionAction: actions.infer('جهت نمایش را چپ به راست کن'),
+      persianScaleAction: actions.infer('اندازه متن را ۱۲۰ درصد کن'),
       unknownActionRejected,
       unauthenticatedReadRejected
     };
@@ -45,6 +50,11 @@ test('Limo Chat boots in Chromium and exposes the guarded AI action registry', a
   expect(result.hasMessageSearch).toBe(true);
   expect(result.hasPrivateChatRead).toBe(true);
   expect(result.hasAvatarPicker).toBe(true);
+  expect(result.persianLanguageAction).toEqual({action:'set_language',args:{locale:'fa'}});
+  expect(result.darkThemeAction).toEqual({action:'set_theme',args:{theme:'carbon'}});
+  expect(result.accentAction).toEqual({action:'set_accent_color',args:{color:'#a35cf0'}});
+  expect(result.directionAction).toEqual({action:'set_direction',args:{direction:'ltr'}});
+  expect(result.persianScaleAction).toEqual({action:'set_text_scale',args:{scale:1.2}});
   expect(result.unknownActionRejected).toBe(true);
   expect(result.unauthenticatedReadRejected).toBe(true);
   expect(pageErrors).toEqual([]);
