@@ -1,9 +1,9 @@
-const CACHE_NAME = 'limo-chat-v2.22.33-bale-phone-otp-r3-assistant-persian-r1';
-// Release 2.22.33: refresh the existing core cache with Persian assistant speech, privacy and quota UI fixes; latest voice-selection race guard included.
+const CACHE_NAME = 'limo-chat-v2.22.34-auth-fallback-r1';
+// Release 2.22.34: remove the hard dependency on Bale secrets for account creation; create username accounts through a server-side Supabase Auth function.
 // Browser smoke suite now waits for auth bootstrap and accepts protected ad data only when a session exists.
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22233-assistant-persian-r1';
+const CORE_ENTRY = './src/limo-core.js?build=22234-auth-fallback-r1';
 const CORE_URL = new URL(CORE_ENTRY, self.registration.scope).href;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
