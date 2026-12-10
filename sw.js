@@ -1,5 +1,5 @@
 const CACHE_NAME = 'limo-chat-v2.22.31-bale-phone-otp-r2';
-// Release 2.22.31: refresh the existing core cache with Persian assistant speech, privacy and quota UI fixes.
+// Release 2.22.31: refresh the existing core cache with Persian assistant speech, privacy and quota UI fixes; latest voice-selection race guard included.
 // Browser smoke suite now waits for auth bootstrap and accepts protected ad data only when a session exists.
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
