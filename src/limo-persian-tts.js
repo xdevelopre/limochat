@@ -12,7 +12,8 @@ function getAudioContext() {
   const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextCtor) throw new Error('مرورگر از پخش صدای داخلی پشتیبانی نمی‌کند.');
   if (!audioContext || audioContext.state === 'closed') {
-    audioContext = window.__limoAssistantAudioContext || new AudioContextCtor({ sampleRate: 24000 });
+    const shared = window.__limoAssistantAudioContext;
+    audioContext = shared && shared.state !== 'closed' ? shared : new AudioContextCtor({ sampleRate: 24000 });
     window.__limoAssistantAudioContext = audioContext;
     nextPlayTime = audioContext.currentTime;
   }
