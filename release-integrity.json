@@ -1,11 +1,11 @@
 {
-  "release": "2.22.43",
-  "buildId": "22243-voice-orb-polish-r1",
+  "release": "2.24.0",
+  "buildId": "22400-limo-voice-stability-r1",
   "algorithm": "SHA-256",
   "files": {
-    "./": "ae4e87346fbe88db4ccadcb867d5ab0d653e39fb456fa893a027bf1b5c9da2d3",
-    "./index.html": "ae4e87346fbe88db4ccadcb867d5ab0d653e39fb456fa893a027bf1b5c9da2d3",
-    "./manifest.json": "4a83238126fba26c056cefb3b5ba5a83cac8cfd5337fbe612481571140345e60",
+    "./": "182ca555dc637e9ac9601a8c5f58fdfb2e8b696db2b85a9c66edfe9531ddfa36",
+    "./index.html": "182ca555dc637e9ac9601a8c5f58fdfb2e8b696db2b85a9c66edfe9531ddfa36",
+    "./manifest.json": "45d32e3873d74dc0510a4453aa542939321e8cd87f6507412fcc94f6697ae477",
     "./admin.html": "34ff0fb8d1cc7c3022e23912f5d54734933b866024e622ae7ff3da9fdc7407c1",
     "./reset-password.html": "2fa2b24db72ae71bb521a3df200444593aa4bab6b058fa097d4ae591dc0162d3",
     "./offline.html": "240151abda90240b96dd68d092e68580fae974e473cff244c06e5fce410d85bf",
@@ -21,8 +21,8 @@
     "./src/limo-motion.css": "ecd211c09b6aa81be26259c899adf6034b60085070323d3ea96a103d691af47e",
     "./favicon.svg": "b02da78bd219ab0497097a8bcb66648073c029c8b2b36521bc454d4cea052198",
     "./logo.svg": "b02da78bd219ab0497097a8bcb66648073c029c8b2b36521bc454d4cea052198",
-    "./src/limo-core.js?build=22243-voice-orb-polish-r1": "2ae299c53be2a8f6ae1bb5c41127d7df4eba81f9de41053581983efd72289b77",
-    "./src/limo-persian-tts.js?build=22243-voice-orb-polish-r1": "300691cdc06f9545a05f9cf4bd9fb56310bb5b698e152b724a456c381bbfc777",
-    "./src/limo-persian-tts-worker.js?build=22243-voice-orb-polish-r1": "3656bbebae2facfe4a15c8d706f207a5ca0ef22fa31de422bb2fe754196f58ba"
+    "./src/limo-core.js?build=22400-limo-voice-stability-r1": "3c24d9f6b23c78afa5a35cd89fe9b46ac88e643e3e2aa009b774c368b45f4821",
+    "./src/limo-persian-tts.js?build=22400-limo-voice-stability-r1": "362822b2c444c9a1bdfe67cfeb1676f0ca58ca99bfa5a49cb8c25ffa05d41d8b",
+    "./src/limo-persian-tts-worker.js?build=22400-limo-voice-stability-r1": "40e5a7ce92ed142a8938995ca8f7c8c3b01a42b3465bf5122959c9441ede4d8e"
   }
 }
