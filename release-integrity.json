@@ -5,7 +5,7 @@
   "files": {
     "./": "6eeb2be7e1ce9351f21b33e8e995437cf9454aa1ac670b2888b7286bbc27d1ad",
     "./index.html": "6eeb2be7e1ce9351f21b33e8e995437cf9454aa1ac670b2888b7286bbc27d1ad",
-    "./src/limo-core.js?build=22241-voice-download-consent-r1": "2c56448da0c20ea4bbc237774dffa4517b5a81f2fbeca22aeb7ffb9181e97479",
+    "./src/limo-core.js?build=22241-voice-download-consent-r1": "49009e668f300852641e31cb0c48fd4c5ba8974488a94d4e591c1537245513fb",
     "./src/limo-persian-tts.js?build=22241-voice-download-consent-r1": "c3404cb91e391e48a5a5e2f41ab4d55aaf64ba3b7f11019ffe7b2adce6f96b6c",
     "./src/limo-persian-tts-worker.js?build=22241-voice-download-consent-r1": "a12a7376d1a62fe16e810c8f0bdd9b0670a72788ef851e77d0044b531bd11594",
     "./manifest.json": "4a83238126fba26c056cefb3b5ba5a83cac8cfd5337fbe612481571140345e60",

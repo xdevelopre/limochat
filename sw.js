@@ -1,5 +1,5 @@
 const RELEASE_BUILD_ID = '22241-voice-download-consent-r1';
-const RELEASE_INTEGRITY_SHA256 = 'b51c2f6abcf024fae72117e20660f490d8599c3d05a6dfc2b61610db92acf965';
+const RELEASE_INTEGRITY_SHA256 = '488fb6c1790d8c05086e6dff33b8a109f55f1edb68bbe9a82be6f8a08cc9a16d';
 const CACHE_NAME = 'limo-chat-v2.22.41-limo-voice-cache-safe-r1';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
