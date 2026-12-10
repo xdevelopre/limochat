@@ -1,5 +1,5 @@
 // Limo Chat local Persian TTS bridge. Model assets are fetched once and cached in this browser.
-const WORKER_URL = new URL('./limo-persian-tts-worker.js?build=22242-limo-voice-refine-r1', import.meta.url);
+const WORKER_URL = new URL('./limo-persian-tts-worker.js?build=22243-voice-orb-polish-r1', import.meta.url);
 let worker = null;
 let sequence = 0;
 let activeId = null;
@@ -9,6 +9,9 @@ let nextPlayTime = 0;
 let isSpeaking = false;
 let prepareTask = null;
 const activeSources = new Set();
+let voiceAnalyser = null;
+let voiceMeterFrame = 0;
+let voiceMeterIdleFrames = 0;
 const MODEL_CACHE_NAME = "limo-persian-tts-v1-cfc21c2f";
 const MODEL_ASSET_ROOT = "https://raw.githubusercontent.com/mallahyari/tiny-ava/cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf/demo/assets/";
 const MODEL_ASSETS = [
@@ -34,6 +37,37 @@ function getAudioContext() {
     nextPlayTime = audioContext.currentTime;
   }
   return audioContext;
+}
+function ensureVoiceAnalyser(context) {
+  if (voiceAnalyser && voiceAnalyser.context === context) return voiceAnalyser;
+  voiceAnalyser = context.createAnalyser();
+  voiceAnalyser.fftSize = 256;
+  voiceAnalyser.smoothingTimeConstant = 0.78;
+  voiceAnalyser.connect(context.destination);
+  return voiceAnalyser;
+}
+function resetVoiceEnergy() {
+  const orb = document.getElementById('limo-ai-assistant-orb');
+  if (orb) { orb.style.setProperty('--voice-scale', '1'); orb.style.setProperty('--voice-opacity', '.58'); }
+}
+function updateVoiceEnergy() {
+  if (!voiceAnalyser) { voiceMeterFrame = 0; return; }
+  const values = new Uint8Array(voiceAnalyser.fftSize);
+  voiceAnalyser.getByteTimeDomainData(values);
+  let sum = 0;
+  for (let i = 0; i < values.length; i++) { const sample = (values[i] - 128) / 128; sum += sample * sample; }
+  const rms = Math.sqrt(sum / values.length);
+  const energy = Math.max(0, Math.min(1, rms * 4.2));
+  const orb = document.getElementById('limo-ai-assistant-orb');
+  if (orb) { orb.style.setProperty('--voice-scale', (1 + energy * .18).toFixed(3)); orb.style.setProperty('--voice-opacity', (.5 + energy * .48).toFixed(3)); }
+  if (activeSources.size === 0 && energy < .012) voiceMeterIdleFrames++; else voiceMeterIdleFrames = 0;
+  if (voiceMeterIdleFrames > 10) { voiceMeterFrame = 0; voiceMeterIdleFrames = 0; resetVoiceEnergy(); return; }
+  voiceMeterFrame = window.requestAnimationFrame(updateVoiceEnergy);
+}
+function startVoiceEnergyMeter() {
+  if (voiceMeterFrame || !voiceAnalyser) return;
+  voiceMeterIdleFrames = 0;
+  voiceMeterFrame = window.requestAnimationFrame(updateVoiceEnergy);
 }
 
 export function unlock() {
@@ -71,6 +105,7 @@ function stopSources(request) {
     activeSources.delete(source);
   }
   if (request) request.sources.clear();
+  if (activeSources.size === 0) { voiceMeterIdleFrames = 11; if (voiceMeterFrame) { window.cancelAnimationFrame(voiceMeterFrame); voiceMeterFrame = 0; } resetVoiceEnergy(); }
 }
 
 function resolveWhenFinished(request) {
@@ -107,7 +142,7 @@ function queueChunk(request, message) {
   buffer.getChannelData(0).set(samples);
   const source = context.createBufferSource();
   source.buffer = buffer;
-  source.connect(context.destination);
+  source.connect(ensureVoiceAnalyser(context));
   const now = context.currentTime;
   const startAt = Math.max(now + 0.015, nextPlayTime);
   source.start(startAt);
@@ -115,6 +150,7 @@ function queueChunk(request, message) {
   request.sourceCount++;
   request.sources.add(source);
   activeSources.add(source);
+  startVoiceEnergyMeter();
   source.onended = () => {
     request.sources.delete(source);
     activeSources.delete(source);
