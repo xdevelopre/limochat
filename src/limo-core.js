@@ -199,7 +199,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.30', buildId: '22230-ai-app-actions-r2' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.31', buildId: '22231-bale-phone-otp-r1' }) });
 window.LimoLogger = limoLogger;
 
 async function limoAIStream(messages, options = {}) {
@@ -1165,13 +1165,18 @@ window.cancelComposerPointer = () => {
 window.updateComposerActionButton?.();
 window.toggleAuthMode = () => {
   isLoginMode = !isLoginMode;
+  window.resetLimoBalePhoneChallenge?.();
   $('auth-title').textContent = isLoginMode ? 'ورود به لیمو چت' : 'ساخت حساب جدید';
-  $('auth-sub').textContent = isLoginMode ? 'با آیدی لیموچت و رمز عبور وارد شوید.' : 'یک آیدی و رمز عبور امن انتخاب کنید.';
-  $('auth-submit').textContent = isLoginMode ? 'ورود' : 'ساخت حساب';
+  $('auth-sub').textContent = isLoginMode ? 'با آیدی لیموچت و رمز عبور وارد شوید.' : 'ابتدا شماره تلفن را با ربات بله تأیید کن.';
+  $('auth-submit').textContent = isLoginMode ? 'ورود' : 'دریافت کد تأیید در بله';
   $('auth-switch-text').innerHTML = isLoginMode ? 'حساب ندارید؟ <b>ثبت‌نام کنید</b>' : 'حساب دارید؟ <b>وارد شوید</b>';
   $('auth-password').autocomplete = isLoginMode ? 'current-password' : 'new-password';
   $('auth-title').dataset.mode = isLoginMode ? 'login' : 'register';
+  const phoneField=$('auth-phone-field'),google=$('google-auth-button');
+  if(phoneField)phoneField.hidden=isLoginMode;
+  if(google)google.hidden=!isLoginMode;
   window.applyAuthLocale?.();
+  if(!isLoginMode&&$('auth-submit'))$('auth-submit').textContent='دریافت کد تأیید در بله';
 };
 window.autoResizeMessageInput = element => {
   if (!element) return;
@@ -2570,14 +2575,134 @@ window.linkGoogleIdentity = async () => {
   showToast('اتصال Google به حساب موجود فعلاً غیرفعال است؛ ابتدا ورود مستقل Google را فعال کنید.');
 };
 
+let limoBalePhoneChallenge = null;
+let limoBalePhonePollTimer = null;
+let limoBalePhonePollBusy = false;
+function limoAuthLanguageText(fa,en,ar) {
+  const lang=document.documentElement.lang||'fa';
+  return lang==='en'?en:lang==='ar'?ar:fa;
+}
+function limoNormalizePhoneInput(value) {
+  return String(value||'').trim()
+    .replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[\s().-]/g,'');
+}
+async function invokeLimoBalePhoneAuth(body) {
+  const {data,error}=await supabase.functions.invoke('limo-bale-phone-auth',{body});
+  if(error){
+    let detail='';
+    try{const response=error.context;if(response?.clone)detail=String((await response.clone().json())?.error||'');}catch(_){}
+    throw new Error(detail||error.message||'ارتباط با سرویس تأیید شماره برقرار نشد.');
+  }
+  if(!data?.success)throw new Error(data?.error||'تأیید شماره انجام نشد.');
+  return data;
+}
+function stopLimoBalePhonePolling() {
+  if(limoBalePhonePollTimer){clearInterval(limoBalePhonePollTimer);limoBalePhonePollTimer=null;}
+  limoBalePhonePollBusy=false;
+}
+window.resetLimoBalePhoneChallenge = () => {
+  stopLimoBalePhonePolling();
+  limoBalePhoneChallenge=null;
+  const step=$('auth-bale-otp-step');if(step)step.hidden=true;
+  const code=$('auth-bale-connect-code');if(code)code.textContent='';
+  const otp=$('auth-bale-otp');if(otp)otp.value='';
+  const verify=$('auth-bale-verify');if(verify)verify.disabled=true;
+};
+function setLimoBalePhoneStatus(key) {
+  const status=$('auth-bale-otp-status');if(!status)return;
+  const messages={
+    starting:['در حال اتصال امن به ربات بله…','Connecting securely to the Bale bot…','جارٍ الاتصال الآمن بروبوت بله…'],
+    created:['کد اتصال را در گفتگوی ربات بله بفرست و سپس شماره خودت را با دکمه اشتراک‌گذاری ارسال کن.','Send the connection code to the Bale bot, then share your own phone number using its button.','أرسل رمز الاتصال إلى روبوت بله ثم شارك رقم هاتفك باستخدام الزر.'],
+    awaiting_contact:['ربات باز شد؛ اکنون دکمه «اشتراک‌گذاری شماره تلفن من» را در بله لمس کن.','The bot is connected. Tap “Share my phone number” in Bale.','تم الاتصال بالروبوت. اضغط «مشاركة رقم هاتفي» في بله.'],
+    sending_code:['شماره تأیید شد؛ ربات در حال ارسال کد است…','Your number is matched. The bot is sending your code…','تمت مطابقة الرقم. الروبوت يرسل الرمز…'],
+    otp_sent:['کد ۶ رقمی به گفتگوی بله ارسال شد. آن را اینجا وارد کن؛ کد ۵ دقیقه اعتبار دارد.','A 6-digit code was sent to your Bale chat. Enter it here; it expires in 5 minutes.','تم إرسال رمز من 6 أرقام إلى محادثة بله. أدخله هنا؛ تنتهي صلاحيته خلال 5 دقائق.'],
+    verified:['شماره با موفقیت تأیید شد؛ حساب در حال ساخته‌شدن است…','Phone verified. Creating your account…','تم التحقق من الرقم. جارٍ إنشاء حسابك…'],
+    expired:['مهلت کد تمام شده است. دوباره درخواست کد بده.','The verification expired. Request a new code.','انتهت صلاحية التحقق. اطلب رمزاً جديداً.'],
+    failed:['ارسال کد انجام نشد. دوباره ثبت‌نام را آغاز کن.','The code could not be sent. Start registration again.','تعذر إرسال الرمز. ابدأ التسجيل من جديد.']
+  };
+  status.textContent=(messages[key]||messages.created)[document.documentElement.lang==='en'?1:document.documentElement.lang==='ar'?2:0];
+}
+async function pollLimoBalePhoneStatus() {
+  if(!limoBalePhoneChallenge||limoBalePhonePollBusy||limoBalePhoneChallenge.verified)return;
+  limoBalePhonePollBusy=true;
+  try{
+    const result=await invokeLimoBalePhoneAuth({action:'status',challenge_id:limoBalePhoneChallenge.challengeId,poll_token:limoBalePhoneChallenge.pollToken});
+    const state=String(result.status||'');
+    if(['created','awaiting_contact','sending_code'].includes(state))setLimoBalePhoneStatus(state);
+    else if(state==='otp_sent'){
+      setLimoBalePhoneStatus('otp_sent');
+      if($('auth-bale-verify'))$('auth-bale-verify').disabled=false;
+    }else if(state==='verified'){
+      limoBalePhoneChallenge.verified=true;stopLimoBalePhonePolling();setLimoBalePhoneStatus('verified');
+    }else if(state==='expired'||state==='failed'){
+      stopLimoBalePhonePolling();setLimoBalePhoneStatus(state);
+    }
+  }catch(error){console.warn('Bale phone challenge status:',error);}
+  finally{limoBalePhonePollBusy=false;}
+}
+async function startLimoBalePhoneChallenge(username) {
+  const phone=limoNormalizePhoneInput($('auth-phone')?.value);
+  if(!/^\+[1-9]\d{7,14}$/.test(phone)){
+    throw new Error(limoAuthLanguageText(
+      'شماره را با پیش‌شماره کشور وارد کن؛ نمونه: +98912xxxxxxx',
+      'Enter the phone number in international format, e.g. +98912xxxxxxx.',
+      'أدخل رقم الهاتف بالصيغة الدولية، مثال: +98912xxxxxxx.'
+    ));
+  }
+  setLimoBalePhoneStatus('starting');
+  const result=await invokeLimoBalePhoneAuth({action:'start',phone_e164:phone,username});
+  limoBalePhoneChallenge={challengeId:result.challenge_id,pollToken:result.poll_token,phone,username,verified:false};
+  const step=$('auth-bale-otp-step');if(step)step.hidden=false;
+  if($('auth-bale-connect-code'))$('auth-bale-connect-code').textContent=result.connect_code||'';
+  const link=$('auth-bale-open-bot');
+  if(link){
+    link.href=result.bot_url||'#';
+    link.textContent=result.bot_username?'@'+result.bot_username:'باز کردن ربات بله';
+    link.setAttribute('aria-label','باز کردن ربات بله برای تأیید شماره');
+  }
+  if($('auth-bale-verify'))$('auth-bale-verify').disabled=true;
+  setLimoBalePhoneStatus('created');
+  await pollLimoBalePhoneStatus();
+  if(!limoBalePhonePollTimer)limoBalePhonePollTimer=setInterval(()=>void pollLimoBalePhoneStatus(),2500);
+}
+window.verifyLimoBalePhoneCode = async () => {
+  if(!limoBalePhoneChallenge)return showToast('ابتدا درخواست کد تأیید بده.');
+  const code=limoNormalizePhoneInput($('auth-bale-otp')?.value).replace(/^\+/,'');
+  if(!/^\d{6}$/.test(code))return showToast('کد تأیید باید دقیقاً ۶ رقم باشد.');
+  const button=$('auth-bale-verify');
+  if(button){button.disabled=true;button.textContent='در حال بررسی…';}
+  try{
+    const result=await invokeLimoBalePhoneAuth({
+      action:'verify',challenge_id:limoBalePhoneChallenge.challengeId,
+      poll_token:limoBalePhoneChallenge.pollToken,code
+    });
+    if(!result.verified)throw new Error('کد تأیید معتبر نیست.');
+    limoBalePhoneChallenge.verified=true;stopLimoBalePhonePolling();setLimoBalePhoneStatus('verified');
+    await window.handleAuth();
+  }catch(error){
+    showToast(error?.message||'بررسی کد انجام نشد.');
+    if(button)button.disabled=false;
+  }finally{if(button)button.textContent='تأیید کد و ساخت حساب';}
+};
+
 window.handleAuth = async () => {
   const username = normalizeUsername($('auth-username').value);
   const password = $('auth-password').value;
   const button = $('auth-submit');
   if (!/^[a-z0-9_.]{3,24}$/.test(username)) return showToast('آیدی باید ۳ تا ۲۴ حرف انگلیسی، عدد یا _ و . باشد');
   if (password.length < 6) return showToast('رمز عبور باید حداقل ۶ کاراکتر باشد');
-  button.disabled = true; button.textContent = isLoginMode ? 'در حال ورود...' : 'در حال ساخت حساب...';
+  button.disabled = true; button.textContent = isLoginMode ? 'در حال ورود...' : 'در حال آماده‌سازی ثبت‌نام...';
   try {
+    if (!isLoginMode && (!limoBalePhoneChallenge || limoBalePhoneChallenge.username !== username || limoBalePhoneChallenge.phone !== limoNormalizePhoneInput($('auth-phone')?.value))) {
+      window.resetLimoBalePhoneChallenge();
+      await startLimoBalePhoneChallenge(username);
+      return;
+    }
+    if (!isLoginMode && !limoBalePhoneChallenge?.verified) {
+      throw new Error('ابتدا کد ارسال‌شده در گفتگوی ربات بله را وارد و تأیید کن.');
+    }
     if (isLoginMode) {
       const { data, error } = await supabase.auth.signInWithPassword({ email: userEmail(username), password });
       if (error) throw error;
@@ -2591,14 +2716,16 @@ window.handleAuth = async () => {
     } else {
       const { data, error } = await supabase.auth.signUp({
         email: userEmail(username), password,
-        options: { data: { username, display_name: username } }
+        options: { data: { username, display_name: username, phone_challenge_id: limoBalePhoneChallenge.challengeId } }
       });
       if (error) throw error;
       if (data.session) {
         const ready = await applySession(data.session);
         if (ready && currentUserData) showToast('حساب شما ساخته شد');
+        window.resetLimoBalePhoneChallenge();
         // خطای پروفایل قبلاً با علت دقیق نمایش داده شده است.
       } else {
+        window.resetLimoBalePhoneChallenge();
         showToast('حساب ثبت شد اما نشست فعال نشد. تنظیمات تأیید حساب را بررسی کنید و سپس وارد شوید.');
       }
     }
@@ -2623,8 +2750,17 @@ window.handleAuth = async () => {
       : 'پاسخ سرور ثبت‌نام دریافت نشد؛ وضعیت ثبت‌نام مشخص نیست. پیش از تلاش دوباره، آیدی را بررسی کنید.');
     else if (status >= 500) showToast('سرویس ورود و ثبت‌نام موقتاً پاسخ‌گو نیست؛ کمی بعد دوباره تلاش کنید.');
     else showToast('ورود یا ساخت حساب انجام نشد: ' + (error?.message || 'خطای نامشخص'));
-  } finally { button.disabled = false; button.textContent = isLoginMode ? 'ورود' : 'ساخت حساب'; }
+  } finally {
+    button.disabled = false;
+    button.textContent = isLoginMode ? 'ورود' : (limoBalePhoneChallenge?.verified ? 'ساخت حساب' : limoBalePhoneChallenge ? 'در انتظار تأیید کد بله' : 'دریافت کد تأیید در بله');
+  }
 };
+$('auth-phone')?.addEventListener('input',()=>{
+  if(limoBalePhoneChallenge&&limoNormalizePhoneInput($('auth-phone')?.value)!==limoBalePhoneChallenge.phone)window.resetLimoBalePhoneChallenge();
+});
+$('auth-username')?.addEventListener('input',()=>{
+  if(limoBalePhoneChallenge&&normalizeUsername($('auth-username')?.value)!==limoBalePhoneChallenge.username)window.resetLimoBalePhoneChallenge();
+});
 window.logout = async () => {
   if (!confirm('از حساب کاربری خارج می‌شوید؟')) return;
   await revokeCurrentDeviceSession();
