@@ -511,7 +511,7 @@ async function loadLimoAssistantLocalTTSModule(){
   if(limoAssistantLocalTTSModule)return limoAssistantLocalTTSModule;
   if(!limoAssistantLocalTTSPromise){
     limoAssistantLocalTTSPromise=import('./limo-persian-tts.js?build=22241-voice-download-consent-r1').then(module=>{
-      if(!module||typeof module.speak!=='function'||typeof module.unlock!=='function'||typeof module.stop!=='function')throw new Error('ماژول گفتار فارسی داخلی ناقص است.');
+      if(!module||typeof module.speak!=='function'||typeof module.unlock!=='function'||typeof module.stop!=='function'||typeof module.checkCache!=='function'||typeof module.prepare!=='function')throw new Error('ماژول گفتار فارسی داخلی ناقص است.');
       limoAssistantLocalTTSModule=module;return module;
     }).catch(error=>{limoAssistantLocalTTSPromise=null;throw error;});
   }

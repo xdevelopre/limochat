@@ -382,7 +382,7 @@ check('2.17.5 visible Settings version is current while document title is brand-
 
 check('2.17.6 mobile app shell fills the viewport without the 520px desktop cap',app.includes('@media(max-width:699px){html,body{width:100%;min-width:0;max-width:100%;overflow:hidden}')&&app.includes('#app{width:100%;max-width:none;min-width:0;height:100dvh;height:100svh;min-height:100%;border:0;border-radius:0;box-shadow:none}'));
 check('2.17.6 malformed literal backslash-n before head close is removed',!app.includes('content="strict-origin-when-cross-origin">\\n</head>'));
-check('2.22.40 settings version was incremented while browser title stayed LimoChat',app.includes('<title>LimoChat</title>')&&app.includes('name="limo-version" content="2.22.40"'));
+check('2.22.41 settings version was incremented while browser title stayed LimoChat',app.includes('<title>LimoChat</title>')&&app.includes('name="limo-version" content="2.22.41"'));
 check('2.17.6 service worker uses fresh full-screen fix cache keys',sw.includes('limo-chat-v2.22.35-auth-fallback-r1')&&sw.includes('limo-static-v1'));
 
 
@@ -936,7 +936,7 @@ const voiceConsentSw=read('sw.js');
 check('2.22.41 local voice model requires explicit consent before loading or downloading',voiceConsentCore.includes('inspectLimoAssistantVoiceModel()')&&voiceConsentCore.includes('شروع بارگیری')&&voiceConsentCore.includes('مایل به بارگیری دستیار صوتی هستید؟')&&voiceConsentCore.includes('if(!limoAssistantVoiceModelReady){void inspectLimoAssistantVoiceModel();return;}'));
 check('2.22.41 voice download dialog exposes an accessible progress bar with live percentage',voiceConsentCore.includes('limo-ai-voice-download-bar')&&voiceConsentCore.includes('setLimoAssistantVoiceDownloadProgress')&&read('index.html').includes('.limo-ai-voice-download-track>span'));
 check('2.22.41 voice model downloader reports progress and waits for each model file to be persisted',voiceConsentBridge.includes('export function prepare(options = {})')&&voiceConsentBridge.includes('export async function checkCache()')&&voiceConsentWorker.includes('await store.put(url, new Response(out))')&&voiceConsentWorker.includes('sizeHint'));
-check('2.22.41 voice model cache remains separate and is excluded from app release cleanup',voiceConsentWorker.includes('limo-persian-tts-v1-cfc21c2f')&&voiceConsentSw.includes("key.startsWith('limo-chat-v')")&&!voiceConsentSw.includes("caches.delete('limo-persian-tts-v1-cfc21c2f')"));
+check('2.22.41 voice model storage namespace stays outside application release maintenance',voiceConsentWorker.includes('limo-persian-tts-v1-cfc21c2f')&&voiceConsentSw.includes("key.startsWith('limo-chat-v')")&&!voiceConsentSw.includes("caches.delete('limo-persian-tts-v1-cfc21c2f')"));
 
 const report = `LimoChat 2.22.41 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
