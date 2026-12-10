@@ -67,6 +67,7 @@ let g2pEncSess = null, g2pDecSess = null, ttsSess = null, enLex = null;
 const phonemeSentenceCache = new Map();
 let cancelledId = -1;
 let downloadController = null;
+let loadTask = null;
 
 function sendStatus(text, progress = null) {
   postMessage({ type: "status", text, progress });
@@ -130,6 +131,12 @@ async function fetchBytes(url, label, baseP, spanP, signal) {
 }
 
 async function loadAll() {
+  if (loadTask) return loadTask;
+  loadTask = loadAllInternal();
+  try { await loadTask; }
+  finally { loadTask = null; }
+}
+async function loadAllInternal() {
   if (ttsSess && g2pEncSess && g2pDecSess && enLex) {
     postMessage({ type: "ready" });
     return;
@@ -170,16 +177,25 @@ function normalizeText(text) {
 }
 
 function splitSentences(text) {
-  const cleaned = text.replace(/[\s\ufeff]+/g, " ").trim();
+  const cleaned = text.replace(/[\\s\\ufeff]+/g, " ").trim();
   if (!cleaned) return [];
-  const raw = cleaned.split(/(?<=[.!؟?…]["')\]»]?)\s+/).map(s => s.trim()).filter(s => /[\p{L}\p{N}]/u.test(s));
-  // Split long sentences (> 95 chars) at commas/semicolons so first audio streams in ~120ms!
+  const raw = cleaned.split(/(?<=[.!؟?…]["')\\]»]?)\\s+/).map(s => s.trim()).filter(s => /[\\p{L}\\p{N}]/u.test(s));
+  // Shorter clauses reduce perceived time-to-first-audio on mobile CPUs.
+  const target = 58;
   const out = [];
-  for (const s of raw) {
-    if (s.length <= 95) { out.push(s); continue; }
-    const clauses = s.split(/(?<=[،,؛;:—])\s+/).map(c => c.trim()).filter(c => /[\p{L}\p{N}]/u.test(c));
-    if (clauses.length > 1) out.push(...clauses);
-    else out.push(s);
+  for (const sentence of raw) {
+    if (sentence.length <= target) { out.push(sentence); continue; }
+    const clauses = sentence.split(/(?<=[،,؛;:—])\\s+/).map(c => c.trim()).filter(c => /[\\p{L}\\p{N}]/u.test(c));
+    for (const clause of clauses.length > 1 ? clauses : [sentence]) {
+      if (clause.length <= target) { out.push(clause); continue; }
+      let part = '';
+      for (const word of clause.split(/\\s+/)) {
+        const next = part ? part + ' ' + word : word;
+        if (part && next.length > target) { out.push(part); part = word; }
+        else part = next;
+      }
+      if (part) out.push(part);
+    }
   }
   return out;
 }
