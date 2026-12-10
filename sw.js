@@ -1,9 +1,9 @@
-const CACHE_NAME = 'limo-chat-v2.22.31-bale-phone-otp-r2';
+const CACHE_NAME = 'limo-chat-v2.22.32-bale-deeplink-r3';
 // Release 2.22.30 r2: add profile and avatar-picker actions; keep private content out of persistent assistant history.
 // Browser smoke suite now waits for auth bootstrap and accepts protected ad data only when a session exists.
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22231-bale-phone-otp-r2';
+const CORE_ENTRY = './src/limo-core.js?build=22232-bale-deeplink-r3';
 const CORE_URL = new URL(CORE_ENTRY, self.registration.scope).href;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
