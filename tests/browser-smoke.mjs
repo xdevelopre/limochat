@@ -85,12 +85,14 @@ try {
         version: document.querySelector('meta[name="limo-version"]')?.content || '',
         welcomeActive: !!document.querySelector('#screen-welcome.active'),
         splashActive: !!document.querySelector('#screen-splash.active'),
-        assistantActionCount: Array.isArray(window.LimoAssistantActions?.supportedActions) ? window.LimoAssistantActions.supportedActions.length : 0
+        assistantActionCount: Array.isArray(window.LimoAssistantActions?.supportedActions) ? window.LimoAssistantActions.supportedActions.length : 0,
+        assistantHasAvatarPicker: !!window.LimoAssistantActions?.supportedActions?.includes('open_avatar_picker')
       }));
       check('application core and Supabase Auth finish booting', boot.ready && boot.core && boot.auth, JSON.stringify(boot));
       check('welcome screen is reachable after startup', welcomeReached && boot.welcomeActive, JSON.stringify({...boot,welcomeReached}));
       check('release meta is present', boot.version === expectedRelease, boot.version);
       check('Limo AI action router is available after the app core boots', boot.assistantActionCount >= 25, String(boot.assistantActionCount));
+      check('Limo AI exposes the profile photo picker action', boot.assistantHasAvatarPicker, String(boot.assistantHasAvatarPicker));
       const actionGuards = await page.evaluate(async () => {
         const registry = window.LimoAssistantActions;
         let unknownRejected = false;
