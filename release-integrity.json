@@ -1,10 +1,10 @@
 {
-  "release": "2.22.41",
-  "buildId": "22241-voice-download-consent-r1",
+  "release": "2.22.42",
+  "buildId": "22242-limo-voice-refine-r1",
   "algorithm": "SHA-256",
   "files": {
-    "./": "06ff94b9fc32a1fb855183122fbac4fc1f7ef19c7259073eb4eaee2bcd3bdda6",
-    "./index.html": "06ff94b9fc32a1fb855183122fbac4fc1f7ef19c7259073eb4eaee2bcd3bdda6",
+    "./": "18ef333e9f48aeffd1aa1d469373db37e4d92a1bc693384e31aee7ecc4bbafaf",
+    "./index.html": "18ef333e9f48aeffd1aa1d469373db37e4d92a1bc693384e31aee7ecc4bbafaf",
     "./src/limo-core.js?build=22241-voice-download-consent-r1": "49009e668f300852641e31cb0c48fd4c5ba8974488a94d4e591c1537245513fb",
     "./src/limo-persian-tts.js?build=22241-voice-download-consent-r1": "c3404cb91e391e48a5a5e2f41ab4d55aaf64ba3b7f11019ffe7b2adce6f96b6c",
     "./src/limo-persian-tts-worker.js?build=22241-voice-download-consent-r1": "a12a7376d1a62fe16e810c8f0bdd9b0670a72788ef851e77d0044b531bd11594",
@@ -23,6 +23,9 @@
     "./src/limo-life-dashboard.css?build=22203-profile-space": "77947cb7f8e8e4dde76470225eda12c97c1e77271ec7daa51652623d87ee501e",
     "./src/limo-motion.css": "ecd211c09b6aa81be26259c899adf6034b60085070323d3ea96a103d691af47e",
     "./favicon.svg": "b02da78bd219ab0497097a8bcb66648073c029c8b2b36521bc454d4cea052198",
-    "./logo.svg": "b02da78bd219ab0497097a8bcb66648073c029c8b2b36521bc454d4cea052198"
+    "./logo.svg": "b02da78bd219ab0497097a8bcb66648073c029c8b2b36521bc454d4cea052198",
+    "./src/limo-core.js?build=22242-limo-voice-refine-r1": "7428a845f6d743ff7d8fbe488842bc6164923dde392fff677844427b4a12b351",
+    "./src/limo-persian-tts.js?build=22242-limo-voice-refine-r1": "31fe825c6cea170318eaf73c471a3dd6b976fcdb6ad5c38a4db9317ae93b05c9",
+    "./src/limo-persian-tts-worker.js?build=22242-limo-voice-refine-r1": "c1ae7fcec601199f477235fcab6e22c95604d92ffd502e28003f8f27b570b1ce"
   }
 }
