@@ -3,8 +3,8 @@
   "buildId": "22242-limo-voice-refine-r1",
   "algorithm": "SHA-256",
   "files": {
-    "./": "733cee7a6a35f6d68fa60e19698c586d249967d601e599ed8c06f2bcc77a6c46",
-    "./index.html": "733cee7a6a35f6d68fa60e19698c586d249967d601e599ed8c06f2bcc77a6c46",
+    "./": "4734ddb5ec096a78976ed63d6b6ddbe8da031877184dd36d54ce98ae56e3f5b2",
+    "./index.html": "4734ddb5ec096a78976ed63d6b6ddbe8da031877184dd36d54ce98ae56e3f5b2",
     "./src/limo-core.js?build=22241-voice-download-consent-r1": "49009e668f300852641e31cb0c48fd4c5ba8974488a94d4e591c1537245513fb",
     "./src/limo-persian-tts.js?build=22241-voice-download-consent-r1": "c3404cb91e391e48a5a5e2f41ab4d55aaf64ba3b7f11019ffe7b2adce6f96b6c",
     "./src/limo-persian-tts-worker.js?build=22241-voice-download-consent-r1": "a12a7376d1a62fe16e810c8f0bdd9b0670a72788ef851e77d0044b531bd11594",
@@ -25,7 +25,7 @@
     "./favicon.svg": "b02da78bd219ab0497097a8bcb66648073c029c8b2b36521bc454d4cea052198",
     "./logo.svg": "b02da78bd219ab0497097a8bcb66648073c029c8b2b36521bc454d4cea052198",
     "./src/limo-core.js?build=22242-limo-voice-refine-r1": "8197b40f761a3b551ca31bb2f079baaa27b679a927ac68c3ca83c7d94f2b05fc",
-    "./src/limo-persian-tts.js?build=22242-limo-voice-refine-r1": "6a383bc7c6defd6b3e1ebed3ed76d57ed8c67b8ec7a5813df75b5119746353e8",
-    "./src/limo-persian-tts-worker.js?build=22242-limo-voice-refine-r1": "ea4097a6762add943674e280d5faede05ee212be094da0ec727da495080da6e4"
+    "./src/limo-persian-tts.js?build=22242-limo-voice-refine-r1": "82b25e4af77b932cd221a42a8abad3587ec5ed339d947bf06facbce794bad4ed",
+    "./src/limo-persian-tts-worker.js?build=22242-limo-voice-refine-r1": "b8c01361116796cb21aca6645d4b9277a7e5e4b18ff620f80c7299953906fd1d"
   }
 }
