@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="limo-version" content="2.22.31">
+<meta name="limo-version" content="2.22.32">
 <meta name="theme-color" content="#a7ef45">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" id="limo-favicon" href="./favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://zvgpqakgaudtrxjgsrfk.supabase.co" crossorigin>
-<link rel="modulepreload" href="./src/limo-core.js?build=22231-bale-phone-otp-r2" crossorigin fetchpriority="high">
+<link rel="modulepreload" href="./src/limo-core.js?build=22232-bale-deeplink-r3" crossorigin fetchpriority="high">
 <!-- Font uses font-display:swap; do not make a large optional font compete with the critical app module. -->
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" as="style" crossorigin="anonymous" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"></noscript>
@@ -1515,7 +1515,7 @@ html[data-theme="dark"] .limo-ai-orb-status{color:#eff5ea!important;text-shadow:
 <div class="field" id="auth-phone-field" hidden><i class="fa-solid fa-mobile-screen-button"></i><input id="auth-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="شماره تلفن با پیش‌شماره کشور" dir="ltr"></div>
 <section id="auth-bale-otp-step" class="limo-bale-otp-step" hidden>
   <div class="limo-bale-otp-heading"><i class="fa-solid fa-shield-halved"></i><b id="auth-bale-otp-title">تأیید شماره با ربات بله</b></div>
-  <p id="auth-bale-otp-instructions">ربات را باز کن، کد اتصال را برایش بفرست و سپس شماره خودت را با دکمه اشتراک‌گذاری ارسال کن.</p>
+  <p id="auth-bale-otp-instructions">ربات بله را با دکمه زیر باز کن؛ کد اتصال به‌صورت خودکار برای ربات فرستاده می‌شود. سپس دکمه «اشتراک‌گذاری شماره تلفن من» را بزن. اگر اتصال خودکار انجام نشد، کد زیر را دستی برای ربات بفرست.</p>
   <div class="limo-bale-connect-code"><small id="auth-bale-connect-label">کد اتصال</small><code id="auth-bale-connect-code"></code><button type="button" class="btn outline" onclick="copyLimoBaleConnectCode()" aria-label="کپی کد اتصال"><i class="fa-regular fa-copy"></i></button></div>
   <a id="auth-bale-open-bot" class="btn outline full limo-bale-open-bot" href="#" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-telegram"></i> باز کردن ربات بله</a>
   <p id="auth-bale-otp-status" role="status" aria-live="polite">در انتظار اتصال به ربات بله…</p>
@@ -1785,7 +1785,7 @@ html[data-theme="dark"] .limo-ai-orb-status{color:#eff5ea!important;text-shadow:
 })();
 </script>
 <script src="./src/offline.js"></script>
-<script type="module" src="./src/limo-core.js?build=22231-bale-phone-otp-r2" onerror="window.__limoShowBootRecovery?.('بارگذاری هسته برنامه ناموفق شد. اتصال اینترنت را بررسی و دوباره تلاش کن.')"></script>
+<script type="module" src="./src/limo-core.js?build=22232-bale-deeplink-r3" onerror="window.__limoShowBootRecovery?.('بارگذاری هسته برنامه ناموفق شد. اتصال اینترنت را بررسی و دوباره تلاش کن.')"></script>
 
 
 
