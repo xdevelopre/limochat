@@ -195,7 +195,7 @@ check('Google OAuth never sends local file localhost as redirect',app.includes('
 check('Google login uses account selection and useful provider errors',app.includes("prompt:'select_account'")&&app.includes('Google Provider و Client ID/Secret'));
 check('account switcher UI lists stored accounts',app.includes('saved-account-list')&&app.includes('حساب‌های این دستگاه')&&app.includes('با یک لمس'));
 
-check('2.20.3 splash watchdog exposes a recovery panel and retry path when the main module is late',app.indexOf('window.__limoClearBootGuard') < app.indexOf('<script type="module" src="./src/limo-core.js?build=22231-bale-phone-otp-r2-ai-actions-r1"') && app.includes('}, 1800);') && app.includes('}, 6000);') && app.includes('function revealWelcome()') && app.includes('limo-boot-recovery') && app.includes('window.retryLimoBoot') && app.includes('window.location.reload()'));
+check('2.20.3 splash watchdog exposes a recovery panel and retry path when the main module is late',app.indexOf('window.__limoClearBootGuard') < app.indexOf('<script type="module" src="./src/limo-core.js?build=22231-bale-phone-otp-r2-ai-actions-r2"') && app.includes('}, 1800);') && app.includes('}, 6000);') && app.includes('function revealWelcome()') && app.includes('limo-boot-recovery') && app.includes('window.retryLimoBoot') && app.includes('window.location.reload()'));
 check('boot watchdog is cleared only after the main module initializes',app.includes('window.__limoClearBootGuard?.();'));
 
 check('offline shell assets are pre-cached while core and optional modules cache on demand',sw.includes("./offline.html")&&sw.includes("./src/offline.js")&&sw.includes("./src/limo-motion.css")&&!sw.includes("'./src/limo-core.js'")&&sw.includes('limo-core\\.js'));
@@ -422,7 +422,7 @@ check('2.17.9 optional Supabase preference and chat-state reads do not block aut
 
 
 
-check('2.17.11 main core is an external ES module with boot error recovery and no longer embedded in index',read('index.html').includes('<script type="module" src="./src/limo-core.js?build=22231-bale-phone-otp-r2-ai-actions-r1"')&&read('index.html').includes('onerror="window.__limoShowBootRecovery')&&!read('index.html').includes('<script type="module">')&&read('src/limo-core.js').length>180000);
+check('2.17.11 main core is an external ES module with boot error recovery and no longer embedded in index',read('index.html').includes('<script type="module" src="./src/limo-core.js?build=22231-bale-phone-otp-r2-ai-actions-r2"')&&read('index.html').includes('onerror="window.__limoShowBootRecovery')&&!read('index.html').includes('<script type="module">')&&read('src/limo-core.js').length>180000);
 check('2.17.11 feature bundles are not loaded during initial page startup',!read('src/limo-core.js').includes("window.ensureLimoV2().catch")&&read('src/limo-core.js').includes("window.ensureLimoV2('core')"));
 check('2.17.11 all LimoV214 page routes load workspace before roadmap and App Center wrappers',
   ['appcenter','live','decision','voice','inbox','offline','studio','reputation','shell','secure','contacts','worldplus','games','music','market','search','news','posters'].every(key => read('src/limo-core.js').includes("'"+key+"'")) &&
@@ -734,7 +734,7 @@ check('2.20.3 optional brand-logo request is deferred from critical startup',rea
 check('2.20.7 PWA, core and service-worker caches have a distinct fast-boot version',read('index.html').includes('limo-core.js?build=22231-bale-phone-otp-r2')&&read('src/limo-core.js').includes("appVersion: '2.22.31'")&&read('sw.js').includes('limo-chat-v2.22.31-bale-phone-otp-r2')&&read('sw.js').includes('limo-static-v1'));
 
 check('2.20.3 preconnect warms Supabase and all supported SDK CDNs before module evaluation',read('index.html').includes('rel="preconnect" href="https://esm.sh"')&&read('index.html').includes('rel="preconnect" href="https://cdn.jsdelivr.net"')&&read('index.html').includes('rel="preconnect" href="https://zvgpqakgaudtrxjgsrfk.supabase.co"'));
-check('2.20.3 the core module is preloaded before the HTML parser reaches the app scripts',read('index.html').includes('rel="modulepreload" href="./src/limo-core.js?build=22231-bale-phone-otp-r2-ai-actions-r1"'));
+check('2.20.3 the core module is preloaded before the HTML parser reaches the app scripts',read('index.html').includes('rel="modulepreload" href="./src/limo-core.js?build=22231-bale-phone-otp-r2-ai-actions-r2"'));
 check('2.20.3 core no longer forces the splash back after the welcome watchdog has run',!read('src/limo-core.js').includes("window.navigateTo('splash')"));
 check('2.20.3 clearing the boot watchdog also reveals welcome instead of leaving users on splash',read('index.html').includes('window.__limoClearBootGuard = function ()')&&read('index.html').includes('revealWelcome();'));
 
@@ -759,7 +759,7 @@ check('2.20.7 service worker resolves every app-shell path to an absolute URL be
 check('2.20.7 service worker pre-caches the current HTML and core module before skipWaiting',read('sw.js').includes('appCache.match(INDEX_URL)')&&read('sw.js').includes('moduleCache.match(CORE_URL)')&&read('sw.js').includes('await self.skipWaiting()'));
 check('2.20.7 failed critical app-shell caching rejects the update instead of replacing the previous worker',read('sw.js').includes('Critical Limo app shell files could not be cached')&&read('sw.js').includes('await caches.delete(CACHE_NAME)'));
 check('2.20.7 navigation and code offline fallbacks use a scope-resolved index URL',read('sw.js').includes('cache.match(INDEX_URL)')&&read('sw.js').includes('caches.match(INDEX_URL)')&&!read('sw.js').includes("cache.match('./index.html')"));
-check('2.20.7 current core and logger are included in warm-up with versioned modules stored separately',read('sw.js').includes("const CORE_ENTRY = './src/limo-core.js?build=22231-bale-phone-otp-r2-ai-actions-r1'")&&read('sw.js').includes("'./src/limo-logger.js?build=21812-logger'")&&read('sw.js').includes('const targetCache = isVersionedJs ? moduleCache : appCache'));
+check('2.20.7 current core and logger are included in warm-up with versioned modules stored separately',read('sw.js').includes("const CORE_ENTRY = './src/limo-core.js?build=22231-bale-phone-otp-r2-ai-actions-r2'")&&read('sw.js').includes("'./src/limo-logger.js?build=21812-logger'")&&read('sw.js').includes('const targetCache = isVersionedJs ? moduleCache : appCache'));
 
 check('2.20.7 service worker classifies query-versioned JavaScript by URL without fragile escaping',read('sw.js').includes("absoluteUrl.includes('.js?build=')"));
 
