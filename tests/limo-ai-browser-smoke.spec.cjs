@@ -60,7 +60,7 @@ test('Limo Chat boots in Chromium and exposes the guarded AI action registry', a
   expect(pageErrors).toEqual([]);
 });
 
-test('AI Edge Function CORS and authentication boundary are reachable', async ({ page }) => {
+test('AI Edge Function CORS preflight is reachable from the browser', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#app')).toBeVisible();
   const result = await page.evaluate(async () => {
@@ -77,6 +77,30 @@ test('AI Edge Function CORS and authentication boundary are reachable', async ({
   });
   expect(result.error || '').toBe('');
   expect(result.status).toBe(200);
+});
+
+test('AI Edge Function POST reaches the authentication boundary instead of failing at the network layer', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const client = window.LimoCore?.supabase;
+    if (!client?.supabaseUrl || !client?.supabaseKey) return { error: 'Supabase client metadata missing' };
+    try {
+      const response = await fetch(client.supabaseUrl + '/functions/v1/limo-ai', {
+        method: 'POST',
+        headers: {
+          apikey: client.supabaseKey,
+          Authorization: 'Bearer deliberately.invalid.browser-smoke-token',
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'health check' }], stream: false }),
+        cache: 'no-store'
+      });
+      return { status: response.status, body: (await response.text()).slice(0, 240) };
+    } catch (error) { return { error: error?.message || String(error) }; }
+  });
+  expect(result.error || '').toBe('');
+  expect(result.status).toBe(401);
 });
 
 test('Cloudflare Limo AI health endpoint is reachable from the browser', async ({ page }) => {
