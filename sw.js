@@ -1,12 +1,12 @@
 // register() checks and installs the worker; do not call update() before its script URL is established.
-const RELEASE_BUILD_ID = '22242-limo-voice-refine-r1';
-const RELEASE_INTEGRITY_SHA256 = '715e3a276d779e6afeaa0b1b726554d69de06dde1b4dd6428794bf25b9a0bb9a';
-const CACHE_NAME = 'limo-chat-v2.22.42-limo-voice-cache-safe-r1';
+const RELEASE_BUILD_ID = '22243-voice-orb-polish-r1';
+const RELEASE_INTEGRITY_SHA256 = 'f9c86064861a947961ea5bfacfd6a847f4372e691ae9b1e4a942539fb2046bf2';
+const CACHE_NAME = 'limo-chat-v2.22.43-voice-orb-safe-r1';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22242-limo-voice-refine-r1';
-const VOICE_ENTRY = './src/limo-persian-tts.js?build=22242-limo-voice-refine-r1';
-const VOICE_WORKER_ENTRY = './src/limo-persian-tts-worker.js?build=22242-limo-voice-refine-r1';
+const CORE_ENTRY = './src/limo-core.js?build=22243-voice-orb-polish-r1';
+const VOICE_ENTRY = './src/limo-persian-tts.js?build=22243-voice-orb-polish-r1';
+const VOICE_WORKER_ENTRY = './src/limo-persian-tts-worker.js?build=22243-voice-orb-polish-r1';
 const RELEASE_INTEGRITY_ENTRY = './release-integrity.json';
 
 async function sha256Hex(buffer) {
