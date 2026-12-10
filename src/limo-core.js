@@ -878,10 +878,10 @@ function inferLimoAssistantDirectAction(value){
   const on=/(روشن|فعال کن|فعال‌سازی|فعال سازی|enable|turn on|\bon\b)/i.test(text);
 
   if(/(پوسته|تم برنامه|theme)/i.test(text)){
-    if(/(تیره|مشکی|دارک|dark|carbon)/i.test(text))return {action:'set_theme',args:{theme:'carbon'}};
+    if(/(تیره|تاریک|مشکی|دارک|dark|carbon)/i.test(text))return {action:'set_theme',args:{theme:'carbon'}};
     if(/(روشن|سفید|لایت|light|aero)/i.test(text))return {action:'set_theme',args:{theme:'aero'}};
   }
-  if(/(رنگ برنامه|رنگ اصلی|رنگ تاکیدی|accent color)/i.test(text)){
+  if(/(رنگ|accent color)/i.test(text)){
     const hex=raw.match(/#[0-9a-f]{6}/i)?.[0];
     if(hex)return {action:'set_accent_color',args:{color:hex}};
     const colors={'سبز':'#91d832','آبی':'#18a0d8','بنفش':'#a35cf0','صورتی':'#ee5fa0','نارنجی':'#ff7a45','زرد':'#f5b21a','فیروزه ای':'#2fb3a6','فیروزه‌ای':'#2fb3a6','green':'#91d832','blue':'#18a0d8','purple':'#a35cf0','pink':'#ee5fa0','orange':'#ff7a45','yellow':'#f5b21a'};
@@ -896,13 +896,13 @@ function inferLimoAssistantDirectAction(value){
     if(/(راست به چپ|راست‌به‌چپ|\brtl\b)/i.test(text))return {action:'set_direction',args:{direction:'rtl'}};
     if(/(چپ به راست|چپ‌به‌راست|\bltr\b)/i.test(text))return {action:'set_direction',args:{direction:'ltr'}};
   }
-  if(/(قلم برنامه|فونت برنامه|نوع قلم|font family)/i.test(text)){
+  if(/(قلم|فونت|font family)/i.test(text)){
     if(/(وزیرمتن|vazirmatn)/i.test(text))return {action:'set_font_family',args:{family:'Vazirmatn'}};
     if(/tahoma|تهوما/i.test(text))return {action:'set_font_family',args:{family:'Tahoma'}};
     if(/arial/i.test(text))return {action:'set_font_family',args:{family:'Arial'}};
     if(/(system-ui|سیستم)/i.test(text))return {action:'set_font_family',args:{family:'system-ui'}};
   }
-  if(/(اندازه متن|بزرگتر کردن متن|کوچکتر کردن متن|text size|font size)/i.test(text)){
+  if(/(اندازه متن|اندازه نوشته|بزرگتر کردن متن|کوچکتر کردن متن|متن را بزرگ|متن رو بزرگ|متن را کوچک|متن رو کوچک|text size|font size)/i.test(text)){
     const percent=raw.match(/(\d{2,3})\s*(?:٪|%|درصد)/);
     const decimal=raw.match(/(?:^|\s)(0?\.\d+|1(?:\.\d+)?)(?:\s|$)/);
     let scale=percent?Number(percent[1])/100:decimal?Number(decimal[1]):null;
