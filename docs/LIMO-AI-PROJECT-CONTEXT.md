@@ -69,6 +69,7 @@ For ordinary questions, return `intent: "chat"` and fill `answer`. For an explic
 
  
 ## Bale phone verification for new registrations — 2.22.31
+- After OTP expiry or five failed attempts, the registration screen exposes a resend action. Challenge attempts and correct-code consumption use compare-and-swap updates to prevent concurrent attempts from bypassing the cap.
 - New account registration requires a phone number, a one-time connection code sent to the official Limo bot in Bale, and a six-digit OTP sent only to that same Bale private chat after the user shares their own Contact using Bale's contact-request button.
 - Supabase Edge Function limo-bale-phone-auth handles challenge creation, Bale webhook updates, OTP delivery, status polling, and verification. The browser never receives the OTP from the server and stores the short-lived poll token only in memory.
 - A database trigger on auth.users rejects direct account creation without a verified, unconsumed challenge bound to the requested Limo username and synthetic @limochat.app email. A second AFTER INSERT trigger writes the verified phone-to-user mapping only after the Auth row exists; both operations are transactional.
