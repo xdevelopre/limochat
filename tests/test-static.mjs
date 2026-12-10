@@ -941,7 +941,7 @@ check('2.22.41 voice model storage namespace stays outside application release m
 check('2.22.42 voice model download can be cancelled and keeps the independent model cache',voiceConsentCore.includes('cancelLimoAssistantVoiceDownload')&&voiceConsentCore.includes("button.textContent='لغو'")&&voiceConsentBridge.includes('cancelPrepare')&&voiceConsentWorker.includes('cancel_download')&&voiceConsentWorker.includes('signal?.aborted'));
 check('2.22.42 assistant UI uses violet-pink orb, sparkle launcher and a dark text view',read('index.html').includes('linear-gradient(135deg,#7c3aed')&&read('index.html').includes('fa-sparkles')&&read('index.html').includes('background:#0b0d12'));
 check('2.22.42 improvement collection prompt is removed from assistant UI',!voiceConsentCore.includes('مشارکت داوطلبانه برای بهبود دستیار')&&!voiceConsentCore.includes('limo-ai-improvement-optin'));
-check('2.22.42 voice assistant auto-sends only explicit messages to one unambiguous matched contact',voiceConsentCore.includes('autoSend:voiceReply===true')&&voiceConsentCore.includes('if(options.autoSend)')&&voiceConsentCore.includes('if(best.length>1)'));
+check('2.22.42 voice assistant auto-sends only explicit messages to one unambiguous matched contact',voiceConsentCore.includes('autoSend:voiceReply===true')&&voiceConsentCore.includes('if(options.autoSend)')&&voiceConsentCore.includes('if(best.length===1)')&&voiceConsentCore.includes('چند مخاطب مشابه پیدا شد'));
 
 
 const report = `LimoChat 2.22.41 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
