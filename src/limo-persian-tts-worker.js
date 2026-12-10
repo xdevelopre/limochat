@@ -237,20 +237,26 @@ function normalizeText(text) {
 }
 
 function splitSentences(text) {
-  const cleaned = text.replace(/[\\s\\ufeff]+/g, " ").trim();
+  const cleaned = String(text || "").replace(/[\s\uFEFF]+/g, " ").trim();
   if (!cleaned) return [];
-  const raw = cleaned.split(/(?<=[.!؟?…]["')\\]»]?)\\s+/).map(s => s.trim()).filter(s => /[\\p{L}\\p{N}]/u.test(s));
+  const raw = cleaned
+    .split(/(?<=[.!؟?…])\s+/)
+    .map(sentence => sentence.trim())
+    .filter(sentence => /[\p{L}\p{N}]/u.test(sentence));
   // Shorter clauses reduce perceived time-to-first-audio on mobile CPUs.
   const target = 58;
   const out = [];
   for (const sentence of raw) {
     if (sentence.length <= target) { out.push(sentence); continue; }
-    const clauses = sentence.split(/(?<=[،,؛;:—])\\s+/).map(c => c.trim()).filter(c => /[\\p{L}\\p{N}]/u.test(c));
+    const clauses = sentence
+      .split(/(?<=[،,؛;:—])\s+/)
+      .map(clause => clause.trim())
+      .filter(clause => /[\p{L}\p{N}]/u.test(clause));
     for (const clause of clauses.length > 1 ? clauses : [sentence]) {
       if (clause.length <= target) { out.push(clause); continue; }
-      let part = '';
-      for (const word of clause.split(/\\s+/)) {
-        const next = part ? part + ' ' + word : word;
+      let part = "";
+      for (const word of clause.split(/\s+/)) {
+        const next = part ? part + " " + word : word;
         if (part && next.length > target) { out.push(part); part = word; }
         else part = next;
       }
