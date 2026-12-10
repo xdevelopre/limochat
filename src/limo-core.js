@@ -354,7 +354,7 @@ function ensureLimoAssistant() {
   overlay.addEventListener('click', event => { if (event.target === overlay) closeLimoAssistant(); });
   overlay.querySelector('#limo-ai-assistant-close').addEventListener('click', closeLimoAssistant);
   overlay.querySelector('#limo-ai-assistant-send').addEventListener('click', () => sendLimoAssistantPrompt());
-  overlay.querySelector('#limo-ai-improvement-optin').addEventListener('change', event => { void window.setLimoAIImprovementOptIn(event.target.checked); });
+  overlay.querySelector('#limo-ai-improvement-optin').addEventListener('change', event => { void window.setLimoAIImprovementOptIn(event.target.checked).catch(error=>showToast('ذخیره رضایت ناموفق بود: '+(error?.message||'خطای نامشخص'))); });
   overlay.querySelector('#limo-ai-improvement-delete').addEventListener('click', () => { void window.deleteLimoAIImprovementData(); });
   overlay.querySelector('#limo-ai-assistant-mic').addEventListener('click', () => {
     if (limoAssistantSpeechRecognition) {
@@ -425,7 +425,7 @@ function assistantSetBusy(active, options={}) {
   const log=$('limo-ai-assistant-log');log?.querySelector('.limo-ai-thinking')?.remove();
   const overlay=$('limo-ai-assistant-overlay'),status=$('limo-ai-assistant-status');
   overlay?.classList.toggle('is-thinking',!!active);
-  const speaking=!!window.speechSynthesis?.speaking;
+  const speaking=!!window.speechSynthesis?.speaking||!!window.LimoLocalTTS?.status?.().speaking;
   overlay?.classList.toggle('is-speaking',!active&&speaking);
   if(status&&!options.keepVoiceStatus)status.textContent=active?'در حال فکر کردن…':speaking?'در حال پاسخ صوتی…':'آماده‌ام، صحبت کن';
   if(active&&log){const node=document.createElement('div');node.className='limo-ai-bubble assistant limo-ai-thinking';node.innerHTML='<span class="limo-ai-dots"><i></i><i></i><i></i></span><span>لیمو در حال پردازش درخواستت است…</span>';log.appendChild(node);log.scrollTop=log.scrollHeight;}
@@ -531,10 +531,9 @@ function speakLimoAssistantText(value){
   },900);
 }
 function toggleLimoAssistantVoiceOutput(){
-  if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance!=='function'){showToast('پخش صوتی در این مرورگر پشتیبانی نمی‌شود.');return;}
   limoAssistantVoiceOutput=!limoAssistantVoiceOutput;updateLimoAssistantVoiceToggle();
-  if(!limoAssistantVoiceOutput){window.speechSynthesis.cancel();if(limoLocalTTSModulePromise)void limoLocalTTSModulePromise.then(tts=>tts.stop()).catch(()=>{});}
-  else{warmLimoAssistantAudioContext();void loadLimoLocalTTSModule().catch(error=>console.warn('Limo TTS module:',error));showToast('پاسخ‌های بعدی با صدای داخلی فارسی یا صدای مناسب انگلیسی خوانده می‌شوند.');}
+  if(!limoAssistantVoiceOutput){if('speechSynthesis' in window)window.speechSynthesis.cancel();if(limoLocalTTSModulePromise)void limoLocalTTSModulePromise.then(tts=>tts.stop()).catch(()=>{});}
+  else{warmLimoAssistantAudioContext();void loadLimoLocalTTSModule().catch(error=>console.warn('Limo TTS module:',error));showToast('پاسخ فارسی با صدای داخلی لیمو خوانده می‌شود؛ صدای انگلیسی به مرورگر وابسته است.');}
 }
 function startLimoAssistantVoiceInput(){
   warmLimoAssistantAudioContext();
@@ -634,7 +633,7 @@ async function runLimoAssistantAppAction(action,args={}) {
     const prefs={...userPrefs,...(data?.preferences||{})};
     const labels={
       theme:'پوسته',primary:'رنگ اصلی',locale:'زبان',direction:'جهت نمایش',textScale:'اندازه متن',
-      fontFamily:'قلم',readReceipts:'رسید خواندن',showLastSeen:'نمایش آخرین بازدید',
+      fontFamily:'قلم',aiImprovementOptIn:'مشارکت داوطلبانه برای بهبود دستیار',readReceipts:'رسید خواندن',showLastSeen:'نمایش آخرین بازدید',
       autoTranslate:'ترجمه خودکار',notificationSound:'صدای اعلان',notificationPreview:'پیش‌نمایش اعلان',
       inAppNotifications:'اعلان داخل برنامه',notifyPrivate:'اعلان چت خصوصی',notifyGroups:'اعلان گروه‌ها',
       notifyChannels:'اعلان کانال‌ها',notifyGlobal:'اعلان گفتگوی عمومی',reduceMotion:'کاهش حرکت'
@@ -921,7 +920,8 @@ async function runLimoAssistantAppAction(action,args={}) {
 }
 window.LimoAssistantActions=Object.freeze({
   run:runLimoAssistantAppAction,
-  supportedActions:LIMO_AI_ACTION_NAMES.slice()
+  supportedActions:LIMO_AI_ACTION_NAMES.slice(),
+  infer:inferLimoAssistantDirectAction
 });
 
 function classifyLimoAIImprovementTags(value){
@@ -981,7 +981,7 @@ window.setLimoAIImprovementOptIn=async enabled=>{
 window.deleteLimoAIImprovementData=async()=>{
   if(!currentUserData?.uid)throw new Error('ابتدا وارد حساب لیمو شو.');
   const {error}=await supabase.from('limo_ai_improvement_terms').delete().eq('user_id',currentUserData.uid);
-  if(error){showToast('حذف داده‌های مشارکت ناموفق بود.');throw error;}
+  if(error){showToast('حذف داده‌های مشارکت ناموفق بود.');return false;}
   const prefix='limo_ai_improvement_tags_'+currentUserData.uid+'_';
   try{for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key?.startsWith(prefix))localStorage.removeItem(key);}}catch(_){}
   showToast('داده‌های مشارکت قبلی حذف شدند.');
@@ -992,8 +992,8 @@ function inferLimoAssistantDirectAction(value){
   const raw=String(value||'').trim();
   const text=raw.toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u0640\u200c\u200e\u200f]/g,'');
   if(!text)return null;
-  const off=/(خاموش|غیرفعال|غیر فعال|قطع کن|ببند|disable|turn off|\boff\b)/i.test(text);
-  const on=/(روشن|فعال کن|فعال‌سازی|فعال سازی|enable|turn on|\bon\b)/i.test(text);
+  const off=/(خاموش|غیرفعال|غیر فعال|قطع کن|ببند|پنهان کن|مخفی کن|مخفی|پنهان|disable|turn off|\boff\b)/i.test(text);
+  const on=/(روشن|فعال کن|فعال‌سازی|فعال سازی|نمایش بده|آشکار کن|enable|turn on|\bon\b)/i.test(text);
   const hasVerb=/(کن|بکن|بذار|بگذار|تغییر|عوض|تنظیم|برو|باز کن|بازکن|نمایش|نشون|show|set|change)/i.test(text);
 
   const themeIntent=/(پوسته|تم برنامه|تم لیمو|ظاهر برنامه|حالت ظاهری|theme|dark mode|light mode|حالت تاریک|حالت روشن)/i.test(text);
@@ -1036,8 +1036,9 @@ function inferLimoAssistantDirectAction(value){
   }
 
   if(/(اندازه متن|اندازه نوشته|بزرگتر کردن متن|کوچکتر کردن متن|متن را بزرگ|متن رو بزرگ|متن را کوچک|متن رو کوچک|text size|font size)/i.test(text)){
-    const percent=raw.match(/(\d{2,3})\s*(?:٪|%|درصد)/);
-    const decimal=raw.match(/(?:^|\s)(0?\.\d+|1(?:\.\d+)?)(?:\s|$)/);
+    const numericRaw=raw.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+    const percent=numericRaw.match(/(\d{2,3})\s*(?:٪|%|درصد)/);
+    const decimal=numericRaw.match(/(?:^|\s)(0?\.\d+|1(?:\.\d+)?)(?:\s|$)/);
     let scale=percent?Number(percent[1])/100:decimal?Number(decimal[1]):null;
     if(scale===null&&/(بزرگتر|درشت تر|درشت‌تر|افزایش|increase)/i.test(text))scale=Math.min(1.3,Number(userPrefs.textScale||1)+0.1);
     if(scale===null&&/(کوچکتر|ریزتر|کوچک‌تر|کاهش|decrease)/i.test(text))scale=Math.max(0.85,Number(userPrefs.textScale||1)-0.1);
@@ -2919,7 +2920,11 @@ async function invokeLimoBalePhoneAuth(body) {
   if(error){
     let detail='';
     try{const response=error.context;if(response?.clone)detail=String((await response.clone().json())?.error||'');}catch(_){}
-    throw new Error(detail||error.message||'ارتباط با سرویس تأیید شماره برقرار نشد.');
+    const combined=String(detail||error.message||'');
+    if(/BALE_BOT_TOKEN|توکن تازه ربات|Secrets سرور|secret/i.test(combined)){
+      throw new Error('ثبت‌نام هنوز آماده نیست: مدیر باید یک توکن تازه از ربات بله بگیرد و در Supabase → Edge Functions → Secrets با نام BALE_BOT_TOKEN ذخیره کند. این کلید را داخل سایت یا GitHub قرار نده.');
+    }
+    throw new Error(combined||'ارتباط با سرویس تأیید شماره برقرار نشد.');
   }
   if(!data?.success)throw new Error(data?.error||'تأیید شماره انجام نشد.');
   return data;
