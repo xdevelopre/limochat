@@ -1,5 +1,5 @@
 # Limo Chat — AI project context
-Version: 2.22.28
+Version: 2.22.29
 Updated: 2026-12-09
 
 ## Product identity
@@ -23,6 +23,7 @@ The repository includes private chats, group and channel conversations, a public
 - Floating assistant conversation history is stored only in per-user browser `localStorage` under `limo_ai_assistant_local_v1_<uid>` (maximum 40 messages). Limo Bot chat history is also local-only under `limo_bot_local_v1_<uid>` (maximum 150 messages); do not read or write the `bot_messages` table for these AI chats. Clearing local app data removes these histories. The model receives only the bounded history explicitly included in each request; it does not automatically access private-chat messages, contacts, files, or database records. Only information explicitly included in the request is available to the model.
 - The assistant UI is shared by the floating assistant button on the main chat screen and the floating assistant button in an open private chat. A shared UI change therefore applies to both entry points.
 - The voice experience uses browser APIs: `SpeechRecognition` / `webkitSpeechRecognition` for speech-to-text and `speechSynthesis` for text-to-speech. Cloudflare Workers AI generates text; browser speech APIs provide voice I/O. The UI enables speech output by default in voice mode and prefers a Persian system voice when installed. Browser/OS support and microphone permission are required; always retain the text fallback.
+- In voice mode, the assistant keeps the thinking state after speech recognition ends, streams the generated answer word-by-word in a dedicated text area directly beneath the orb, and reads the answer aloud when browser speech synthesis is available.
 - The text mode has a single message textarea and a send button. Do not add a mic, attachment, or extra action buttons to that composer unless explicitly requested.
 
 ## Assistant action contract
