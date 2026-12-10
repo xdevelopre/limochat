@@ -64,7 +64,9 @@ const utf8Enc = new TextEncoder();
 const utf8Dec = new TextDecoder("utf-8", { fatal: false });
 
 let g2pEncSess = null, g2pDecSess = null, ttsSess = null, enLex = null;
+const phonemeSentenceCache = new Map();
 let cancelledId = -1;
+let downloadController = null;
 
 function sendStatus(text, progress = null) {
   postMessage({ type: "status", text, progress });
@@ -78,7 +80,7 @@ async function isCached() {
   } catch (_) { return false; }
 }
 
-async function fetchBytes(url, label, baseP, spanP) {
+async function fetchBytes(url, label, baseP, spanP, signal) {
   let store = null;
   try {
     store = await caches.open(CACHE_NAME);
@@ -89,7 +91,7 @@ async function fetchBytes(url, label, baseP, spanP) {
     }
   } catch (_) { store = null; }
 
-  const resp = await fetch(url);
+  const resp = await fetch(url, { signal });
   if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching ${url}`);
   const sizeHint = url.endsWith("/g2p/g2p_encoder.onnx") ? 3.5 * 1024 * 1024
     : url.endsWith("/g2p/g2p_decoder.onnx") ? 5.3 * 1024 * 1024
@@ -112,6 +114,7 @@ async function fetchBytes(url, label, baseP, spanP) {
   const chunks = [];
   let got = 0;
   while (true) {
+    if(signal?.aborted){try{await reader.cancel();}catch(_){};throw new DOMException('Download cancelled','AbortError');}
     const { done, value } = await reader.read();
     if (done) break;
     chunks.push(value);
@@ -132,12 +135,15 @@ async function loadAll() {
     return;
   }
   ort.env.wasm.wasmPaths = ORT_CDN;
-  ort.env.wasm.numThreads = 1;
-
-  const encBytes = await fetchBytes(ASSET_ROOT + "g2p/g2p_encoder.onnx", "بارگذاری موتور تشخیص آوای فارسی (۳٫۵ مگابایت)", 0.0, 0.12);
-  const decBytes = await fetchBytes(ASSET_ROOT + "g2p/g2p_decoder.onnx", "بارگذاری تکمیل‌کننده آواهای فارسی (۵٫۳ مگابایت)", 0.12, 0.16);
-  const lexBytes = await fetchBytes(ASSET_ROOT + "lexicon_en.tsv", "بارگذاری واژه‌نامه انگلیسی (۳٫۳ مگابایت)", 0.28, 0.10);
-  const ttsBytes = await fetchBytes(ASSET_ROOT + "tiny-ava-v2.onnx", "بارگذاری موتور گفتار فارسی و انگلیسی (۳۴٫۴ مگابایت)", 0.38, 0.54);
+  const hardwareThreads = Math.max(1, Number(self.navigator?.hardwareConcurrency) || 2);
+  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, hardwareThreads) : 1;
+  const signal = downloadController?.signal;
+  const sessionOptions = { executionProviders:["wasm"], graphOptimizationLevel:"all", enableCpuMemArena:true };
+  const encBytes = await fetchBytes(ASSET_ROOT + "g2p/g2p_encoder.onnx", "بارگذاری موتور تشخیص آوای فارسی (۳٫۵ مگابایت)", 0.0, 0.12, signal);
+  const decBytes = await fetchBytes(ASSET_ROOT + "g2p/g2p_decoder.onnx", "بارگذاری تکمیل‌کننده آواهای فارسی (۵٫۳ مگابایت)", 0.12, 0.16, signal);
+  const lexBytes = await fetchBytes(ASSET_ROOT + "lexicon_en.tsv", "بارگذاری واژه‌نامه انگلیسی (۳٫۳ مگابایت)", 0.28, 0.10, signal);
+  const ttsBytes = await fetchBytes(ASSET_ROOT + "tiny-ava-v2.onnx", "بارگذاری موتور گفتار فارسی و انگلیسی (۳۴٫۴ مگابایت)", 0.38, 0.54, signal);
+  if(signal?.aborted)throw new DOMException('Download cancelled','AbortError');
 
   sendStatus("آماده‌سازی موتور گفتار روی دستگاه…", 0.94);
   enLex = new Map();
@@ -145,9 +151,9 @@ async function loadAll() {
     const t = line.indexOf("\t");
     if (t > 0) enLex.set(line.slice(0, t), line.slice(t + 1).trim());
   }
-  g2pEncSess = await ort.InferenceSession.create(encBytes, { executionProviders: ["wasm"] });
-  g2pDecSess = await ort.InferenceSession.create(decBytes, { executionProviders: ["wasm"] });
-  ttsSess = await ort.InferenceSession.create(ttsBytes, { executionProviders: ["wasm"] });
+  g2pEncSess = await ort.InferenceSession.create(encBytes, sessionOptions);
+  g2pDecSess = await ort.InferenceSession.create(decBytes, sessionOptions);
+  ttsSess = await ort.InferenceSession.create(ttsBytes, sessionOptions);
 
   sendStatus("موتور گفتار محلی آماده است.", 1.0);
   postMessage({ type: "ready" });
@@ -350,6 +356,7 @@ function englishToWords(span) {
 
 async function phonemizeSentence(sentence) {
   const norm = normalizeText(ensureMark(sentence));
+  if(phonemeSentenceCache.has(norm))return phonemeSentenceCache.get(norm);
   const pChunks = splitPunctChunks(norm);
   const syms = [BOS], stress = [0];
   for (const [isPunct, val] of pChunks) {
@@ -370,8 +377,11 @@ async function phonemizeSentence(sentence) {
     }
   }
   syms.push(EOS); stress.push(0);
-  if (!syms.some(s => PHONE_SET.has(s))) return null;
-  return { syms, ids: syms.map(s => SYMBOL_TO_ID[s]), stress };
+  if (!syms.some(s => PHONE_SET.has(s))) { phonemeSentenceCache.set(norm,null); return null; }
+  const result={ syms, ids: syms.map(s => SYMBOL_TO_ID[s]), stress };
+  if(phonemeSentenceCache.size>=128)phonemeSentenceCache.delete(phonemeSentenceCache.keys().next().value);
+  phonemeSentenceCache.set(norm,result);
+  return result;
 }
 
 function limitPeak(wave) {
@@ -398,7 +408,8 @@ self.onmessage = async (ev) => {
       postMessage({ type: "cache_cleared" });
       return;
     }
-    if (msg.type === "load") { await loadAll(); return; }
+    if (msg.type === "load") { downloadController=new AbortController();try{await loadAll();}catch(error){if(error?.name==="AbortError")postMessage({type:"cancelled"});else throw error;}finally{downloadController=null;}return; }
+    if (msg.type === "cancel_download") { downloadController?.abort(); return; }
     if (msg.type === "cancel") { cancelledId = msg.id; return; }
     if (msg.type === "speak") {
       const { id, text, voice = "parisa", speed = 1.0, pitchShift = 0.0, pitchRange = 1.05 } = msg;
