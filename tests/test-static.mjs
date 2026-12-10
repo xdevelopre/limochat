@@ -913,7 +913,7 @@ check('2.22.37 release and service-worker cache keys are aligned',read('index.ht
 
 
 const remoteTtsEdge=read('supabase/functions/limo-tts/index.ts');
-check('2.22.37 remote TTS Edge Function requires JWT auth, reads provider credentials only from server secrets and returns MP3',remoteTtsEdge.includes('Deno.env.get("AZURE_SPEECH_KEY")')&&remoteTtsEdge.includes('Deno.env.get("AZURE_SPEECH_REGION")')&&remoteTtsEdge.includes('audio/mpeg')&&remoteTtsEdge.includes('verify_jwt'));
+check('2.22.37 remote TTS Edge Function requires JWT auth, reads provider credentials only from server secrets and returns MP3',remoteTtsEdge.includes('Deno.env.get("AZURE_SPEECH_KEY")')&&remoteTtsEdge.includes('Deno.env.get("AZURE_SPEECH_REGION")')&&remoteTtsEdge.includes('audio/mpeg')&&remoteTtsEdge.includes('getSubject(token)'));
 check('2.22.37 remote TTS limits input length and request rate',remoteTtsEdge.includes('text.length > 1800')&&remoteTtsEdge.includes('bucket.count >= 24'));
 
 const report = `LimoChat 2.22.37 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
