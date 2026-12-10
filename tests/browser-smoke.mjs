@@ -298,10 +298,11 @@ try {
         otpStepInitiallyHidden: document.getElementById('auth-bale-otp-step')?.hidden === true,
         phoneInputType: document.getElementById('auth-phone')?.type || '',
         verifyButtonDisabled: document.getElementById('auth-bale-verify')?.disabled === true,
-        handlersReady: typeof window.verifyLimoBalePhoneCode === 'function' && typeof window.copyLimoBaleConnectCode === 'function'
+        resendButtonHidden: document.getElementById('auth-bale-resend')?.hidden === true,
+        handlersReady: typeof window.verifyLimoBalePhoneCode === 'function' && typeof window.copyLimoBaleConnectCode === 'function' && typeof window.requestNewLimoBalePhoneCode === 'function'
       }));
       check('registration requires a phone number and hides Google signup',registrationControls.phoneFieldVisible&&registrationControls.googleHidden&&registrationControls.phoneInputType==='tel',JSON.stringify(registrationControls));
-      check('Bale OTP controls remain locked before the server confirms delivery',registrationControls.otpStepInitiallyHidden&&registrationControls.verifyButtonDisabled&&registrationControls.handlersReady,JSON.stringify(registrationControls));
+      check('Bale OTP controls remain locked before the server confirms delivery',registrationControls.otpStepInitiallyHidden&&registrationControls.verifyButtonDisabled&&registrationControls.resendButtonHidden&&registrationControls.handlersReady,JSON.stringify(registrationControls));
       await page.locator('#auth-switch-text').click();
       const loginTitle = await page.locator('#auth-title').textContent();
       const loginControls = await page.evaluate(() => ({
