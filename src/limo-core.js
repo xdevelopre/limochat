@@ -988,7 +988,7 @@ window.deleteLimoAIImprovementData=async()=>{
   return true;
 };
 
-// 2.22.33: normalize common Persian commands locally before model inference for reliable settings actions.
+// 2.22.34: normalize common Persian commands locally before model inference for reliable settings actions.
 function inferLimoAssistantDirectAction(value){
   const raw=String(value||'').trim();
   const text=raw.toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u0640\u200c\u200e\u200f]/g,'');
