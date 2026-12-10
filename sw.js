@@ -63,7 +63,7 @@ self.addEventListener('install', event => {
     if (await sha256Hex(integrityBytes) !== RELEASE_INTEGRITY_SHA256) {
       throw new Error('Release integrity manifest SHA-256 mismatch; the previous app version remains active.');
     }
-    const integrity = await integrityResponse.json();
+    const integrity = await integrityResponse.clone().json();
     if (integrity?.buildId !== RELEASE_BUILD_ID || !integrity.files) throw new Error('Release integrity manifest belongs to a different build.');
 
     await Promise.all(APP_SHELL.map(async path => {
