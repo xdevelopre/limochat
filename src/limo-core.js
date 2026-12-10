@@ -391,13 +391,14 @@ function ensureLimoAssistant() {
   overlay.querySelector('#limo-ai-voice-download-later').addEventListener('click', () => {
     setLimoAssistantVoiceDeferred(true);
     const dialog=$('limo-ai-voice-download-dialog');if(dialog)dialog.hidden=true;
+    const mic=$('limo-ai-assistant-mic');if(mic)mic.disabled=false;
     setLimoAssistantMode('text');
   });
   overlay.querySelector('#limo-ai-assistant-text-mode').addEventListener('click', () => setLimoAssistantMode('text'));
   overlay.querySelector('#limo-ai-assistant-voice-mode').addEventListener('click', () => {
     setLimoAssistantMode('voice');
     const dialog=$('limo-ai-voice-download-dialog');if(dialog)dialog.hidden=true;
-    if(!limoAssistantVoiceModelReady){const status=$('limo-ai-assistant-status');if(status)status.textContent='برای فعال‌کردن گفتار، دکمه میکروفون را لمس کن.';}
+    if(!limoAssistantVoiceModelReady){const mic=$('limo-ai-assistant-mic');if(mic)mic.disabled=false;const status=$('limo-ai-assistant-status');if(status)status.textContent='برای فعال‌کردن گفتار، دکمه میکروفون را لمس کن.';}
   });
   overlay.querySelector('#limo-ai-assistant-input').addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendLimoAssistantPrompt(); }
