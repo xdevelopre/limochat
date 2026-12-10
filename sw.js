@@ -1,6 +1,6 @@
 // register() checks and installs the worker; do not call update() before its script URL is established.
 const RELEASE_BUILD_ID = '22243-voice-orb-polish-r1';
-const RELEASE_INTEGRITY_SHA256 = 'f9c86064861a947961ea5bfacfd6a847f4372e691ae9b1e4a942539fb2046bf2';
+const RELEASE_INTEGRITY_SHA256 = '7a97bb07ca03a09aa5cb5322ba996e753dc43e7f478ca39030e7313d24d1daa8';
 const CACHE_NAME = 'limo-chat-v2.22.43-voice-orb-safe-r1';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
