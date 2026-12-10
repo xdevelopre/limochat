@@ -59,3 +59,105 @@ test('Limo Chat boots in Chromium and exposes the guarded AI action registry', a
   expect(result.unauthenticatedReadRejected).toBe(true);
   expect(pageErrors).toEqual([]);
 });
+
+test('AI Edge Function CORS and authentication boundary are reachable', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#app')).toBeVisible();
+  const result = await page.evaluate(async () => {
+    const client = window.LimoCore?.supabase;
+    if (!client?.supabaseUrl || !client?.supabaseKey) return { error: 'Supabase client metadata missing' };
+    try {
+      const response = await fetch(client.supabaseUrl + '/functions/v1/limo-ai', {
+        method: 'POST',
+        headers: {
+          apikey: client.supabaseKey,
+          Authorization: 'Bearer limo-browser-smoke-invalid-token',
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'health check' }], stream: false }),
+        cache: 'no-store'
+      });
+      return { status: response.status, cors: response.headers.get('access-control-allow-origin') };
+    } catch (error) { return { error: error?.message || String(error) }; }
+  });
+  expect(result.error || '').toBe('');
+  expect(result.status).toBe(401);
+  expect(result.cors).toBeTruthy();
+});
+
+test('Cloudflare Limo AI health endpoint is reachable from the browser', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    try {
+      const response = await fetch('https://limo-ai-cloudflare.limochat-ai.workers.dev/health', { cache: 'no-store' });
+      return { status: response.status };
+    } catch (error) { return { error: error?.message || String(error) }; }
+  });
+  expect(result.error || '').toBe('');
+  expect(result.status).toBe(200);
+});
+
+
+for (const device of [
+  { name: 'desktop Chromium', viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false },
+  { name: 'Android-mobile Chromium', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
+]) {
+  test(`Persian voice model downloads, persists and synthesizes audio on ${device.name}`, async ({ browser }) => {
+    test.setTimeout(15 * 60 * 1000);
+    const context = await browser.newContext({
+      viewport: device.viewport,
+      deviceScaleFactor: device.isMobile ? 2 : 1,
+      isMobile: device.isMobile,
+      hasTouch: device.hasTouch,
+      serviceWorkers: 'block'
+    });
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    try {
+      const response = await page.goto('/');
+      expect(response?.status()).toBe(200);
+      await expect(page.locator('#app')).toBeVisible();
+      await page.evaluate(async () => {
+        window.__limoVoiceProgress = [];
+        window.__limoVoice = await import('./src/limo-persian-tts.js?build=22400-limo-voice-stability-r1');
+        const unlocker = document.createElement('button');
+        unlocker.id = 'limo-voice-test-unlock';
+        unlocker.textContent = 'enable audio';
+        unlocker.style.cssText = 'position:fixed;top:0;left:0;z-index:99999;opacity:.01';
+        unlocker.addEventListener('click', async () => {
+          window.__limoVoiceUnlocked = await window.__limoVoice.unlock();
+        });
+        document.body.appendChild(unlocker);
+      });
+      await page.locator('#limo-voice-test-unlock').click();
+      await expect.poll(() => page.evaluate(() => window.__limoVoiceUnlocked), { timeout: 5000 }).toBe(true);
+      const prepared = await page.evaluate(async () => {
+        try {
+          await window.__limoVoice.prepare({
+            onStatus: (text, progress) => window.__limoVoiceProgress.push({ text, progress })
+          });
+          return { ok: true };
+        } catch (error) { return { ok: false, error: error?.message || String(error) }; }
+      });
+      expect(prepared.ok, prepared.error || 'Voice model preparation failed').toBe(true);
+      const cached = await page.evaluate(async () => ({
+        complete: await window.__limoVoice.checkCache(),
+        progressEvents: window.__limoVoiceProgress.length
+      }));
+      expect(cached.complete).toBe(true);
+      expect(cached.progressEvents).toBeGreaterThan(0);
+      const spoken = await page.evaluate(async () => {
+        try {
+          const result = await window.__limoVoice.speak('سلام، دستیار صوتی لیمو آماده است.');
+          return { ok: true, chunks: result?.chunks || 0 };
+        } catch (error) { return { ok: false, error: error?.message || String(error) }; }
+      });
+      expect(spoken.ok, spoken.error || 'Persian audio generation failed').toBe(true);
+      expect(spoken.chunks).toBeGreaterThan(0);
+      expect(pageErrors).toEqual([]);
+    } finally { await context.close(); }
+  });
+}
+
