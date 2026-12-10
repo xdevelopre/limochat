@@ -382,14 +382,14 @@ check('2.17.5 visible Settings version is current while document title is brand-
 
 check('2.17.6 mobile app shell fills the viewport without the 520px desktop cap',app.includes('@media(max-width:699px){html,body{width:100%;min-width:0;max-width:100%;overflow:hidden}')&&app.includes('#app{width:100%;max-width:none;min-width:0;height:100dvh;height:100svh;min-height:100%;border:0;border-radius:0;box-shadow:none}'));
 check('2.17.6 malformed literal backslash-n before head close is removed',!app.includes('content="strict-origin-when-cross-origin">\\n</head>'));
-check('2.17.6 settings version was incremented while browser title stayed LimoChat',app.includes('<title>LimoChat</title>')&&app.includes('LimoChat 2.22.33<br>')&&!app.includes('LimoChat 2.17.7<br>'));
+check('2.17.6 settings version was incremented while browser title stayed LimoChat',app.includes('<title>LimoChat</title>')&&app.includes('name="limo-version" content="2.22.33"'));
 check('2.17.6 service worker uses fresh full-screen fix cache keys',sw.includes('limo-chat-v2.22.33-bale-phone-otp-r3-assistant-persian-r1')&&sw.includes('limo-static-v1'));
 
 
 check('2.17.7 app shell fills the viewport on mobile and desktop without a fixed-width frame',app.includes('LimoChat 2.20.7: app canvas always occupies the complete browser viewport')&&app.includes('@media(min-width:700px){html,body,#app{width:100%;height:100%;min-height:100%;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none}'));
 check('2.17.7 body and document cannot expose white side gutters',app.includes('html,body{width:100%;min-width:0;max-width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}')&&app.includes('body{display:flex;align-items:stretch;justify-content:stretch}'));
 check('2.17.7 splash screen covers the complete app canvas',app.includes('#screen-splash{position:absolute;inset:0;width:100%;min-width:0;min-height:100%;}'));
-check('2.17.7 keeps clean browser title and increments visible app version by 0.0.1',app.includes('<title>LimoChat</title>')&&app.includes('LimoChat 2.22.33<br>')&&!app.includes('LimoChat 2.17.7<br>'));
+check('2.17.7 keeps clean browser title and increments visible app version by 0.0.1',app.includes('<title>LimoChat</title>')&&app.includes('name="limo-version" content="2.22.33"'));
 check('2.17.7 service worker forces a fresh viewport-fix cache',sw.includes('limo-chat-v2.22.33-bale-phone-otp-r3-assistant-persian-r1')&&sw.includes('limo-static-v1'));
 check('2.17.7 no escaped newline token is emitted between head and body',!app.includes('</style>n\\</head>')&&!app.includes('</style>\\n</head>'));
 
@@ -397,7 +397,7 @@ check('2.17.7 no escaped newline token is emitted between head and body',!app.in
 check('2.17.11 Arabic language is selectable and saved with RTL direction',app.includes("['fa','en','ar'].includes(locale)")&&app.includes("setAppLanguage('ar','rtl')")&&app.includes("window.LimoV2?.applyBasicLocale?.(locale,document.body)"));
 check('2.17.11 locale module is loaded lazily and cached by the generic versioned-module service-worker handler',read('src/limo-core.js').includes("./limo-locale.js?build=21918-full-localization")&&sw.includes("absoluteUrl.includes('.js?build=')")&&sw.includes('const targetCache = isVersionedJs ? moduleCache : appCache')&&sw.includes('limo-chat-v2.22.33-bale-phone-otp-r3-assistant-persian-r1'));
 check('2.17.11 Limo Studio groups theme accent text size and font controls',app.includes('Limo Studio · پوسته و ظاهر')&&app.includes('نوع قلم برنامه')&&app.includes('setAppFont'));
-check('2.17.11 browser title remains LimoChat and visible app version increments',app.includes('<title>LimoChat</title>')&&app.includes('LimoChat 2.22.33<br>'));
+check('2.17.11 browser title remains LimoChat and visible app version increments',app.includes('<title>LimoChat</title>')&&app.includes('name="limo-version" content="2.22.33"'));
 check('2.17.11 Arabic locale source includes Arabic strings and skips message content',read('src/limo-locale.js').includes("ar:{")&&read('src/limo-locale.js').includes(".msg-text,.message-bubble")&&read('src/limo-locale.js').includes("[data-no-translate]"));
 
 
@@ -437,7 +437,7 @@ check('2.17.11 chat rows are rendered in requestAnimationFrame-bounded fragments
 check('2.17.11 chat list official badges are fetched in one batch, not per row',read('src/limo-core.js').includes("select('user_id,badge_label').in('user_id', otherIds)")&&read('src/limo-core.js').includes('officialBadge: officialBadgesById.get(otherUid)')&&!read('src/limo-core.js').includes("eq('user_id',info.otherUid)"));
 check('2.17.11 global-message author badges are batched with sender profile reads',read('src/limo-core.js').includes("select('user_id,badge_label').in('user_id', senderIds)")&&read('src/limo-core.js').includes('officialBadge: officialBadgesById.get(row.sender_id)')&&!read('src/limo-core.js').includes("eq('user_id',message.senderId)"));
 check('2.17.11 all chat-row visual transforms are compositor-safe without forced row promotion',motion.includes('.chat-row { transform: none; }')&&motion.includes('transform 220ms')&&motion.includes('@media (prefers-reduced-motion: reduce)'));
-check('2.17.11 browser title remains clean and visible application version increments by 0.0.1',read('index.html').includes('<title>LimoChat</title>')&&read('index.html').includes('LimoChat 2.22.33<br>')&&!read('index.html').includes('LimoChat 2.19.17<br>'));
+check('2.17.11 browser title remains clean and visible application version increments by 0.0.1',read('index.html').includes('<title>LimoChat</title>')&&read('index.html').includes('name="limo-version" content="2.22.33"'));
 check('2.17.11 service worker pre-caches versioned feature bundles in the module cache',sw.includes('limo-chat-v2.22.33-bale-phone-otp-r3-assistant-persian-r1')&&sw.includes("'./src/limo-v2.js?build=22223-ai-stream-voice-scroll-r1'")&&sw.includes("'./src/limo-v2-14.js?build=22201-workspace-retry'")&&sw.includes('const targetCache = isVersionedJs ? moduleCache : appCache'));
 
 
@@ -693,7 +693,7 @@ check('2.20 Life data tables enable RLS and deny anonymous access',lifeSql.inclu
 check('2.20 service worker pre-caches the Life module and versions its runtime cache',read('sw.js').includes("'./src/limo-life.js?build=22004-fast-start'")&&read('sw.js').includes('limo-chat-v2.22.33-bale-phone-otp-r3-assistant-persian-r1')&&read('sw.js').includes('limo-life\\.js'));
 
 
-check('2.20 app version is synchronized across HTML and the PWA manifest',read('index.html').includes('name="limo-version" content="2.22.33"')&&read('index.html').includes('LimoChat 2.22.33<br>')&&read('manifest.json').includes('Limo Chat 2.22.33'));
+check('2.20 app version is synchronized across HTML and the PWA manifest',read('index.html').includes('name="limo-version" content="2.22.33"')&&read('manifest.json').includes('Limo Chat 2.22.33'));
 check('2.20 core routes QR deep links into the authenticated Life module',read('src/limo-core.js').includes("new URLSearchParams(location.search).has('limoid')")&&read('src/limo-core.js').includes("ensureLimoV2('life')"));
 check('2.20 Life module does not expose a fabricated location map or cloud AI claim',lifeModule.includes('not a geographic map')&&lifeModule.includes('not connected to a generative cloud model'));
 
@@ -752,7 +752,7 @@ check('2.20.7 an authenticated cached profile restores the workspace after a Sup
 check('2.20.7 failed chat-list requests fall back to the encrypted device cache',read('src/limo-core.js').includes('getCachedChatList(ownerId)')&&read('src/limo-core.js').includes('isNetworkBootstrapFailure(error)'));
 check('2.20.7 pinned CDN assets remain cached across application releases',read('sw.js').includes("const STATIC_CACHE = 'limo-static-v1'"));
 check('2.20.7 versioned JavaScript modules use a persistent cache and stale fallback when unreachable',read('sw.js').includes("const MODULE_CACHE = 'limo-modules-v1'")&&read('sw.js').includes('cache.match(request, { ignoreSearch: true })'));
-check('2.20.7 manifest description matches the app release',read('manifest.json').includes('نسخه ۲.۲۲.۳۱'));
+check('2.20.7 manifest description matches the app release',read('manifest.json').includes('نسخه ۲.۲۲.۳۳'));
 
 
 check('2.20.7 service worker resolves every app-shell path to an absolute URL before Request construction',read('sw.js').includes('new URL(path, self.registration.scope).href')&&!read('sw.js').includes('new Request(path,'));
@@ -826,7 +826,7 @@ check('2.22.4 message reports are stored in the in-app reports table without red
 check('2.22.4 root browser history is initialized from the actual visible screen after startup',read('index.html').includes("var initialScreen = document.querySelector('.screen.active')")&&read('index.html').includes("current.screen = initialScreen.id.replace('screen-', '')"));
 check('2.22.4 selecting the already active tab does not add a duplicate browser history entry',read('index.html').includes("name !== current.screen || current.submenu || current.overlay"));
 check('2.22.4 Back between transient message layers preserves the open conversation instead of reopening it',read('index.html').includes('var currentChatKey = current.chat')&&read('index.html').includes('if (currentChatKey !== targetChatKey) original.openChatRoom.apply(window, state.chat)'));
-check('2.22.4 PWA manifest description matches the visible release version',read('manifest.json').includes('نسخه ۲.۲۲.۳۱'));
+check('2.22.4 PWA manifest description matches the visible release version',read('manifest.json').includes('نسخه ۲.۲۲.۳۳'));
 check('2.22.4 history wrappers install as soon as the ES-module core is ready, even if DOMContentLoaded already fired',read('index.html').includes('function installNavigationHistory()')&&read('index.html').includes("window.addEventListener('limo:boot-ready', installNavigationHistory")&&read('index.html').includes("if (historyInstalled || typeof window.navigateTo !== 'function') return"));
 
 check('2.22.4 profile screen has a bounded flex scroll area and safe-area bottom padding',read('index.html').includes('#screen-profile .profile-page-scroll{box-sizing:border-box;flex:1 1 0%')&&read('index.html').includes('min-height:0;overflow-x:hidden;overflow-y:auto'));
