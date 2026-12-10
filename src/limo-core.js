@@ -217,37 +217,25 @@ async function limoAIStream(messages, options = {}) {
   if (!accessToken) throw new Error('نشست معتبر لیمو پیدا نشد؛ دوباره وارد حساب شو.');
   let response;
   const payload = JSON.stringify({ messages, stream: true });
-  const primaryHeaders = { Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json', Accept: 'text/event-stream' };
+  const primaryHeaders = { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json', Accept: 'text/event-stream' };
   try {
-    // Primary route: Cloudflare edge proxy (avoids direct browser access to blocked Supabase hosts).
-    response = await fetch(LIMO_EDGE_BASE_URL + '/v1/chat/completions', {
+    // Primary: preserve the existing Supabase limo-ai Edge Function, routed through Limo's edge proxy.
+    response = await fetch(SUPABASE_URL + '/functions/v1/limo-ai', {
       method: 'POST', cache: 'no-store', signal, headers: primaryHeaders, body: payload
     });
-  } catch (edgeError) {
-    if (signal?.aborted) throw edgeError;
+  } catch (proxyError) {
+    if (signal?.aborted) throw proxyError;
     try {
-      // Secondary route: Supabase Function through the same edge gateway.
-      response = await fetch(SUPABASE_URL + '/functions/v1/limo-ai', {
-        method: 'POST', cache: 'no-store', signal,
-        headers: { ...primaryHeaders, apikey: SUPABASE_PUBLISHABLE_KEY },
-        body: payload
+      // Compatibility fallback for networks where Supabase is directly reachable.
+      response = await fetch(SUPABASE_DIRECT_URL + '/functions/v1/limo-ai', {
+        method: 'POST', cache: 'no-store', signal, headers: primaryHeaders, body: payload
       });
-    } catch (proxyError) {
-      if (signal?.aborted) throw proxyError;
-      try {
-        // Compatibility fallback for networks where Supabase is directly reachable.
-        response = await fetch(SUPABASE_DIRECT_URL + '/functions/v1/limo-ai', {
-          method: 'POST', cache: 'no-store', signal,
-          headers: { ...primaryHeaders, apikey: SUPABASE_PUBLISHABLE_KEY },
-          body: payload
-        });
-      } catch (directError) {
-        if (signal?.aborted) throw directError;
-        const failure = new Error('درگاه امن لیمو و مسیر جایگزین پاسخ‌گو نیستند. دسترسی شبکه به سرویس را بررسی کن و دوباره تلاش کن.');
-        failure.code = 'AI_NETWORK_FAILED';
-        failure.cause = { edgeError, proxyError, directError };
-        throw failure;
-      }
+    } catch (directError) {
+      if (signal?.aborted) throw directError;
+      const failure = new Error('درگاه لیمو و مسیر مستقیم سرویس پاسخ‌گو نیستند. دسترسی شبکه را بررسی کن و دوباره تلاش کن.');
+      failure.code = 'AI_NETWORK_FAILED';
+      failure.cause = { proxyError, directError };
+      throw failure;
     }
   }
   const contentType = response.headers.get('content-type') || '';
