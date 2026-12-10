@@ -504,11 +504,12 @@ async function speakLimoAssistantRemote(value,locale='fa-IR'){
     }
     const url=URL.createObjectURL(blob),audio=new Audio(url);limoAssistantRemoteAudioUrl=url;limoAssistantRemoteAudio=audio;
     audio.onended=()=>{if(requestId!==limoAssistantRemoteRequestSeq)return;limoAssistantRemoteAudio=null;URL.revokeObjectURL(url);limoAssistantRemoteAudioUrl=null;overlay?.classList.remove('is-speaking');if(status&&!overlay?.classList.contains('is-thinking'))status.textContent='آماده‌ام، صحبت کن';};
-    audio.onerror=()=>{if(requestId!==limoAssistantRemoteRequestSeq)return;showToast('پخش فایل صوتی برگشتی از سرور ناموفق بود.');overlay?.classList.remove('is-speaking');};
+    audio.onerror=()=>{if(requestId!==limoAssistantRemoteRequestSeq)return;showToast('پخش فایل صوتی برگشتی از سرور ناموفق بود.');stopLimoAssistantRemoteAudio();};
     overlay?.classList.add('is-speaking');overlay?.classList.remove('is-thinking');if(status)status.textContent='در حال پاسخ‌گویی…';await audio.play();
   }catch(error){
     if(requestId!==limoAssistantRemoteRequestSeq)return;
     console.warn('Limo remote speech failed:',error);
+    stopLimoAssistantRemoteAudio();
     overlay?.classList.remove('is-speaking');
     if(status)status.textContent='پاسخ متنی آماده است؛ سرویس صدای آنلاین در دسترس نیست.';
     showToast(error?.code==='TTS_PROVIDER_NOT_CONFIGURED'?'سرویس صدای آنلاین هنوز روی سرور پیکربندی نشده است.':(error?.message||'تبدیل پاسخ به صدا ناموفق بود.'));
