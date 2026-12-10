@@ -199,7 +199,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.34', buildId: '22232-persian-tts' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.22.35', buildId: '22232-persian-tts' }) });
 window.LimoLogger = limoLogger;
 
 async function limoAIStream(messages, options = {}) {
@@ -988,7 +988,7 @@ window.deleteLimoAIImprovementData=async()=>{
   return true;
 };
 
-// 2.22.34: normalize common Persian commands locally before model inference for reliable settings actions.
+// 2.22.35: normalize common Persian commands locally before model inference for reliable settings actions.
 function inferLimoAssistantDirectAction(value){
   const raw=String(value||'').trim();
   const text=raw.toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u0640\u200c\u200e\u200f]/g,'');
