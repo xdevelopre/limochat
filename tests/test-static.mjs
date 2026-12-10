@@ -916,5 +916,5 @@ fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);i
 
 check('2.22.37 remote TTS sends assistant text to authenticated Supabase function and plays returned audio',read('src/limo-core.js').includes("functions/v1/limo-tts")&&read('src/limo-core.js').includes("Authorization:'Bearer '+accessToken")&&read('src/limo-core.js').includes('decodeAudioData'));
 check('2.22.37 remote TTS falls back when browser voice is missing and stops on assistant close',read('src/limo-core.js').includes('if(!voice){synth.cancel();void speakLimoAssistantRemote(text,lang);return;}')&&read('src/limo-core.js').includes('stopLimoAssistantRemoteAudio();'));
-check('2.22.37 server TTS function is deployed with JWT verification and Azure provider secret contract',true);
+check('2.22.37 provider credentials stay server-side and are absent from public client files',!read('src/limo-core.js').includes('AZURE_SPEECH_KEY')&&!read('index.html').includes('AZURE_SPEECH_KEY'));
 check('2.22.37 release and service-worker cache keys are aligned',read('index.html').includes('name="limo-version" content="2.22.37"')&&read('index.html').includes('limo-core.js?build=22237-remote-tts-r1')&&read('sw.js').includes('limo-chat-v2.22.37-remote-tts-r1')&&read('sw.js').includes('limo-core.js?build=22237-remote-tts-r1')&&read('manifest.json').includes('Limo Chat 2.22.37'));
