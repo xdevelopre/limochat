@@ -893,12 +893,12 @@ check('2.22.17 profile hero exposes direct story and post composer actions',read
 
 check('2.22.37 bundled Persian TTS model is not loaded or precached by the app',!read('src/limo-core.js').includes('loadLimoLocalTTSModule')&&!read('sw.js').includes('limo-persian-tts'));
 check('2.22.35 Persian TTS avoids a required system Persian voice and caches model assets locally',read('src/limo-core.js').includes('در حال آماده‌سازی صدای فارسی داخلی')&&read('src/limo-persian-tts-worker.js').includes('caches.open(CACHE_NAME)')&&read('THIRD_PARTY_NOTICES.md').includes('CC BY 4.0'));
-check('2.22.35 AI improvement collection is opt-in and stores allowlisted tags only',read('src/limo-core.js').includes('aiImprovementOptIn: false')&&read('src/limo-core.js').includes('limo_ai_improvement_terms')&&read('src/limo-core.js').includes('tags:fresh.slice(0,3)')&&read('supabase/migrations/20261210170000_limo_ai_opt_in_aggregated_terms.sql').includes('enable row level security'));
+check('2.22.42 assistant improvement collection and its consent controls are removed from the client',!read('src/limo-core.js').includes('aiImprovementOptIn')&&!read('src/limo-core.js').includes('recordLimoAIImprovementTerms')&&!read('src/limo-core.js').includes('limo_ai_improvement_terms')&&!read('src/limo-core.js').includes('limo-ai-improvement-optin'));
 
 check('2.22.37 remote TTS does not cache a large local speech model',!read('sw.js').includes('limo-persian-tts'));
 nodeCheck(read('src/limo-persian-tts.js'),'local Persian TTS bridge module syntax');
 nodeCheck(read('src/limo-persian-tts-worker.js'),'local Persian TTS worker syntax');
-check('Limo AI consent defaults off and stores only allowlisted category tags',read('src/limo-core.js').includes('aiImprovementOptIn: false')&&read('src/limo-core.js').includes('recordLimoAIImprovementTerms')&&read('src/limo-core.js').includes('tags:fresh.slice(0,3)')&&!read('src/limo-core.js').includes('insert({user_id:uid,content:prompt'));
+check('Limo AI does not collect improvement tags or display consent controls',!read('src/limo-core.js').includes('recordLimoAIImprovementTerms')&&!read('src/limo-core.js').includes('limo-ai-improvement-consent'));
 check('Limo AI action inference is exposed for deterministic browser testing',read('src/limo-core.js').includes('infer:inferLimoAssistantDirectAction')&&read('src/limo-core.js').includes('numericRaw=raw.replace'));
 
 check('2.22.35 registration no longer blocks on the Bale bot token or phone challenge',read('src/limo-core.js').includes("functions.invoke('limo-username-auth'")&&read('src/limo-core.js').includes('supabase.auth.signInWithPassword')&&!read('src/limo-core.js').slice(read('src/limo-core.js').indexOf('window.handleAuth = async'),read('src/limo-core.js').indexOf("$('auth-phone')?.addEventListener")).includes('startLimoBalePhoneChallenge')&&!read('src/limo-core.js').includes("phone_challenge_id: limoBalePhoneChallenge.challengeId"));
