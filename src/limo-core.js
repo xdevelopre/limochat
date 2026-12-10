@@ -668,7 +668,9 @@ async function runLimoAssistantAppAction(action,args={}) {
   if(name==='set_preference'){
     const key=String(input.key||''),value=input.value;
     if(!LIMO_AI_SAFE_PREFERENCES.includes(key)||typeof value!=='boolean')throw new Error('این تنظیم یا مقدار آن مجاز نیست.');
-    await window.setPref(key,value);
+    if(key==='showLastSeen')await window.setLastSeenVisibility(value);
+    else if(key==='reduceMotion')await window.setReducedMotion(value);
+    else await window.setPref(key,value);
     const {data,error}=await supabase.from('user_settings').select('preferences').eq('user_id',uid).maybeSingle();
     if(error||data?.preferences?.[key]!==value||userPrefs[key]!==value)throw new Error('ذخیره تنظیم تأیید نشد.');
     return limoAssistantActionResult('تنظیم '+key+' '+(value?'فعال':'غیرفعال')+' و ذخیره شد.','یک تنظیم حساب تغییر کرد.');
