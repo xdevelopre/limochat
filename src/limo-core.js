@@ -182,7 +182,7 @@ let currentSessionUid = null;
 let bootstrapPending = true;
 let splashStartedAt = Date.now();
 let bootstrapTimer = null;
-let userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, autoTranslate: false, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, inAppNotifications: true, notifyPrivate: true, notifyGroups: true, notifyChannels: true, notifyGlobal: true, aiImprovementOptIn: false, theme: 'aero', primary: '#91d832', textScale: 1, fontFamily: 'Vazirmatn' };
+let userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, autoTranslate: false, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, inAppNotifications: true, notifyPrivate: true, notifyGroups: true, notifyChannels: true, notifyGlobal: true, : false, theme: 'aero', primary: '#91d832', textScale: 1, fontFamily: 'Vazirmatn' };
 const DEFAULT_ACCENT = '#91d832';
 let channelSeq = 0;
 const uniqueTopic = base => `${base}-${++channelSeq}-${Math.random().toString(36).slice(2, 6)}`;
@@ -402,7 +402,6 @@ window.openLimoAssistant = () => {
   if (!currentUserData) return openAuth();
   clearTimeout(limoAssistantAutoListenTimer);limoAssistantConversationActive=false;
   const overlay = ensureLimoAssistant();
-  const consent=overlay.querySelector('#limo-ai-improvement-optin'); if(consent)consent.checked=!!userPrefs.aiImprovementOptIn;
   restoreLimoAssistantHistory();
   renderLimoAssistantHistory();
   limoAssistantVoiceOutput = true;
@@ -1164,70 +1163,6 @@ window.LimoAssistantActions=Object.freeze({
   supportedActions:LIMO_AI_ACTION_NAMES.slice(),
   infer:inferLimoAssistantDirectAction
 });
-
-function classifyLimoAIImprovementTags(value){
-  const text=String(value||'').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک');
-  const matches=[
-    [/پوسته|تم برنامه|تم لیمو|حالت تاریک|حالت روشن|theme|dark mode|light mode/,'theme'],
-    [/رنگ|آبی|سبز|بنفش|صورتی|accent|color/,'accent'],
-    [/زبان|فارسی|پارسی|انگلیسی|عربی|language|persian|farsi/,'language'],
-    [/راست به چپ|چپ به راست|جهت نمایش|direction|rtl|ltr/,'direction'],
-    [/فونت|قلم|اندازه متن|اندازه نوشته|font|typography/,'typography'],
-    [/صدا|ویس|گفتار|میکروفون|voice|speech|tts/,'voice'],
-    [/ثبت.?نام|ورود|رمز عبور|کد تأیید|احراز هویت|authentication|login|signup/,'authentication'],
-    [/حریم خصوصی|امنیت|رمزنگاری|privacy|security|encryption/,'privacy'],
-    [/اعلان|نوتیف|notification/,'notifications'],
-    [/پیام|چت|گفتگو|مکالمه|messaging|chat/,'messaging'],
-    [/گروه|کانال|group|channel/,'groups'],
-    [/جهان لیمو|world|جامعه|انجمن/,'community'],
-    [/مینی.?اپ|mini.?app|برنامه کوچک/,'miniapps'],
-    [/پرمیوم|پریمیوم|اشتراک ویژه|premium/,'premium'],
-    [/باگ|خطا|ارور|مشکل|خراب|کار نمی.?کند|bug|error|issue/,'bug']
-  ];
-  const tags=[];
-  for(const [pattern,tag] of matches)if(pattern.test(text)&&!tags.includes(tag))tags.push(tag);
-  return tags.slice(0,3);
-}
-async function recordLimoAIImprovementTerms(value){
-  if(!userPrefs.aiImprovementOptIn||!currentUserData?.uid||!navigator.onLine)return false;
-  const tags=classifyLimoAIImprovementTags(value);
-  if(!tags.length)return false;
-  const uid=currentUserData.uid;
-  const day=new Date().toISOString().slice(0,10);
-  const key='limo_ai_improvement_tags_'+uid+'_'+day;
-  let seen=[];
-  try{seen=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(seen))seen=[];}catch(_){}
-  const fresh=tags.filter(tag=>!seen.includes(tag));
-  if(!fresh.length)return false;
-  const {error}=await supabase.from('limo_ai_improvement_terms').insert({user_id:uid,tags:fresh.slice(0,3)});
-  if(error)throw error;
-  localStorage.setItem(key,JSON.stringify([...new Set([...seen,...fresh])]));
-  return true;
-}
-window.setLimoAIImprovementOptIn=async enabled=>{
-  if(!currentUserData?.uid)throw new Error('ابتدا وارد حساب لیمو شو.');
-  const previous=!!userPrefs.aiImprovementOptIn;
-  userPrefs.aiImprovementOptIn=!!enabled;
-  try{
-    await cacheCurrentPrefs();
-    const control=$('limo-ai-improvement-optin');if(control)control.checked=!!enabled;
-    showToast(enabled?'مشارکت اختیاری فعال شد؛ فقط برچسب‌های کلی ثبت می‌شوند.':'مشارکت اختیاری خاموش شد.');
-    return true;
-  }catch(error){
-    userPrefs.aiImprovementOptIn=previous;
-    const control=$('limo-ai-improvement-optin');if(control)control.checked=previous;
-    throw error;
-  }
-};
-window.deleteLimoAIImprovementData=async()=>{
-  if(!currentUserData?.uid)throw new Error('ابتدا وارد حساب لیمو شو.');
-  const {error}=await supabase.from('limo_ai_improvement_terms').delete().eq('user_id',currentUserData.uid);
-  if(error){showToast('حذف داده‌های مشارکت ناموفق بود.');return false;}
-  const prefix='limo_ai_improvement_tags_'+currentUserData.uid+'_';
-  try{for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key?.startsWith(prefix))localStorage.removeItem(key);}}catch(_){}
-  showToast('داده‌های مشارکت قبلی حذف شدند.');
-  return true;
-};
 
 // 2.22.36: keep Persian speech lightweight by using native browser/device speech services.
 function inferLimoAssistantDirectAction(value){
