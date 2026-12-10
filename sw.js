@@ -1,3 +1,4 @@
+// Limo Chat 2.22.43: verified assistant orb, SVG launcher and persistent TTS cache.
 // register() checks and installs the worker; do not call update() before its script URL is established.
 const RELEASE_BUILD_ID = '22243-voice-orb-polish-r1';
 const RELEASE_INTEGRITY_SHA256 = '7a97bb07ca03a09aa5cb5322ba996e753dc43e7f478ca39030e7313d24d1daa8';
