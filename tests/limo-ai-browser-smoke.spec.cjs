@@ -34,6 +34,7 @@ test('Limo Chat boots in Chromium and exposes the guarded AI action registry', a
       hasThemeAction: actions.supportedActions.includes('set_theme'),
       hasMessageSearch: actions.supportedActions.includes('search_messages'),
       hasPrivateChatRead: actions.supportedActions.includes('read_current_chat'),
+      hasAvatarPicker: actions.supportedActions.includes('open_avatar_picker'),
       unknownActionRejected,
       unauthenticatedReadRejected
     };
@@ -43,6 +44,7 @@ test('Limo Chat boots in Chromium and exposes the guarded AI action registry', a
   expect(result.hasThemeAction).toBe(true);
   expect(result.hasMessageSearch).toBe(true);
   expect(result.hasPrivateChatRead).toBe(true);
+  expect(result.hasAvatarPicker).toBe(true);
   expect(result.unknownActionRejected).toBe(true);
   expect(result.unauthenticatedReadRejected).toBe(true);
   expect(pageErrors).toEqual([]);
