@@ -5,7 +5,7 @@
 2. Limo creates a short-lived challenge and displays a random connection code.
 3. The user opens the official Bale bot, sends the connection code, and taps the bot's request-contact button to share their own phone number.
 4. The webhook checks that the shared contact belongs to the sender and that its normalized number matches the number entered in Limo.
-5. Only after that match does the bot send a six-digit OTP to the same Bale private chat. The code expires after five minutes and has at most five attempts.
+5. Only after that match does the bot send a six-digit OTP to the same Bale private chat. The code expires after five minutes and has at most five attempts. After expiry or exhaustion, the form offers a fresh challenge and code.
 6. The browser submits the code to the Supabase Edge Function. The OTP is compared server-side using an HMAC hash; the browser never receives the expected OTP.
 7. After verification, Supabase Auth signup includes the challenge ID. A BEFORE INSERT trigger atomically claims the verified challenge, then an AFTER INSERT trigger writes the phone mapping. If either trigger fails, account creation is rolled back.
 
