@@ -911,6 +911,11 @@ check('2.22.37 voice assistant never imports or precaches the bundled large Pers
 check('2.22.37 Persian assistant uses native voices when available and remote server TTS when the device voice is missing',read('src/limo-core.js').includes("const preferred=hasPersian?'fa'")&&read('src/limo-core.js').includes('speakLimoAssistantRemote(text,lang)')&&read('src/limo-core.js').includes('window.speechSynthesis'));
 check('2.22.37 release and service-worker cache keys are aligned',read('index.html').includes('name="limo-version" content="2.22.37"')&&read('index.html').includes('limo-core.js?build=22237-remote-tts-r1')&&read('sw.js').includes('limo-chat-v2.22.37-remote-tts-r1')&&read('sw.js').includes('limo-core.js?build=22237-remote-tts-r1')&&read('manifest.json').includes('Limo Chat 2.22.37'));
 
+
+const remoteTtsEdge=read('supabase/functions/limo-tts/index.ts');
+check('2.22.37 remote TTS Edge Function requires JWT auth, reads provider credentials only from server secrets and returns MP3',remoteTtsEdge.includes('Deno.env.get("AZURE_SPEECH_KEY")')&&remoteTtsEdge.includes('Deno.env.get("AZURE_SPEECH_REGION")')&&remoteTtsEdge.includes('audio/mpeg')&&remoteTtsEdge.includes('verify_jwt'));
+check('2.22.37 remote TTS limits input length and request rate',remoteTtsEdge.includes('text.length > 1800')&&remoteTtsEdge.includes('bucket.count >= 24'));
+
 const report = `LimoChat 2.22.37 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
 
