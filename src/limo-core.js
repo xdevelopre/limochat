@@ -2616,7 +2616,7 @@ function setLimoBalePhoneStatus(key) {
   const status=$('auth-bale-otp-status');if(!status)return;
   const messages={
     starting:['در حال اتصال امن به ربات بله…','Connecting securely to the Bale bot…','جارٍ الاتصال الآمن بروبوت بله…'],
-    created:['کد اتصال را در گفتگوی ربات بله بفرست و سپس شماره خودت را با دکمه اشتراک‌گذاری ارسال کن.','Send the connection code to the Bale bot, then share your own phone number using its button.','أرسل رمز الاتصال إلى روبوت بله ثم شارك رقم هاتفك باستخدام الزر.'],
+    created:['ربات بله را باز کن؛ کد اتصال خودکار ارسال می‌شود. سپس دکمه اشتراک‌گذاری شماره تلفن من را بزن. اگر لازم شد کد اتصال را دستی بفرست.','Open the Bale bot; the connection code is sent automatically. Then tap Share my phone number. If needed, send the connection code manually.','افتح روبوت بله؛ سيتم إرسال رمز الاتصال تلقائياً. ثم اضغط مشاركة رقم هاتفي. إذا لزم الأمر أرسل رمز الاتصال يدوياً.'],
     awaiting_contact:['ربات باز شد؛ اکنون دکمه «اشتراک‌گذاری شماره تلفن من» را در بله لمس کن.','The bot is connected. Tap “Share my phone number” in Bale.','تم الاتصال بالروبوت. اضغط «مشاركة رقم هاتفي» في بله.'],
     sending_code:['شماره تأیید شد؛ ربات در حال ارسال کد است…','Your number is matched. The bot is sending your code…','تمت مطابقة الرقم. الروبوت يرسل الرمز…'],
     otp_sent:['کد ۶ رقمی به گفتگوی بله ارسال شد. آن را اینجا وارد کن؛ کد ۵ دقیقه اعتبار دارد.','A 6-digit code was sent to your Bale chat. Enter it here; it expires in 5 minutes.','تم إرسال رمز من 6 أرقام إلى محادثة بله. أدخله هنا؛ تنتهي صلاحيته خلال 5 دقائق.'],
@@ -2661,7 +2661,7 @@ async function startLimoBalePhoneChallenge(username) {
   const link=$('auth-bale-open-bot');
   if(link){
     link.href=result.bot_url||'#';
-    link.textContent=result.bot_username?'@'+result.bot_username:'باز کردن ربات بله';
+    link.textContent=limoAuthLanguageText('باز کردن ربات بله و اتصال خودکار','Open Bale bot & connect automatically','فتح روبوت بله والاتصال تلقائياً');
     link.setAttribute('aria-label','باز کردن ربات بله برای تأیید شماره');
   }
   if($('auth-bale-verify'))$('auth-bale-verify').disabled=true;
