@@ -1,6 +1,6 @@
 // register() checks and installs the worker; do not call update() before its script URL is established.
 const RELEASE_BUILD_ID = '22242-limo-voice-refine-r1';
-const RELEASE_INTEGRITY_SHA256 = '00942f25abdddcb5a08a6a0873133edebc9c18253e995be9ff889909cdf2ea43';
+const RELEASE_INTEGRITY_SHA256 = '22564a5d70f3ef167801d2535b1ce468217544eb437fc33cf9bccfe00a1f05af';
 const CACHE_NAME = 'limo-chat-v2.22.42-limo-voice-cache-safe-r1';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
