@@ -25,10 +25,10 @@ function loadOrtRuntime() {
 }
 loadOrtRuntime();
 
-const ASSET_ROOT = "https://raw.githubusercontent.com/mallahhyari/tiny-ava/cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf/demo/assets/";
+const ASSET_ROOT = "https://raw.githubusercontent.com/mallahyari/tiny-ava/cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf/demo/assets/";
 const ASSET_MIRRORS = [
-  "https://cdn.jsdelivr.net/gh/mallahhyari/tiny-ava@cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf/demo/assets/",
-  "https://fastly.jsdelivr.net/gh/mallahhyari/tiny-ava@cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf/demo/assets/",
+  "https://cdn.jsdelivr.net/gh/mallahyari/tiny-ava@cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf/demo/assets/",
+  "https://fastly.jsdelivr.net/gh/mallahyari/tiny-ava@cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf/demo/assets/",
   ASSET_ROOT
 ];
 const CACHE_NAME = "limo-persian-tts-v1-cfc21c2f";
