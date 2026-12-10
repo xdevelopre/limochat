@@ -27,12 +27,15 @@ try {
     });
     const page = await context.newPage();
     const pageErrors = [];
+    const pageConsoleMessages = [];
     const failedLocalRequests = [];
     const badLocalResponses = [];
     const authRequests = [];
     const origin = new URL(baseURL).origin;
 
     page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('console', message => { if (/service.?worker|integrity|cache|limo/i.test(message.text())) pageConsoleMessages.push(message.type() + ': ' + message.text()); });
+    context.on('serviceworker', worker => worker.on('console', message => { pageConsoleMessages.push('service-worker ' + message.type() + ': ' + message.text()); }));
     page.on('requestfailed', request => {
       if (new URL(request.url()).origin === origin) {
         failedLocalRequests.push({ url: request.url(), error: request.failure()?.errorText || 'request failed' });
@@ -92,30 +95,56 @@ try {
       check('welcome screen is reachable after startup', welcomeReached && boot.welcomeActive, JSON.stringify({...boot,welcomeReached}));
       check('release meta is present', boot.version === expectedRelease, boot.version);
       const verifiedWorker = await page.evaluate(async () => {
+        const integrityResponse = await fetch('./release-integrity.json', { cache:'no-store' }).catch(() => null);
+        const integrity = integrityResponse?.ok ? await integrityResponse.json().catch(() => null) : null;
+        const integrityMismatches = [];
+        if (integrity?.files && crypto?.subtle) {
+          for (const [asset, expected] of Object.entries(integrity.files)) {
+            const url = asset === './' ? './index.html' : asset;
+            try {
+              const response = await fetch(url, { cache:'no-store' });
+              if (!response.ok) { integrityMismatches.push({asset,status:response.status}); continue; }
+              const digest = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
+              const actual = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('');
+              if (actual !== expected) integrityMismatches.push({asset,expected,actual});
+            } catch (error) { integrityMismatches.push({asset,error:error?.message||String(error)}); }
+          }
+        }
+        const registrationBefore = await navigator.serviceWorker.getRegistration().catch(() => null);
         const registration = await Promise.race([
           navigator.serviceWorker.ready,
           new Promise(resolve => setTimeout(() => resolve(null), 25000))
         ]);
-        if (!registration?.active) return { active: false };
-        const releaseCacheName = 'limo-chat-v2.22.41-limo-voice-cache-safe-r1';
+        const reg = registration || await navigator.serviceWorker.getRegistration().catch(() => null);
         const keys = await caches.keys();
+        const releaseCacheName = 'limo-chat-v2.22.41-limo-voice-cache-safe-r1';
         const appCache = await caches.open(releaseCacheName);
-        const integrityResponse = await appCache.match(new URL('./release-integrity.json', location.href).href);
-        const integrity = integrityResponse ? await integrityResponse.json().catch(() => null) : null;
+        const integrityCacheResponse = await appCache.match(new URL('./release-integrity.json', location.href).href);
+        const cachedIntegrity = integrityCacheResponse ? await integrityCacheResponse.json().catch(() => null) : null;
         const moduleCache = await caches.open('limo-modules-v1');
         const core = await moduleCache.match(new URL('./src/limo-core.js?build=22241-voice-download-consent-r1', location.href).href);
         const voice = await moduleCache.match(new URL('./src/limo-persian-tts.js?build=22241-voice-download-consent-r1', location.href).href);
         const worker = await moduleCache.match(new URL('./src/limo-persian-tts-worker.js?build=22241-voice-download-consent-r1', location.href).href);
         return {
-          active: registration.active.state === 'activated',
+          active: reg?.active?.state === 'activated',
           controller: !!navigator.serviceWorker.controller,
+          registrationScope: reg?.scope || registrationBefore?.scope || '',
+          activeState:reg?.active?.state||'none',
+          installingState:reg?.installing?.state||'none',
+          waitingState:reg?.waiting?.state||'none',
+          scriptURL:reg?.installing?.scriptURL||reg?.active?.scriptURL||'',
           appShellCache: keys.includes(releaseCacheName),
-          integrityBuild: integrity?.buildId || '',
-          integrityEntries: Object.keys(integrity?.files || {}).length,
-          core: !!core, voice: !!voice, worker: !!worker
+          integrityBuild: cachedIntegrity?.buildId || '',
+          integrityEntries: Object.keys(cachedIntegrity?.files || {}).length,
+          core: !!core, voice: !!voice, worker: !!worker,
+          networkIntegrityEntries:Object.keys(integrity?.files||{}).length,
+          integrityMismatches
         };
       });
-      check('verified 2.22.40 service worker activates with the core and local voice modules cached',
+      check('2.22.41 deployed app assets match the release SHA-256 manifest',
+        verifiedWorker.networkIntegrityEntries >= 21 && verifiedWorker.integrityMismatches.length === 0,
+        JSON.stringify({entries:verifiedWorker.networkIntegrityEntries,mismatches:verifiedWorker.integrityMismatches}));
+      check('2.22.41 service worker activates with the core and local voice modules cached',
         verifiedWorker.active && verifiedWorker.appShellCache &&
         verifiedWorker.integrityBuild === '22241-voice-download-consent-r1' &&
         verifiedWorker.integrityEntries >= 21 && verifiedWorker.core && verifiedWorker.voice && verifiedWorker.worker,
@@ -308,7 +337,7 @@ try {
       }
 
       await page.locator('#auth-username').fill('x');
-      await page.locator('#auth-password').fill('123456');
+      await page.locator('#auth-password').fill('12345678');
       await page.locator('#auth-submit').click();
       await page.waitForFunction(() => {
         const toast = document.querySelector('#toast');
