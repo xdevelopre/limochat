@@ -945,6 +945,7 @@ check('2.22.42 improvement collection prompt is removed from assistant UI',!voic
 check('2.22.42 voice assistant auto-sends only explicit messages to one unambiguous matched contact',voiceConsentCore.includes('autoSend:voiceReply===true')&&voiceConsentCore.includes('if(options.autoSend)')&&voiceConsentCore.includes('if(best.length===1)')&&voiceConsentCore.includes('چند مخاطب مشابه پیدا شد'));
 
 
+check('2.24.0 Persian TTS sentence splitting recognizes Unicode letters and whitespace',read('src/limo-persian-tts-worker.js').includes('/[\\p{L}\\p{N}]/u')&&read('src/limo-persian-tts-worker.js').includes('replace(/[\\s\\uFEFF]+/g'));
 check('2.24.0 assistant AI reports network and interrupted stream failures in Persian',read('src/limo-core.js').includes('AI_NETWORK_FAILED')&&read('src/limo-core.js').includes('AI_STREAM_INTERRUPTED'));
 check('2.24.0 voice downloader retries pinned asset mirrors and stores using the canonical persistent cache',read('src/limo-persian-tts-worker.js').includes('ASSET_MIRRORS')&&read('src/limo-persian-tts-worker.js').includes('ORT_CDN_CANDIDATES')&&read('src/limo-persian-tts-worker.js').includes('await store.put(canonicalUrl')&&read('src/limo-persian-tts-worker.js').includes('limo-persian-tts-v1-cfc21c2f'));
 check('2.24.0 service worker and integrity manifest use the same release build and digest',read('sw.js').includes("RELEASE_BUILD_ID = '22400-limo-voice-stability-r1'")&&read('release-integrity.json').includes('"buildId": "22400-limo-voice-stability-r1"')&&read('sw.js').includes('RELEASE_INTEGRITY_SHA256'));
