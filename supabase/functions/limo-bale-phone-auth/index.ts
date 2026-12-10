@@ -320,10 +320,11 @@ async function startChallenge(body: Record<string, unknown>) {
     keyedHash("poll", pollToken),
   ]);
 
-  await admin.from("limo_bale_phone_challenges")
-    .update({ status: "expired", updated_at: now.toISOString() })
+  const { error: expireError } = await admin.from("limo_bale_phone_challenges")
+    .update({ status: "expired", otp_hash: null, updated_at: now.toISOString() })
     .eq("phone_e164", phone)
-    .in("status", ["created", "awaiting_contact", "sending_code", "otp_sent"]);
+    .in("status", ["created", "awaiting_contact", "sending_code", "otp_sent", "verified"]);
+  if (expireError) throw expireError;
 
   const { error: insertError } = await admin.from("limo_bale_phone_challenges").insert({
     id: challengeId,
@@ -372,6 +373,14 @@ async function statusChallenge(body: Record<string, unknown>) {
       .in("status", ["created", "awaiting_contact", "sending_code", "otp_sent"]);
     status = "expired";
   }
+  if (status === "otp_sent" && Number(challenge.attempts) >= 5) {
+    const { error } = await getAdmin().from("limo_bale_phone_challenges")
+      .update({ status: "expired", otp_hash: null, updated_at: new Date().toISOString() })
+      .eq("id", challenge.id)
+      .eq("status", "otp_sent");
+    if (error) throw error;
+    status = "expired";
+  }
   if (status === "otp_sent" && challenge.otp_expires_at && Date.parse(challenge.otp_expires_at) <= now) {
     await getAdmin().from("limo_bale_phone_challenges")
       .update({ status: "expired", otp_hash: null, updated_at: new Date().toISOString() })
@@ -384,6 +393,7 @@ async function statusChallenge(body: Record<string, unknown>) {
     status,
     otp_expires_at: challenge.otp_expires_at || null,
     verified_until: challenge.verified_until || null,
+    attempts: Number(challenge.attempts || 0),
   });
 }
 async function verifyChallenge(body: Record<string, unknown>) {
@@ -405,7 +415,7 @@ async function verifyChallenge(body: Record<string, unknown>) {
       .update({ attempts: Number(challenge.attempts) + 1, updated_at: new Date().toISOString() })
       .eq("id", challenge.id)
       .eq("status", "otp_sent")
-      .lt("attempts", 5)
+      .eq("attempts", Number(challenge.attempts))
       .select("attempts")
       .maybeSingle();
     if (error) throw error;
@@ -425,7 +435,7 @@ async function verifyChallenge(body: Record<string, unknown>) {
     .eq("status", "otp_sent")
     .eq("otp_hash", expected)
     .gt("otp_expires_at", new Date().toISOString())
-    .lt("attempts", 5)
+    .eq("attempts", Number(challenge.attempts))
     .select("id")
     .maybeSingle();
   if (error) throw error;
