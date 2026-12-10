@@ -1,5 +1,5 @@
 // Limo Chat local Persian TTS bridge. Model assets are fetched once and cached in this browser.
-const WORKER_URL = new URL('./limo-persian-tts-worker.js?build=22400-limo-voice-stability-r1', import.meta.url);
+const WORKER_URL = new URL('./limo-persian-tts-worker.js?build=22400-national-network-r2', import.meta.url);
 let worker = null;
 let sequence = 0;
 let activeId = null;

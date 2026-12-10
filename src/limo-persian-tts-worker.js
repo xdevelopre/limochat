@@ -5,8 +5,10 @@
  // tiny-ava v2 Web Worker: Unified 4-Voice Bilingual (FA + EN) 100% In-Browser TTS
 // Models: tiny-ava-v2.onnx (34.4 MB) + persian-g2p-tiny int8 ONNX (8.4 MB) + lexicon_en.tsv (3.3 MB)
 
-// Pinned fallback CDNs: a single blocked host must not break voice setup.
+// Use Limo's edge gateway first; external CDNs are last-resort fallbacks.
+const LIMO_EDGE_BASE_URL = "https://limo-ai-cloudflare.limochat-ai.workers.dev";
 const ORT_CDN_CANDIDATES = [
+  LIMO_EDGE_BASE_URL + "/runtime/",
   "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/",
   "https://unpkg.com/onnxruntime-web@1.20.1/dist/"
 ];
@@ -25,11 +27,15 @@ function loadOrtRuntime() {
 }
 loadOrtRuntime();
 
-const ASSET_ROOT = "https://raw.githubusercontent.com/mallahyari/tiny-ava/cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf/demo/assets/";
+const LEGACY_ASSET_ROOT = "https://raw.githubusercontent.com/mallahyari/tiny-ava/cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf/demo/assets/";
+const ASSET_ROOT = LIMO_EDGE_BASE_URL + "/assets/";
+// Keep the original cache URLs so already-downloaded model files remain usable.
+const CACHE_ASSET_ROOT = LEGACY_ASSET_ROOT;
 const ASSET_MIRRORS = [
+  ASSET_ROOT,
   "https://cdn.jsdelivr.net/gh/mallahyari/tiny-ava@cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf/demo/assets/",
-  "https://fastly.jsdelivr.net/gh/mallahyari/tiny-ava@cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf/demo/assets/",
-  ASSET_ROOT
+  "https://fastly.jsdelivr.net/gh/mallahhyari/tiny-ava@cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf/demo/assets/",
+  LEGACY_ASSET_ROOT
 ];
 const CACHE_NAME = "limo-persian-tts-v1-cfc21c2f";
 const ASSET_PATHS = [
@@ -38,7 +44,7 @@ const ASSET_PATHS = [
   "lexicon_en.tsv",
   "tiny-ava-v2.onnx"
 ];
-const CACHE_URLS = ASSET_PATHS.map(path => ASSET_ROOT + path);
+const CACHE_URLS = ASSET_PATHS.map(path => CACHE_ASSET_ROOT + path);
 const SAMPLE_RATE = 24000;
 const PEAK = 0.99;
 
@@ -105,8 +111,9 @@ async function isCached() {
 }
 
 async function fetchBytes(url, label, baseP, spanP, signal) {
-  const relativePath = url.startsWith(ASSET_ROOT) ? url.slice(ASSET_ROOT.length) : url;
-  const canonicalUrl = ASSET_ROOT + relativePath;
+  const relativePath = url.startsWith(ASSET_ROOT) ? url.slice(ASSET_ROOT.length)
+    : url.startsWith(LEGACY_ASSET_ROOT) ? url.slice(LEGACY_ASSET_ROOT.length) : url;
+  const canonicalUrl = CACHE_ASSET_ROOT + relativePath;
   const sizeHint = relativePath === "g2p/g2p_encoder.onnx" ? 3.5 * 1024 * 1024
     : relativePath === "g2p/g2p_decoder.onnx" ? 5.3 * 1024 * 1024
     : relativePath === "lexicon_en.tsv" ? 3.3 * 1024 * 1024

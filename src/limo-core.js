@@ -1,5 +1,6 @@
 import { installLimoLogger } from './limo-logger.js?build=21812-logger';
-// Load the browser SDK from multiple CDN formats concurrently.
+const LIMO_EDGE_BASE_URL = 'https://limo-ai-cloudflare.limochat-ai.workers.dev';
+// Load the browser SDK from Limo's edge proxy first; public CDNs remain as last-resort fallbacks.
 // A blocked/slow esm.sh request must not prevent login or the welcome screen.
 const SUPABASE_SDK_VERSION = '2.120.0';
 const SUPABASE_BOOT_TIMEOUT_MS = 5500;
@@ -90,6 +91,11 @@ function firstSuccessful(tasks) {
 }
 const supabaseSdk = await firstSuccessful([
   () => withBootTimeout(
+    loadSupabaseUmd(LIMO_EDGE_BASE_URL + '/sdk/@supabase/supabase-js@' + SUPABASE_SDK_VERSION),
+    SUPABASE_BOOT_TIMEOUT_MS,
+    'Limo Edge SDK'
+  ),
+  () => withBootTimeout(
     import('https://esm.sh/@supabase/supabase-js@' + SUPABASE_SDK_VERSION + '?bundle&target=es2020'),
     SUPABASE_BOOT_TIMEOUT_MS,
     'esm.sh'
@@ -109,7 +115,8 @@ const createClient = supabaseSdk.createClient || supabaseSdk.default?.createClie
 if (typeof createClient !== 'function') throw new Error('Supabase SDK loaded without createClient');
 
 // کلید publishable در مرورگر قابل استفاده است؛ هرگز service_role key را اینجا قرار ندهید.
-const SUPABASE_URL = 'https://zvgpqakgaudtrxjgsrfk.supabase.co';
+const SUPABASE_DIRECT_URL = 'https://zvgpqakgaudtrxjgsrfk.supabase.co';
+const SUPABASE_URL = LIMO_EDGE_BASE_URL + '/supabase';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_lSw6y-X7uR-H8QBxelToNQ_0RzQ9P2P';
 function supabaseFetchWithTimeout(input, init = {}) {
   if (typeof AbortController !== 'function') return fetch(input, init);
@@ -199,7 +206,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.24.0', buildId: '22400-limo-voice-stability-r1' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.24.0', buildId: '22400-national-network-r2' }) });
 window.LimoLogger = limoLogger;
 
 async function limoAIStream(messages, options = {}) {
@@ -209,18 +216,39 @@ async function limoAIStream(messages, options = {}) {
   const accessToken = sessionData?.session?.access_token;
   if (!accessToken) throw new Error('نشست معتبر لیمو پیدا نشد؛ دوباره وارد حساب شو.');
   let response;
+  const payload = JSON.stringify({ messages, stream: true });
+  const primaryHeaders = { Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json', Accept: 'text/event-stream' };
   try {
-    response = await fetch(SUPABASE_URL + '/functions/v1/limo-ai', {
-      method: 'POST', cache: 'no-store', signal,
-      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-      body: JSON.stringify({ messages, stream: true })
+    // Primary route: Cloudflare edge proxy (avoids direct browser access to blocked Supabase hosts).
+    response = await fetch(LIMO_EDGE_BASE_URL + '/v1/chat/completions', {
+      method: 'POST', cache: 'no-store', signal, headers: primaryHeaders, body: payload
     });
-  } catch (error) {
-    if (signal?.aborted) throw error;
-    const failure = new Error('ارتباط با سرویس دستیار برقرار نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.');
-    failure.code = 'AI_NETWORK_FAILED';
-    failure.cause = error;
-    throw failure;
+  } catch (edgeError) {
+    if (signal?.aborted) throw edgeError;
+    try {
+      // Secondary route: Supabase Function through the same edge gateway.
+      response = await fetch(SUPABASE_URL + '/functions/v1/limo-ai', {
+        method: 'POST', cache: 'no-store', signal,
+        headers: { ...primaryHeaders, apikey: SUPABASE_PUBLISHABLE_KEY },
+        body: payload
+      });
+    } catch (proxyError) {
+      if (signal?.aborted) throw proxyError;
+      try {
+        // Compatibility fallback for networks where Supabase is directly reachable.
+        response = await fetch(SUPABASE_DIRECT_URL + '/functions/v1/limo-ai', {
+          method: 'POST', cache: 'no-store', signal,
+          headers: { ...primaryHeaders, apikey: SUPABASE_PUBLISHABLE_KEY },
+          body: payload
+        });
+      } catch (directError) {
+        if (signal?.aborted) throw directError;
+        const failure = new Error('درگاه امن لیمو و مسیر جایگزین پاسخ‌گو نیستند. دسترسی شبکه به سرویس را بررسی کن و دوباره تلاش کن.');
+        failure.code = 'AI_NETWORK_FAILED';
+        failure.cause = { edgeError, proxyError, directError };
+        throw failure;
+      }
+    }
   }
   const contentType = response.headers.get('content-type') || '';
   if (!response.ok) {
@@ -536,7 +564,7 @@ function stopLimoAssistantRemoteAudio(){
 async function loadLimoAssistantLocalTTSModule(){
   if(limoAssistantLocalTTSModule)return limoAssistantLocalTTSModule;
   if(!limoAssistantLocalTTSPromise){
-    limoAssistantLocalTTSPromise=import('./limo-persian-tts.js?build=22400-limo-voice-stability-r1').then(module=>{
+    limoAssistantLocalTTSPromise=import('./limo-persian-tts.js?build=22400-national-network-r2').then(module=>{
       if(!module||typeof module.speak!=='function'||typeof module.unlock!=='function'||typeof module.stop!=='function'||typeof module.checkCache!=='function'||typeof module.prepare!=='function')throw new Error('ماژول گفتار فارسی داخلی ناقص است.');
       limoAssistantLocalTTSModule=module;return module;
     }).catch(error=>{limoAssistantLocalTTSPromise=null;throw error;});

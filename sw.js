@@ -3,14 +3,14 @@
 // Final 2.24.0 regression includes deferred voice return and microphone recovery.
 // Voice defer/return path preserves an enabled mic without reopening the modal.
 // register() checks and installs the worker; do not call update() before its script URL is established.
-const RELEASE_BUILD_ID = '22400-limo-voice-stability-r1';
-const RELEASE_INTEGRITY_SHA256 = '7a3ea745627cbaedba48d09a59276b04c7995696b07d5ddb09e0fccf687df791';
-const CACHE_NAME = 'limo-chat-v2.24.0-voice-stability-r1';
+const RELEASE_BUILD_ID = '22400-national-network-r2';
+const RELEASE_INTEGRITY_SHA256 = 'a3e903b34e92631c7b2a02628955aec07e7a990580bed1e0c60c9694a239f1e8';
+const CACHE_NAME = 'limo-chat-v2.24.0-national-network-r2';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22400-limo-voice-stability-r1';
-const VOICE_ENTRY = './src/limo-persian-tts.js?build=22400-limo-voice-stability-r1';
-const VOICE_WORKER_ENTRY = './src/limo-persian-tts-worker.js?build=22400-limo-voice-stability-r1';
+const CORE_ENTRY = './src/limo-core.js?build=22400-national-network-r2';
+const VOICE_ENTRY = './src/limo-persian-tts.js?build=22400-national-network-r2';
+const VOICE_WORKER_ENTRY = './src/limo-persian-tts-worker.js?build=22400-national-network-r2';
 const RELEASE_INTEGRITY_ENTRY = './release-integrity.json';
 
 async function sha256Hex(buffer) {
