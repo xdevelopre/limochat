@@ -905,5 +905,10 @@ check('2.22.35 registration UI explains the no-secret username flow and hides th
 check('2.22.35 registration entry module and PWA shell share the refreshed release key',read('index.html').includes('limo-core.js?build=22235-username-auth-r2')&&read('sw.js').includes('limo-chat-v2.22.35-auth-fallback-r1')&&read('manifest.json').includes('Limo Chat 2.22.35'));
 
 
-const report = `LimoChat 2.22.35 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
+
+check('2.22.36 voice assistant never imports or precaches the bundled large Persian TTS engine',!read('src/limo-core.js').includes('limo-persian-tts')&&!read('src/limo-core.js').includes('loadLimoLocalTTSModule')&&!read('sw.js').includes('limo-persian-tts'));
+check('2.22.36 Persian speech output uses native device voices and falls back to text when unavailable',read('src/limo-core.js').includes("const preferred=hasPersian?'fa'")&&read('src/limo-core.js').includes("صدای فارسی روی موتور گفتار دستگاه موجود نیست")&&read('src/limo-core.js').includes('window.speechSynthesis'));
+check('2.22.36 release and service-worker cache keys are aligned',read('index.html').includes('name="limo-version" content="2.22.36"')&&read('index.html').includes('limo-core.js?build=22236-native-voice-r1')&&read('sw.js').includes('limo-chat-v2.22.36-native-voice-r1')&&read('sw.js').includes('limo-core.js?build=22236-native-voice-r1')&&read('manifest.json').includes('Limo Chat 2.22.36'));
+
+const report = `LimoChat 2.22.36 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
