@@ -1,4 +1,4 @@
-const CACHE_NAME = 'limo-chat-v2.22.28-ai-wordstream-orb-r5';
+const CACHE_NAME = 'limo-chat-v2.22.29-ai-voice-reply-orb-r1';
 // Release 2.22.28: calmer accent-colored voice orb, removed idle top controls and word-paced live response reveal.
 // Browser smoke suite now waits for auth bootstrap and accepts protected ad data only when a session exists.
 const STATIC_CACHE = 'limo-static-v1';
