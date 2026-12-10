@@ -533,7 +533,8 @@ function speakLimoAssistantText(value){
 function toggleLimoAssistantVoiceOutput(){
   if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance!=='function'){showToast('پخش صوتی در این مرورگر پشتیبانی نمی‌شود.');return;}
   limoAssistantVoiceOutput=!limoAssistantVoiceOutput;updateLimoAssistantVoiceToggle();
-  if(!limoAssistantVoiceOutput)window.speechSynthesis.cancel();else showToast('پاسخ‌های بعدی با صدا خوانده می‌شوند.');
+  if(!limoAssistantVoiceOutput){window.speechSynthesis.cancel();if(limoLocalTTSModulePromise)void limoLocalTTSModulePromise.then(tts=>tts.stop()).catch(()=>{});}
+  else{warmLimoAssistantAudioContext();void loadLimoLocalTTSModule().catch(error=>console.warn('Limo TTS module:',error));showToast('پاسخ‌های بعدی با صدای داخلی فارسی یا صدای مناسب انگلیسی خوانده می‌شوند.');}
 }
 function startLimoAssistantVoiceInput(){
   warmLimoAssistantAudioContext();
