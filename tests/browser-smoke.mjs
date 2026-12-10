@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const baseURL = process.env.LIMO_TEST_URL || 'https://xdevelopre.github.io/limochat/';
 const artifactDir = path.resolve('browser-test-artifacts');
-const expectedRelease = '2.22.30';
+const expectedRelease = '2.22.31';
 fs.mkdirSync(artifactDir, { recursive: true });
 
 const scenarios = [
@@ -292,9 +292,24 @@ try {
       await page.locator('#auth-switch-text').click();
       const registerTitle = await page.locator('#auth-title').textContent();
       check('login/register switch changes to registration mode', /ساخت حساب|Register|Sign up/i.test(registerTitle || ''), registerTitle || '');
+      const registrationControls = await page.evaluate(() => ({
+        phoneFieldVisible: document.getElementById('auth-phone-field')?.hidden === false,
+        googleHidden: document.getElementById('google-auth-button')?.hidden === true,
+        otpStepInitiallyHidden: document.getElementById('auth-bale-otp-step')?.hidden === true,
+        phoneInputType: document.getElementById('auth-phone')?.type || '',
+        verifyButtonDisabled: document.getElementById('auth-bale-verify')?.disabled === true,
+        handlersReady: typeof window.verifyLimoBalePhoneCode === 'function' && typeof window.copyLimoBaleConnectCode === 'function'
+      }));
+      check('registration requires a phone number and hides Google signup',registrationControls.phoneFieldVisible&&registrationControls.googleHidden&&registrationControls.phoneInputType==='tel',JSON.stringify(registrationControls));
+      check('Bale OTP controls remain locked before the server confirms delivery',registrationControls.otpStepInitiallyHidden&&registrationControls.verifyButtonDisabled&&registrationControls.handlersReady,JSON.stringify(registrationControls));
       await page.locator('#auth-switch-text').click();
       const loginTitle = await page.locator('#auth-title').textContent();
+      const loginControls = await page.evaluate(() => ({
+        phoneFieldHidden: document.getElementById('auth-phone-field')?.hidden === true,
+        googleVisible: document.getElementById('google-auth-button')?.hidden === false
+      }));
       check('registration switch can return to login mode', /ورود|Login|Sign in/i.test(loginTitle || ''), loginTitle || '');
+      check('existing-account login keeps the old fields and Google sign-in',loginControls.phoneFieldHidden&&loginControls.googleVisible,JSON.stringify(loginControls));
 
       await page.screenshot({ path: path.join(artifactDir, `${scenario.name}-auth.png`), fullPage: true }).catch(() => {});
 
