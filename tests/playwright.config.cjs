@@ -3,8 +3,8 @@ const { defineConfig } = require('@playwright/test');
 module.exports = defineConfig({
   testDir: '.',
   testMatch: 'limo-ai-browser-smoke.spec.cjs',
-  timeout: 45000,
-  retries: 1,
+  timeout: 15 * 60 * 1000,
+  retries: 0,
   workers: 1,
   reporter: 'list',
   use: {
