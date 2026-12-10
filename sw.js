@@ -1,9 +1,9 @@
-const CACHE_NAME = 'limo-chat-v2.22.35-username-auth-r2';
-// Release 2.22.35: create username accounts server-side, sign in immediately, and remove the Bale bot secret dependency.
+const CACHE_NAME = 'limo-chat-v2.22.36-native-voice-r1';
+// Release 2.22.36: use browser/device speech services for voice; do not download the bundled 40MB Persian TTS engine.
 // Browser smoke suite now waits for auth bootstrap and accepts protected ad data only when a session exists.
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22235-username-auth-r2';
+const CORE_ENTRY = './src/limo-core.js?build=22236-native-voice-r1';
 const CORE_URL = new URL(CORE_ENTRY, self.registration.scope).href;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
@@ -16,8 +16,6 @@ const APP_SHELL = [
   './src/limo-app-ads.js?build=22209-apps-tab-ads',
   './src/limo-app-ads.css?build=22210-apps-ads-16-9',
   CORE_ENTRY,
-  './src/limo-persian-tts.js?build=22232-persian-tts',
-  './src/limo-persian-tts-worker.js?build=22232-persian-tts',
   './src/limo-logger.js?build=21812-logger',
   './src/limo-v2.js?build=22223-ai-stream-voice-scroll-r1',
   './src/limo-v2-14.js?build=22201-workspace-retry',
@@ -114,7 +112,7 @@ self.addEventListener('fetch', event => {
   }
 
   const isNavigation = request.mode === 'navigate';
-  const isCode = /\/(index\.html|offline\.html|manifest\.json|sw\.js|offline\.js|limo-core\.js|limo-motion\.css|limo-v2\.js|limo-v2-14\.js|limo-app-center\.js|limo-v2-17-5\.js|limo-locale\.js|limo-logger\.js|limo-admin-logs\.js|limo-app-ads\.js|limo-app-ads\.css|limo-life\.js|limo-life-dashboard\.js|limo-life-dashboard\.css|limo-persian-tts\.js|limo-persian-tts-worker\.js)$/.test(url.pathname);
+  const isCode = /\/(index\.html|offline\.html|manifest\.json|sw\.js|offline\.js|limo-core\.js|limo-motion\.css|limo-v2\.js|limo-v2-14\.js|limo-app-center\.js|limo-v2-17-5\.js|limo-locale\.js|limo-logger\.js|limo-admin-logs\.js|limo-app-ads\.js|limo-app-ads\.css|limo-life\.js|limo-life-dashboard\.js|limo-life-dashboard\.css)$/.test(url.pathname);
   const isVersionedModule = isCode && /\.js$/.test(url.pathname) && url.searchParams.has('build');
 
   if (isNavigation) {
