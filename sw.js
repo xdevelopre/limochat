@@ -17,7 +17,7 @@ const APP_SHELL = [
   './src/limo-app-ads.css?build=22210-apps-ads-16-9',
   CORE_ENTRY,
   './src/limo-logger.js?build=21812-logger',
-  './src/limo-v2.js?build=22228-ai-wordstream-orb-r5',
+  './src/limo-v2.js?build=22223-ai-stream-voice-scroll-r1',
   './src/limo-v2-14.js?build=22201-workspace-retry',
   './src/limo-life.js?build=22004-fast-start',
   './src/limo-life-dashboard.js?build=22203-profile-space',
