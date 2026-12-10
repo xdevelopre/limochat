@@ -114,7 +114,7 @@ self.addEventListener('fetch', event => {
   }
 
   const isNavigation = request.mode === 'navigate';
-  const isCode = /\/(index\.html|offline\.html|manifest\.json|sw\.js|offline\.js|limo-core\.js|limo-motion\.css|limo-v2\.js|limo-v2-14\.js|limo-app-center\.js|limo-v2-17-5\.js|limo-locale\.js|limo-logger\.js|limo-admin-logs\.js|limo-app-ads\.js|limo-app-ads\.css|limo-life\.js|limo-life-dashboard\.js|limo-life-dashboard\.css)$/.test(url.pathname);
+  const isCode = /\/(index\.html|offline\.html|manifest\.json|sw\.js|offline\.js|limo-core\.js|limo-motion\.css|limo-v2\.js|limo-v2-14\.js|limo-app-center\.js|limo-v2-17-5\.js|limo-locale\.js|limo-logger\.js|limo-admin-logs\.js|limo-app-ads\.js|limo-app-ads\.css|limo-life\.js|limo-life-dashboard\.js|limo-life-dashboard\.css|limo-persian-tts\.js|limo-persian-tts-worker\.js)$/.test(url.pathname);
   const isVersionedModule = isCode && /\.js$/.test(url.pathname) && url.searchParams.has('build');
 
   if (isNavigation) {
