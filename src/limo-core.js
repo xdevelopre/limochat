@@ -182,7 +182,7 @@ let currentSessionUid = null;
 let bootstrapPending = true;
 let splashStartedAt = Date.now();
 let bootstrapTimer = null;
-let userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, autoTranslate: false, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, inAppNotifications: true, notifyPrivate: true, notifyGroups: true, notifyChannels: true, notifyGlobal: true, : false, theme: 'aero', primary: '#91d832', textScale: 1, fontFamily: 'Vazirmatn' };
+let userPrefs = { anonymous: false, readReceipts: true, showLastSeen: true, autoTranslate: false, notifications: false, notificationSound: true, notificationPreview: true, pushNotifications: false, inAppNotifications: true, notifyPrivate: true, notifyGroups: true, notifyChannels: true, notifyGlobal: true, theme: 'aero', primary: '#91d832', textScale: 1, fontFamily: 'Vazirmatn' };
 const DEFAULT_ACCENT = '#91d832';
 let channelSeq = 0;
 const uniqueTopic = base => `${base}-${++channelSeq}-${Math.random().toString(36).slice(2, 6)}`;
