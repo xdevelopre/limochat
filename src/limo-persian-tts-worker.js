@@ -5,17 +5,40 @@
  // tiny-ava v2 Web Worker: Unified 4-Voice Bilingual (FA + EN) 100% In-Browser TTS
 // Models: tiny-ava-v2.onnx (34.4 MB) + persian-g2p-tiny int8 ONNX (8.4 MB) + lexicon_en.tsv (3.3 MB)
 
-const ORT_CDN = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
-importScripts(ORT_CDN + "ort.wasm.min.js");
-
-const ASSET_ROOT = "https://raw.githubusercontent.com/mallahyari/tiny-ava/cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf/demo/assets/";
-const CACHE_NAME = "limo-persian-tts-v1-cfc21c2f";
-const CACHE_URLS = [
-  ASSET_ROOT + "g2p/g2p_encoder.onnx",
-  ASSET_ROOT + "g2p/g2p_decoder.onnx",
-  ASSET_ROOT + "lexicon_en.tsv",
-  ASSET_ROOT + "tiny-ava-v2.onnx",
+// Pinned fallback CDNs: a single blocked host must not break voice setup.
+const ORT_CDN_CANDIDATES = [
+  "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/",
+  "https://unpkg.com/onnxruntime-web@1.20.1/dist/"
 ];
+let ORT_CDN = "";
+function loadOrtRuntime() {
+  for (const base of ORT_CDN_CANDIDATES) {
+    try {
+      importScripts(base + "ort.wasm.min.js");
+      if (typeof ort !== "undefined" && ort.InferenceSession) {
+        ORT_CDN = base;
+        return;
+      }
+    } catch (_) {}
+  }
+  throw new Error("بارگذاری موتور اجرای گفتار ناموفق بود؛ اتصال به شبکهٔ دریافت وابستگی‌ها برقرار نشد.");
+}
+loadOrtRuntime();
+
+const ASSET_ROOT = "https://raw.githubusercontent.com/mallahhyari/tiny-ava/cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf/demo/assets/";
+const ASSET_MIRRORS = [
+  "https://cdn.jsdelivr.net/gh/mallahhyari/tiny-ava@cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf/demo/assets/",
+  "https://fastly.jsdelivr.net/gh/mallahhyari/tiny-ava@cfc21c2fda8c5808096db5e5fbb6d10ff36adbbf/demo/assets/",
+  ASSET_ROOT
+];
+const CACHE_NAME = "limo-persian-tts-v1-cfc21c2f";
+const ASSET_PATHS = [
+  "g2p/g2p_encoder.onnx",
+  "g2p/g2p_decoder.onnx",
+  "lexicon_en.tsv",
+  "tiny-ava-v2.onnx"
+];
+const CACHE_URLS = ASSET_PATHS.map(path => ASSET_ROOT + path);
 const SAMPLE_RATE = 24000;
 const PEAK = 0.99;
 
@@ -82,52 +105,89 @@ async function isCached() {
 }
 
 async function fetchBytes(url, label, baseP, spanP, signal) {
+  const relativePath = url.startsWith(ASSET_ROOT) ? url.slice(ASSET_ROOT.length) : url;
+  const canonicalUrl = ASSET_ROOT + relativePath;
+  const sizeHint = relativePath === "g2p/g2p_encoder.onnx" ? 3.5 * 1024 * 1024
+    : relativePath === "g2p/g2p_decoder.onnx" ? 5.3 * 1024 * 1024
+    : relativePath === "lexicon_en.tsv" ? 3.3 * 1024 * 1024
+    : relativePath === "tiny-ava-v2.onnx" ? 34.4 * 1024 * 1024 : 0;
   let store = null;
   try {
     store = await caches.open(CACHE_NAME);
-    const hit = await store.match(url);
+    const hit = await store.match(canonicalUrl);
     if (hit) {
-      sendStatus(`${label} (cached)`, baseP + spanP);
-      return new Uint8Array(await hit.arrayBuffer());
+      const cachedBytes = new Uint8Array(await hit.arrayBuffer());
+      if (cachedBytes.byteLength > 1024) {
+        sendStatus(`${label} (ذخیره‌شده روی دستگاه)`, baseP + spanP);
+        return cachedBytes;
+      }
+      await store.delete(canonicalUrl);
     }
   } catch (_) { store = null; }
 
-  const resp = await fetch(url, { signal });
-  if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching ${url}`);
-  const sizeHint = url.endsWith("/g2p/g2p_encoder.onnx") ? 3.5 * 1024 * 1024
-    : url.endsWith("/g2p/g2p_decoder.onnx") ? 5.3 * 1024 * 1024
-    : url.endsWith("/lexicon_en.tsv") ? 3.3 * 1024 * 1024
-    : url.endsWith("/tiny-ava-v2.onnx") ? 34.4 * 1024 * 1024 : 0;
-  const total = Number(resp.headers.get("content-length")) || sizeHint;
-  if (!resp.body) {
-    const buf = new Uint8Array(await resp.arrayBuffer());
-    if (store) await store.put(url, new Response(buf));
-    sendStatus(label, baseP + spanP);
-    return buf;
+  const failures = [];
+  for (const mirror of ASSET_MIRRORS) {
+    if (signal?.aborted) throw new DOMException("Download cancelled", "AbortError");
+    const controller = new AbortController();
+    const abortFromParent = () => controller.abort();
+    signal?.addEventListener("abort", abortFromParent, { once: true });
+    const timeout = setTimeout(() => controller.abort(), relativePath === "tiny-ava-v2.onnx" ? 180000 : 60000);
+    try {
+      const response = await fetch(mirror + relativePath, { signal: controller.signal, cache: "no-store" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (/text\/html/i.test(response.headers.get("content-type") || "")) throw new Error("پاسخ دریافت‌شده فایل مدل نیست");
+      const total = Number(response.headers.get("content-length")) || sizeHint;
+      let output;
+      if (!response.body) {
+        output = new Uint8Array(await response.arrayBuffer());
+      } else {
+        const reader = response.body.getReader();
+        const chunks = [];
+        let received = 0;
+        try {
+          while (true) {
+            if (signal?.aborted) {
+              try { await reader.cancel(); } catch (_) {}
+              throw new DOMException("Download cancelled", "AbortError");
+            }
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            received += value.byteLength;
+            const fraction = total > 0 ? Math.min(0.99, received / total) : 0;
+            sendStatus(label, baseP + spanP * fraction);
+          }
+        } finally { try { reader.releaseLock(); } catch (_) {} }
+        output = new Uint8Array(received);
+        let offset = 0;
+        for (const chunk of chunks) {
+          output.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+      }
+      if (output.byteLength <= 1024) throw new Error("فایل دریافتی ناقص است");
+      if (store) {
+        try {
+          await store.put(canonicalUrl, new Response(output, {
+            headers: { "Content-Type": response.headers.get("content-type") || "application/octet-stream" }
+          }));
+        } catch (_) {
+          sendStatus("مدل دریافت شد؛ ذخیره‌سازی پایدار در این مرورگر محدود است.", baseP + spanP);
+        }
+      }
+      sendStatus(label, baseP + spanP);
+      return output;
+    } catch (error) {
+      if (signal?.aborted) throw new DOMException("Download cancelled", "AbortError");
+      failures.push(error?.message || String(error));
+      sendStatus(`${label}؛ تلاش از مسیر جایگزین…`, baseP);
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener("abort", abortFromParent);
+    }
   }
-  if (!total) {
-    const buf = new Uint8Array(await resp.arrayBuffer());
-    if (store) await store.put(url, new Response(buf));
-    sendStatus(label, baseP + spanP);
-    return buf;
-  }
-  const reader = resp.body.getReader();
-  const chunks = [];
-  let got = 0;
-  while (true) {
-    if(signal?.aborted){try{await reader.cancel();}catch(_){};throw new DOMException('Download cancelled','AbortError');}
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    got += value.length;
-    sendStatus(label, baseP + spanP * Math.min(0.99, got / total));
-  }
-  const out = new Uint8Array(got);
-  let off = 0;
-  for (const c of chunks) { out.set(c, off); off += c.length; }
-  if (store) await store.put(url, new Response(out));
-  sendStatus(label, baseP + spanP);
-  return out;
+  const reason = failures[failures.length - 1] || "شبکه در دسترس نیست";
+  throw new Error(`دریافت فایل دستیار صوتی از مسیرهای جایگزین ناموفق بود (${reason}). اتصال اینترنت را بررسی کن و دوباره تلاش کن.`);
 }
 
 async function loadAll() {
