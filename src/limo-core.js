@@ -403,6 +403,14 @@ function assistantAppendPremiumUpgrade(){
   button.style.cssText='border:0;border-radius:10px;padding:9px 13px;background:#91d832;color:#20370e;font:inherit;font-size:12px;font-weight:800;cursor:pointer';
   button.addEventListener('click',async()=>{button.disabled=true;button.textContent='در حال بازکردن…';try{window.switchTab('settings');await window.openSubMenu('premium');}catch(error){button.disabled=false;button.textContent='ارتقا به Limo Premium';showToast('صفحه پرمیوم باز نشد؛ از بخش تنظیمات وارد شو.');}});
   card.append(title,detail,button);log.appendChild(card);log.scrollTop=log.scrollHeight;
+  const voiceResponse=$('limo-ai-assistant-voice-response');
+  if(voiceResponse){
+    voiceResponse.parentElement?.querySelector('.limo-ai-premium-voice-cta')?.remove();
+    const voiceButton=document.createElement('button');voiceButton.type='button';voiceButton.className='limo-ai-premium-voice-cta';voiceButton.textContent='ارتقا به Limo Premium';
+    voiceButton.style.cssText='display:block;margin:10px auto 0;border:0;border-radius:22px;padding:10px 18px;background:#91d832;color:#20370e;font:inherit;font-size:12px;font-weight:800';
+    voiceButton.addEventListener('click',async()=>{voiceButton.disabled=true;try{window.switchTab('settings');await window.openSubMenu('premium');}catch(error){voiceButton.disabled=false;showToast('صفحه پرمیوم باز نشد؛ از بخش تنظیمات وارد شو.');}});
+    voiceResponse.after(voiceButton);
+  }
 }
 function assistantSetBusy(active, options={}) {
   const button=$('limo-ai-assistant-send'),input=$('limo-ai-assistant-input'),mic=$('limo-ai-assistant-mic');
