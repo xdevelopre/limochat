@@ -484,7 +484,7 @@ function startLimoAssistantVoiceInput(){
   if(limoAssistantSpeechRecognition){try{limoAssistantSpeechRecognition.stop();}catch(_){}limoAssistantSpeechRecognition=null;}
   const input=$('limo-ai-assistant-input');if(!input||input.disabled)return;
   const recognition=new Recognition();limoAssistantSpeechRecognition=recognition;
-  recognition.lang=(document.documentElement.lang||'fa')==='en'?'en-US':'fa-IR';recognition.interimResults=false;recognition.continuous=false;recognition.maxAlternatives=1;
+  const recognitionLocale=String(userPrefs?.locale||document.documentElement.lang||'fa').toLowerCase();recognition.lang=recognitionLocale.startsWith('en')?'en-US':recognitionLocale.startsWith('ar')?'ar-SA':'fa-IR';recognition.interimResults=false;recognition.continuous=false;recognition.maxAlternatives=1;
   const mic=$('limo-ai-assistant-mic');
   recognition.onstart=()=>{mic?.classList.add('is-listening');mic?.setAttribute('aria-pressed','true');const micIcon=mic?.querySelector('i');if(micIcon)micIcon.className='fa-solid fa-microphone';if(mic)mic.title='در حال شنیدن… برای توقف دوباره لمس کن';const overlay=$('limo-ai-assistant-overlay');overlay?.classList.add('is-listening');if($('limo-ai-assistant-status'))$('limo-ai-assistant-status').textContent='دارم گوش می‌دهم…';};
   recognition.onresult=event=>{
