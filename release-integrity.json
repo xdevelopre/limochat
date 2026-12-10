@@ -3,8 +3,8 @@
   "buildId": "22243-voice-orb-polish-r1",
   "algorithm": "SHA-256",
   "files": {
-    "./": "8f5a92a51a1aa8ddb1298d0a18dc3e0d919dfbc237782a472d4d25e66ed6629a",
-    "./index.html": "8f5a92a51a1aa8ddb1298d0a18dc3e0d919dfbc237782a472d4d25e66ed6629a",
+    "./": "ae4e87346fbe88db4ccadcb867d5ab0d653e39fb456fa893a027bf1b5c9da2d3",
+    "./index.html": "ae4e87346fbe88db4ccadcb867d5ab0d653e39fb456fa893a027bf1b5c9da2d3",
     "./manifest.json": "4a83238126fba26c056cefb3b5ba5a83cac8cfd5337fbe612481571140345e60",
     "./admin.html": "34ff0fb8d1cc7c3022e23912f5d54734933b866024e622ae7ff3da9fdc7407c1",
     "./reset-password.html": "2fa2b24db72ae71bb521a3df200444593aa4bab6b058fa097d4ae591dc0162d3",
