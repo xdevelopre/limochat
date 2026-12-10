@@ -2761,6 +2761,12 @@ $('auth-phone')?.addEventListener('input',()=>{
 $('auth-username')?.addEventListener('input',()=>{
   if(limoBalePhoneChallenge&&normalizeUsername($('auth-username')?.value)!==limoBalePhoneChallenge.username)window.resetLimoBalePhoneChallenge();
 });
+window.copyLimoBaleConnectCode = async () => {
+  const value=String($('auth-bale-connect-code')?.textContent||'').trim();
+  if(!value)return showToast('کد اتصال آماده نیست.');
+  try{await navigator.clipboard.writeText(value);showToast('کد اتصال کپی شد.');}
+  catch(_){showToast('امکان کپی خودکار نیست؛ کد را لمس و کپی کن.');}
+};
 window.logout = async () => {
   if (!confirm('از حساب کاربری خارج می‌شوید؟')) return;
   await revokeCurrentDeviceSession();
