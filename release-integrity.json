@@ -1,13 +1,10 @@
 {
-  "release": "2.22.42",
-  "buildId": "22242-limo-voice-refine-r1",
+  "release": "2.22.43",
+  "buildId": "22243-voice-orb-polish-r1",
   "algorithm": "SHA-256",
   "files": {
-    "./": "4734ddb5ec096a78976ed63d6b6ddbe8da031877184dd36d54ce98ae56e3f5b2",
-    "./index.html": "4734ddb5ec096a78976ed63d6b6ddbe8da031877184dd36d54ce98ae56e3f5b2",
-    "./src/limo-core.js?build=22241-voice-download-consent-r1": "49009e668f300852641e31cb0c48fd4c5ba8974488a94d4e591c1537245513fb",
-    "./src/limo-persian-tts.js?build=22241-voice-download-consent-r1": "c3404cb91e391e48a5a5e2f41ab4d55aaf64ba3b7f11019ffe7b2adce6f96b6c",
-    "./src/limo-persian-tts-worker.js?build=22241-voice-download-consent-r1": "a12a7376d1a62fe16e810c8f0bdd9b0670a72788ef851e77d0044b531bd11594",
+    "./": "8f5a92a51a1aa8ddb1298d0a18dc3e0d919dfbc237782a472d4d25e66ed6629a",
+    "./index.html": "8f5a92a51a1aa8ddb1298d0a18dc3e0d919dfbc237782a472d4d25e66ed6629a",
     "./manifest.json": "4a83238126fba26c056cefb3b5ba5a83cac8cfd5337fbe612481571140345e60",
     "./admin.html": "34ff0fb8d1cc7c3022e23912f5d54734933b866024e622ae7ff3da9fdc7407c1",
     "./reset-password.html": "2fa2b24db72ae71bb521a3df200444593aa4bab6b058fa097d4ae591dc0162d3",
@@ -24,8 +21,8 @@
     "./src/limo-motion.css": "ecd211c09b6aa81be26259c899adf6034b60085070323d3ea96a103d691af47e",
     "./favicon.svg": "b02da78bd219ab0497097a8bcb66648073c029c8b2b36521bc454d4cea052198",
     "./logo.svg": "b02da78bd219ab0497097a8bcb66648073c029c8b2b36521bc454d4cea052198",
-    "./src/limo-core.js?build=22242-limo-voice-refine-r1": "8197b40f761a3b551ca31bb2f079baaa27b679a927ac68c3ca83c7d94f2b05fc",
-    "./src/limo-persian-tts.js?build=22242-limo-voice-refine-r1": "82b25e4af77b932cd221a42a8abad3587ec5ed339d947bf06facbce794bad4ed",
-    "./src/limo-persian-tts-worker.js?build=22242-limo-voice-refine-r1": "b8c01361116796cb21aca6645d4b9277a7e5e4b18ff620f80c7299953906fd1d"
+    "./src/limo-core.js?build=22243-voice-orb-polish-r1": "5376578563454ebba11e2d58d838cebf9512f5a07dfdf91167d20f53e6a0aaf5",
+    "./src/limo-persian-tts.js?build=22243-voice-orb-polish-r1": "300691cdc06f9545a05f9cf4bd9fb56310bb5b698e152b724a456c381bbfc777",
+    "./src/limo-persian-tts-worker.js?build=22243-voice-orb-polish-r1": "3656bbebae2facfe4a15c8d706f207a5ca0ef22fa31de422bb2fe754196f58ba"
   }
 }
