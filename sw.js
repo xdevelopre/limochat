@@ -1,9 +1,9 @@
-const CACHE_NAME = 'limo-chat-v2.22.31-bale-phone-otp-r2-ai-actions-r3';
-// Release 2.22.31: refresh the existing core cache with Persian assistant speech, privacy and quota UI fixes; latest voice-selection race guard included.
+const CACHE_NAME = 'limo-chat-v2.22.32-bale-phone-otp-r2-ai-actions-r3';
+// Release 2.22.32: refresh the existing core cache with Persian assistant speech, privacy and quota UI fixes; latest voice-selection race guard included.
 // Browser smoke suite now waits for auth bootstrap and accepts protected ad data only when a session exists.
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22231-bale-phone-otp-r2-ai-actions-r3';
+const CORE_ENTRY = './src/limo-core.js?build=22232-persian-tts-ai-actions-r3';
 const CORE_URL = new URL(CORE_ENTRY, self.registration.scope).href;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
@@ -16,6 +16,8 @@ const APP_SHELL = [
   './src/limo-app-ads.js?build=22209-apps-tab-ads',
   './src/limo-app-ads.css?build=22210-apps-ads-16-9',
   CORE_ENTRY,
+  './src/limo-persian-tts.js?build=22232-persian-tts',
+  './src/limo-persian-tts-worker.js?build=22232-persian-tts',
   './src/limo-logger.js?build=21812-logger',
   './src/limo-v2.js?build=22223-ai-stream-voice-scroll-r1',
   './src/limo-v2-14.js?build=22201-workspace-retry',
