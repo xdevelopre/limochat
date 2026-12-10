@@ -458,20 +458,25 @@ function speakLimoAssistantText(value){
   const speakWithAvailableVoice=()=>{
     const voices=synth.getVoices?.()||[];
     const voice=voices.find(item=>new RegExp('^'+preferred+'([_-]|$)','i').test(item.lang||''));
-    if(!voice){overlay?.classList.remove('is-speaking');if(status)status.textContent='صدای فارسی روی دستگاه پیدا نشد';showToast(preferred==='fa'?'برای خواندن فارسی، صدای فارسی را در تنظیمات گفتار دستگاه نصب یا فعال کن.':'صدای مناسب این زبان روی دستگاه پیدا نشد.');return;}
+    if(!voice)return false;
     try{
       synth.cancel();const utterance=new SpeechSynthesisUtterance(text.slice(0,1800));
       utterance.lang=voice.lang||lang;utterance.voice=voice;utterance.rate=0.92;utterance.pitch=1;
       utterance.onstart=()=>{overlay?.classList.add('is-speaking');overlay?.classList.remove('is-thinking');if(status)status.textContent='در حال پاسخ‌گویی…';};
       utterance.onend=()=>{overlay?.classList.remove('is-speaking');if(status&&!overlay?.classList.contains('is-thinking'))status.textContent='آماده‌ام، صحبت کن';};
       utterance.onerror=()=>{overlay?.classList.remove('is-speaking');if(status)status.textContent='پخش پاسخ صوتی ناموفق بود';};
-      synth.speak(utterance);
-    }catch(error){console.warn('Limo AI speech output unavailable:',error);showToast('پخش پاسخ صوتی انجام نشد.');}
+      synth.speak(utterance);return true;
+    }catch(error){console.warn('Limo AI speech output unavailable:',error);showToast('پخش پاسخ صوتی انجام نشد.');return true;}
   };
-  if((synth.getVoices?.()||[]).length){speakWithAvailableVoice();return;}
-  let finished=false;const onVoices=()=>{if(finished)return;finished=true;synth.removeEventListener?.('voiceschanged',onVoices);speakWithAvailableVoice();};
-  synth.addEventListener?.('voiceschanged',onVoices,{once:true});
-  setTimeout(()=>{if(!finished){finished=true;synth.removeEventListener?.('voiceschanged',onVoices);speakWithAvailableVoice();}},1200);
+  if(speakWithAvailableVoice())return;
+  let finished=false;
+  const onVoices=()=>{if(finished)return;if(speakWithAvailableVoice()){finished=true;synth.removeEventListener?.('voiceschanged',onVoices);}};
+  synth.addEventListener?.('voiceschanged',onVoices);
+  setTimeout(()=>{
+    if(finished)return;finished=true;synth.removeEventListener?.('voiceschanged',onVoices);
+    if(status)status.textContent='صدای فارسی روی دستگاه پیدا نشد';
+    showToast(preferred==='fa'?'برای خواندن فارسی، صدای فارسی را در تنظیمات گفتار دستگاه نصب یا فعال کن.':'صدای مناسب این زبان روی دستگاه پیدا نشد.');
+  },1800);
 }
 function toggleLimoAssistantVoiceOutput(){
   if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance!=='function'){showToast('پخش صوتی در این مرورگر پشتیبانی نمی‌شود.');return;}
