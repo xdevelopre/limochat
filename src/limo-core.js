@@ -2609,8 +2609,10 @@ window.resetLimoBalePhoneChallenge = () => {
   const code=$('auth-bale-connect-code');if(code)code.textContent='';
   const otp=$('auth-bale-otp');if(otp)otp.value='';
   const verify=$('auth-bale-verify');if(verify)verify.disabled=true;
+  const resend=$('auth-bale-resend');if(resend)resend.hidden=true;
 };
 function setLimoBalePhoneStatus(key) {
+  const resend=$('auth-bale-resend');if(resend)resend.hidden=!['expired','failed'].includes(key);
   const status=$('auth-bale-otp-status');if(!status)return;
   const messages={
     starting:['در حال اتصال امن به ربات بله…','Connecting securely to the Bale bot…','جارٍ الاتصال الآمن بروبوت بله…'],
@@ -2667,6 +2669,20 @@ async function startLimoBalePhoneChallenge(username) {
   await pollLimoBalePhoneStatus();
   if(!limoBalePhonePollTimer)limoBalePhonePollTimer=setInterval(()=>void pollLimoBalePhoneStatus(),2500);
 }
+window.requestNewLimoBalePhoneCode = async () => {
+  if(isLoginMode)return;
+  const username=normalizeUsername($('auth-username')?.value||'');
+  if(!/^[a-z0-9_.]{3,24}$/.test(username))return showToast('ابتدا آیدی معتبر را وارد کن.');
+  const button=$('auth-bale-resend');if(button)button.disabled=true;
+  try{
+    window.resetLimoBalePhoneChallenge();
+    await startLimoBalePhoneChallenge(username);
+    const submit=$('auth-submit');if(submit)submit.textContent='در انتظار تأیید کد بله';
+  }catch(error){
+    setLimoBalePhoneStatus('failed');
+    showToast(error?.message||'ارسال کد جدید انجام نشد.');
+  }finally{if(button)button.disabled=false;}
+};
 window.verifyLimoBalePhoneCode = async () => {
   if(!limoBalePhoneChallenge)return showToast('ابتدا درخواست کد تأیید بده.');
   const code=limoNormalizePhoneInput($('auth-bale-otp')?.value).replace(/^\+/,'');
