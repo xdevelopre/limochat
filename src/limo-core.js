@@ -328,6 +328,7 @@ function ensureLimoAssistant() {
         '<main class="limo-ai-orb-stage">' +
           '<div class="limo-ai-orb" id="limo-ai-assistant-orb" aria-hidden="true"><span></span></div>' +
           '<p class="limo-ai-orb-status" id="limo-ai-assistant-status" aria-live="polite">آماده‌ام، صحبت کن</p>' +
+          '<div id="limo-ai-assistant-voice-response" aria-live="polite" aria-atomic="false" style="display:none;width:min(88vw,620px);max-height:17vh;overflow:auto;margin:12px auto 0;padding:0 12px;color:#303941;font-size:15px;line-height:1.9;text-align:center;direction:rtl;white-space:pre-wrap;overflow-wrap:anywhere"></div>' +
         '</main>' +
         '<footer class="limo-ai-voice-footer">' +
           '<div class="limo-ai-voice-controls">' +
@@ -388,7 +389,7 @@ function assistantAppendMessage(kind, value) {
   bubble.textContent = String(value || '');
   log.appendChild(bubble); log.scrollTop = log.scrollHeight; return bubble;
 }
-function assistantSetBusy(active) {
+function assistantSetBusy(active, options={}) {
   const button=$('limo-ai-assistant-send'),input=$('limo-ai-assistant-input'),mic=$('limo-ai-assistant-mic');
   if(button)button.disabled=!!active;if(input)input.disabled=!!active;if(mic)mic.disabled=!!active;
   const log=$('limo-ai-assistant-log');log?.querySelector('.limo-ai-thinking')?.remove();
@@ -396,7 +397,7 @@ function assistantSetBusy(active) {
   overlay?.classList.toggle('is-thinking',!!active);
   const speaking=!!window.speechSynthesis?.speaking;
   overlay?.classList.toggle('is-speaking',!active&&speaking);
-  if(status)status.textContent=active?'در حال فکر کردن…':speaking?'در حال پاسخ صوتی…':'آماده‌ام، صحبت کن';
+  if(status&&!options.keepVoiceStatus)status.textContent=active?'در حال فکر کردن…':speaking?'در حال پاسخ صوتی…':'آماده‌ام، صحبت کن';
   if(active&&log){const node=document.createElement('div');node.className='limo-ai-bubble assistant limo-ai-thinking';node.innerHTML='<span class="limo-ai-dots"><i></i><i></i><i></i></span><span>لیمو در حال پردازش درخواستت است…</span>';log.appendChild(node);log.scrollTop=log.scrollHeight;}
 }
 function parseAssistantCommand(raw) {
@@ -455,7 +456,7 @@ function startLimoAssistantVoiceInput(){
     input.value=transcript;limoAssistantVoiceOutput=true;updateLimoAssistantVoiceToggle();void sendLimoAssistantPrompt({voiceReply:true});
   };
   recognition.onerror=event=>{if(event?.error==='no-speech')showToast('صدایی تشخیص داده نشد؛ دوباره صحبت کن.');else if(event?.error!=='aborted')showToast('دریافت صدا ناموفق بود: '+String(event?.error||'خطای میکروفون'));const micIcon=mic?.querySelector('i');if(micIcon)micIcon.className='fa-solid fa-microphone-slash';const overlay=$('limo-ai-assistant-overlay');overlay?.classList.remove('is-listening');if($('limo-ai-assistant-status'))$('limo-ai-assistant-status').textContent='میکروفون در دسترس نیست؛ از حالت متنی استفاده کن.';};
-  recognition.onend=()=>{mic?.classList.remove('is-listening');mic?.setAttribute('aria-pressed','false');const micIcon=mic?.querySelector('i');if(micIcon)micIcon.className='fa-solid fa-microphone-slash';if(mic)mic.title='برای صحبت‌کردن لمس کن';const overlay=$('limo-ai-assistant-overlay');overlay?.classList.remove('is-listening');if($('limo-ai-assistant-status')&&!overlay?.classList.contains('is-thinking'))$('limo-ai-assistant-status').textContent='آماده‌ام، صحبت کن';if(limoAssistantSpeechRecognition===recognition)limoAssistantSpeechRecognition=null;};
+  recognition.onend=()=>{mic?.classList.remove('is-listening');mic?.setAttribute('aria-pressed','false');const micIcon=mic?.querySelector('i');if(micIcon)micIcon.className='fa-solid fa-microphone-slash';if(mic)mic.title='برای صحبت‌کردن لمس کن';const overlay=$('limo-ai-assistant-overlay');overlay?.classList.remove('is-listening');if($('limo-ai-assistant-status')&&!overlay?.classList.contains('is-thinking')&&!limoAssistantAbortController)$('limo-ai-assistant-status').textContent='آماده‌ام، صحبت کن';if(limoAssistantSpeechRecognition===recognition)limoAssistantSpeechRecognition=null;};
   try{recognition.start();}catch(_){limoAssistantSpeechRecognition=null;showToast('شروع میکروفون ممکن نشد؛ مجوز دسترسی را بررسی کن.');}
 }
 function stopLimoAssistantGeneration(){
@@ -467,20 +468,31 @@ async function sendLimoAssistantPrompt(options={}){
   const input=$('limo-ai-assistant-input'),prompt=input?.value.trim();
   if(!prompt||!$('limo-ai-assistant-send')||$('limo-ai-assistant-send').disabled)return;
   if(!navigator.onLine)return showToast('برای استفاده از دستیار هوشمند به اینترنت نیاز است.');
-  const voiceReply=options?.voiceReply===true;input.value='';assistantAppendMessage('user',prompt);assistantSetBusy(true);
+  const voiceReply=options?.voiceReply===true;input.value='';assistantAppendMessage('user',prompt);
+  const voiceOutput=$('limo-ai-assistant-voice-response');
+  if(voiceReply&&voiceOutput){voiceOutput.textContent='';voiceOutput.style.display='none';}
+  assistantSetBusy(true);
   const controller=new AbortController();limoAssistantAbortController=controller;const log=$('limo-ai-assistant-log');
   let responseBubble=null,rawSoFar='',finalAnswer='',visibleAnswer='',pendingAnswer='',typingTimer=null;
   const stopTyping=()=>{if(typingTimer){clearInterval(typingTimer);typingTimer=null;}};
+  const paintVoiceAnswer=()=>{
+    if(!voiceReply||!voiceOutput)return;
+    voiceOutput.textContent=visibleAnswer;
+    voiceOutput.style.display=visibleAnswer?'block':'none';
+    const overlay=$('limo-ai-assistant-overlay');
+    overlay?.classList.remove('is-thinking');
+    if(visibleAnswer&&$('limo-ai-assistant-status'))$('limo-ai-assistant-status').textContent='در حال پاسخ‌گویی…';
+  };
   const updateBubble=(value,flush=false)=>{
     if(!responseBubble){log?.querySelector('.limo-ai-thinking')?.remove();responseBubble=assistantAppendMessage('assistant','');}
     pendingAnswer=String(value||'');
-    if(flush){stopTyping();visibleAnswer=pendingAnswer;responseBubble.textContent=visibleAnswer;if(log)log.scrollTop=log.scrollHeight;return;}
+    if(flush){stopTyping();visibleAnswer=pendingAnswer;responseBubble.textContent=visibleAnswer;paintVoiceAnswer();if(log)log.scrollTop=log.scrollHeight;return;}
     if(typingTimer)return;
     const reveal=()=>{
       if(visibleAnswer.length>=pendingAnswer.length){stopTyping();return;}
       const remaining=pendingAnswer.slice(visibleAnswer.length);
       const word=remaining.match(/^\s*[^\s]+\s*/)?.[0]||remaining.slice(0,2);
-      visibleAnswer+=word;responseBubble.textContent=visibleAnswer;
+      visibleAnswer+=word;responseBubble.textContent=visibleAnswer;paintVoiceAnswer();
       if(log)log.scrollTop=log.scrollHeight;
       if(visibleAnswer.length>=pendingAnswer.length)stopTyping();
     };
@@ -505,9 +517,9 @@ async function sendLimoAssistantPrompt(options={}){
     if(voiceReply||(limoAssistantMode==='voice'&&limoAssistantVoiceOutput))speakLimoAssistantText(finalAnswer);
   }catch(error){
     if(error?.name==='AbortError'){stopTyping();if(responseBubble)responseBubble.textContent+='\n\nپاسخ توسط کاربر متوقف شد.';else assistantAppendMessage('assistant','تولید پاسخ متوقف شد.');}
-    else{stopTyping();console.error('Limo AI assistant:',error);const message='پاسخ دریافت نشد: '+(error?.message||'خطای نامشخص')+' لطفاً دوباره تلاش کن.';if(responseBubble)responseBubble.textContent=message;else assistantAppendMessage('assistant',message);}
+    else{stopTyping();console.error('Limo AI assistant:',error);const message='پاسخ دریافت نشد: '+(error?.message||'خطای نامشخص')+' لطفاً دوباره تلاش کن.';if(responseBubble)responseBubble.textContent=message;else assistantAppendMessage('assistant',message);if(voiceReply){const voiceOutput=$('limo-ai-assistant-voice-response');if(voiceOutput){voiceOutput.textContent=message;voiceOutput.style.display='block';}const status=$('limo-ai-assistant-status');if(status)status.textContent='دریافت پاسخ ناموفق بود';}}
   }finally{
-    if(limoAssistantAbortController===controller)limoAssistantAbortController=null;assistantSetBusy(false);
+    if(limoAssistantAbortController===controller)limoAssistantAbortController=null;assistantSetBusy(false,{keepVoiceStatus:voiceReply&&!!responseBubble});
     if(input){input.disabled=false;if(limoAssistantMode==='text'&&$('limo-ai-assistant-overlay')?.classList.contains('show'))input.focus({preventScroll:true});}$('limo-ai-assistant-send')?.removeAttribute('disabled');
   }
 }
