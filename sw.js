@@ -1,9 +1,17 @@
-const CACHE_NAME = 'limo-chat-v2.22.38-fa-voice-ready-r1';
-// Release 2.22.38: wait for Android/browser voice catalog initialization before falling back to remote Persian TTS; no local model download.
-// Browser smoke suite now waits for auth bootstrap and accepts protected ad data only when a session exists.
+const RELEASE_BUILD_ID = '22240-limo-voice-cache-safe-r1';
+const RELEASE_INTEGRITY_SHA256 = '4ed09244a0c588448ccd1b86c5b026a806bb5112eb4a53b70d71dbd5b0f6aba8';
+const CACHE_NAME = 'limo-chat-v2.22.40-limo-voice-cache-safe-r1';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22238-fa-voice-ready-r1';
+const CORE_ENTRY = './src/limo-core.js?build=22240-limo-voice-cache-safe-r1';
+const VOICE_ENTRY = './src/limo-persian-tts.js?build=22240-limo-voice-cache-safe-r1';
+const VOICE_WORKER_ENTRY = './src/limo-persian-tts-worker.js?build=22240-limo-voice-cache-safe-r1';
+const RELEASE_INTEGRITY_ENTRY = './release-integrity.json';
+
+async function sha256Hex(buffer) {
+  const digest = await crypto.subtle.digest('SHA-256', buffer);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
 const CORE_URL = new URL(CORE_ENTRY, self.registration.scope).href;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const APP_SHELL = [
@@ -16,6 +24,9 @@ const APP_SHELL = [
   './src/limo-app-ads.js?build=22209-apps-tab-ads',
   './src/limo-app-ads.css?build=22210-apps-ads-16-9',
   CORE_ENTRY,
+  VOICE_ENTRY,
+  VOICE_WORKER_ENTRY,
+  RELEASE_INTEGRITY_ENTRY,
   './src/limo-logger.js?build=21812-logger',
   './src/limo-v2.js?build=22223-ai-stream-voice-scroll-r1',
   './src/limo-v2-14.js?build=22201-workspace-retry',
@@ -39,54 +50,78 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const appCache = await caches.open(CACHE_NAME);
     const moduleCache = await caches.open(MODULE_CACHE);
+    const integrityUrl = new URL(RELEASE_INTEGRITY_ENTRY, self.registration.scope).href;
+    const integrityResponse = await fetch(new Request(integrityUrl, { cache: 'reload' }));
+    if (!integrityResponse.ok) throw new Error('Release integrity manifest could not be downloaded.');
+    const integrityBytes = await integrityResponse.clone().arrayBuffer();
+    if (await sha256Hex(integrityBytes) !== RELEASE_INTEGRITY_SHA256) {
+      throw new Error('Release integrity manifest SHA-256 mismatch; the previous app version remains active.');
+    }
+    const integrity = await integrityResponse.json();
+    if (integrity?.buildId !== RELEASE_BUILD_ID || !integrity.files) throw new Error('Release integrity manifest belongs to a different build.');
 
-    // Every path is resolved against registration.scope. Request() does not
-    // accept a bare relative URL in a service worker.
     await Promise.all(APP_SHELL.map(async path => {
       const absoluteUrl = new URL(path, self.registration.scope).href;
       const isVersionedJs = absoluteUrl.includes('.js?build=');
       const targetCache = isVersionedJs ? moduleCache : appCache;
+      const request = new Request(absoluteUrl);
+      const expectedHash = integrity.files[path] || null;
+      if (path === RELEASE_INTEGRITY_ENTRY) { await appCache.put(request, integrityResponse.clone()); return; }
+
+      let cached = await targetCache.match(request);
+      if (!cached) cached = await caches.match(request);
+      if (cached) {
+        if (expectedHash) {
+          const cachedHash = await sha256Hex(await cached.clone().arrayBuffer());
+          if (cachedHash !== expectedHash) { await targetCache.delete(request); cached = null; }
+        }
+        if (cached) {
+          if (!(await targetCache.match(request))) await targetCache.put(request, cached.clone());
+          return;
+        }
+      }
+
       const controller = new AbortController();
-      const timeoutMs = absoluteUrl.includes('limo-core.js') || absoluteUrl.includes('limo-v2-14.js') ? 8000 : 3000;
+      const timeoutMs = absoluteUrl.includes('limo-core.js') || absoluteUrl.includes('limo-v2-14.js') ? 8000 : 5000;
       const timeout = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const request = new Request(absoluteUrl, { cache: 'reload', signal: controller.signal });
-        const response = await fetch(request);
-        if (response.ok) await targetCache.put(request, response.clone());
-      } catch (_) {
-        // Optional assets are lazy-loaded later; critical assets are checked below.
-      } finally {
-        clearTimeout(timeout);
-      }
+        const networkRequest = new Request(absoluteUrl, { cache: 'reload', signal: controller.signal });
+        const response = await fetch(networkRequest);
+        if (!response.ok) throw new Error('HTTP ' + response.status + ' while caching ' + path);
+        if (expectedHash) {
+          const actualHash = await sha256Hex(await response.clone().arrayBuffer());
+          if (actualHash !== expectedHash) throw new Error('SHA-256 mismatch for ' + path);
+        }
+        await targetCache.put(networkRequest, response.clone());
+      } catch (error) {
+        if (expectedHash || path === CORE_ENTRY || path === VOICE_ENTRY || path === VOICE_WORKER_ENTRY || path === './index.html' || path === './' || path === RELEASE_INTEGRITY_ENTRY) throw error;
+      } finally { clearTimeout(timeout); }
     }));
 
-    // Do not activate a new worker or delete the previous working caches unless
-    // both the HTML shell and this release's core module were cached successfully.
-    const [cachedIndex, cachedCore] = await Promise.all([
+    const [cachedIndex, cachedCore, cachedVoice, cachedVoiceWorker] = await Promise.all([
       appCache.match(INDEX_URL),
-      moduleCache.match(CORE_URL)
+      moduleCache.match(CORE_URL),
+      moduleCache.match(new URL(VOICE_ENTRY, self.registration.scope).href),
+      moduleCache.match(new URL(VOICE_WORKER_ENTRY, self.registration.scope).href)
     ]);
-    if (!cachedIndex || !cachedCore) {
+    if (!cachedIndex || !cachedCore || !cachedVoice || !cachedVoiceWorker) {
       await caches.delete(CACHE_NAME);
-      throw new Error('Critical Limo app shell files could not be cached; keeping the previous worker active.');
+      throw new Error('Critical Limo app/voice files could not be verified; keeping the previous worker active.');
     }
     await self.skipWaiting();
   })());
 });
-
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys
-      .filter(key =>
-        (key.startsWith('limo-chat-') && key !== CACHE_NAME) ||
-        (key.startsWith('limo-static-') && key !== STATIC_CACHE)
-      )
-      .map(key => caches.delete(key)));
+    const previousAppCaches = keys.filter(key => key.startsWith('limo-chat-') && key !== CACHE_NAME);
+    // Keep the two previous app-shell releases for rollback/offline recovery.
+    // User data in IndexedDB/localStorage and the separate model cache are untouched.
+    const staleAppCaches = previousAppCaches.slice(0, Math.max(0, previousAppCaches.length - 2));
+    await Promise.all(staleAppCaches.map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
-
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -112,25 +147,24 @@ self.addEventListener('fetch', event => {
   }
 
   const isNavigation = request.mode === 'navigate';
-  const isCode = /\/(index\.html|offline\.html|manifest\.json|sw\.js|offline\.js|limo-core\.js|limo-motion\.css|limo-v2\.js|limo-v2-14\.js|limo-app-center\.js|limo-v2-17-5\.js|limo-locale\.js|limo-logger\.js|limo-admin-logs\.js|limo-app-ads\.js|limo-app-ads\.css|limo-life\.js|limo-life-dashboard\.js|limo-life-dashboard\.css)$/.test(url.pathname);
+  const isCode = /\/(index\.html|offline\.html|manifest\.json|release-integrity\.json|sw\.js|offline\.js|limo-core\.js|limo-persian-tts\.js|limo-persian-tts-worker\.js|limo-motion\.css|limo-v2\.js|limo-v2-14\.js|limo-app-center\.js|limo-v2-17-5\.js|limo-locale\.js|limo-logger\.js|limo-admin-logs\.js|limo-app-ads\.js|limo-app-ads\.css|limo-life\.js|limo-life-dashboard\.js|limo-life-dashboard\.css)$/.test(url.pathname);
   const isVersionedModule = isCode && /\.js$/.test(url.pathname) && url.searchParams.has('build');
 
   if (isNavigation) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       const cached = (await cache.match(request)) || (await cache.match(INDEX_URL));
-      if (cached) return cached;
+      // Network-first HTML keeps the app version current; verified shell is the offline fallback.
       try {
-        const response = await fetch(request);
-        if (response.ok) await cache.put(request, response.clone());
-        return response;
+        const response = await fetch(request, { cache: 'no-cache' });
+        if (response.ok) { await cache.put(INDEX_URL, response.clone()); return response; }
+        return cached || response;
       } catch (_) {
-        return new Response('اتصال اینترنت برقرار نیست؛ صفحه ذخیره‌شده در دسترس نیست.', { status: 503 });
+        return cached || new Response('اتصال اینترنت برقرار نیست؛ صفحه ذخیره‌شده در دسترس نیست.', { status: 503 });
       }
     })());
     return;
   }
-
   if (isVersionedModule) {
     event.respondWith((async () => {
       const cache = await caches.open(MODULE_CACHE);

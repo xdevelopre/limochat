@@ -916,6 +916,17 @@ const remoteTtsEdge=read('supabase/functions/limo-tts/index.ts');
 check('2.22.37 remote TTS Edge Function requires JWT auth, reads provider credentials only from server secrets and returns MP3',remoteTtsEdge.includes('Deno.env.get("AZURE_SPEECH_KEY")')&&remoteTtsEdge.includes('Deno.env.get("AZURE_SPEECH_REGION")')&&remoteTtsEdge.includes('audio/mpeg')&&remoteTtsEdge.includes('getSubject(token)'));
 check('2.22.37 remote TTS limits input length and request rate',remoteTtsEdge.includes('text.length > 1800')&&remoteTtsEdge.includes('bucket.count >= 24'));
 
+const limoVoiceCore=read('src/limo-core.js');
+const limoVoiceBridge=read('src/limo-persian-tts.js');
+const limoVoiceWorker=read('src/limo-persian-tts-worker.js');
+const limoVoiceSw=read('sw.js');
+const limoIntegrity=JSON.parse(read('release-integrity.json'));
+check('2.22.40 assistant prioritizes the local Persian Tiny-AVA TTS engine and reports streamed audio chunks',limoVoiceCore.includes("import('./limo-persian-tts.js?build=22240-limo-voice-cache-safe-r1')")&&limoVoiceCore.includes('onChunk:')&&limoVoiceBridge.includes('request.onChunk?.(message)')&&limoVoiceWorker.includes('tiny-ava-v2.onnx'));
+check('2.22.40 voice conversation can interrupt speech and resumes microphone listening after the answer',limoVoiceCore.includes('stopLimoAssistantSpeechOutput();')&&limoVoiceCore.includes('scheduleLimoAssistantVoiceListen(420)')&&limoVoiceCore.includes('startLimoAssistantVoiceInput({auto:true})'));
+check('2.22.40 updater verifies release files with SHA-256 before activating a new app version',limoVoiceSw.includes('crypto.subtle.digest')&&limoVoiceSw.includes('RELEASE_INTEGRITY_SHA256')&&limoVoiceSw.includes('expectedHash'));
+check('2.22.40 release upgrade preserves prior app versions and never clears personal databases',limoVoiceSw.includes('previousAppCaches.slice(0, Math.max(0, previousAppCaches.length - 2))')&&!limoVoiceSw.includes('indexedDB.deleteDatabase')&&!limoVoiceSw.includes('localStorage.clear'));
+check('2.22.40 integrity metadata covers the app shell and all critical voice modules',limoIntegrity.buildId==='22240-limo-voice-cache-safe-r1'&&limoIntegrity.files['./index.html']&&limoIntegrity.files['./src/limo-core.js?build=22240-limo-voice-cache-safe-r1']&&limoIntegrity.files['./src/limo-persian-tts.js?build=22240-limo-voice-cache-safe-r1']&&limoIntegrity.files['./src/limo-persian-tts-worker.js?build=22240-limo-voice-cache-safe-r1']);
+
 const report = `LimoChat 2.22.37 full-project regression checks: ${pass} passed, ${fail} failed\n`+results.map(x=>`${x.ok?'PASS':'FAIL'} ${x.name}${x.detail?' — '+x.detail:''}`).join('\n')+'\n';
 fs.writeFileSync(path.join(root,'TEST-OUTPUT.txt'),report);console.log(report);if(fail)process.exit(1);
 

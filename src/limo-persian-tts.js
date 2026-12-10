@@ -1,5 +1,5 @@
 // Limo Chat local Persian TTS bridge. Model assets are fetched once and cached in this browser.
-const WORKER_URL = new URL('./limo-persian-tts-worker.js?build=22232-persian-tts', import.meta.url);
+const WORKER_URL = new URL('./limo-persian-tts-worker.js?build=22240-limo-voice-cache-safe-r1', import.meta.url);
 let worker = null;
 let sequence = 0;
 let activeId = null;
@@ -114,6 +114,7 @@ function handleWorkerMessage(message) {
   if (!request || message.id !== request.id) return;
   if (message.type === 'chunk') {
     try {
+      request.onChunk?.(message);
       queueChunk(request, message);
     } catch (error) {
       rejectActive(error);
@@ -141,6 +142,7 @@ export function speak(text, options = {}) {
     activeRequest = {
       id, resolve, reject, done: false, sourceCount: 0, ended: 0,
       onStatus: typeof options.onStatus === 'function' ? options.onStatus : null,
+      onChunk: typeof options.onChunk === 'function' ? options.onChunk : null,
       sources: new Set()
     };
     activeId = id;
