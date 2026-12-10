@@ -119,7 +119,7 @@ try {
         const registrationBefore = await navigator.serviceWorker.getRegistration().catch(() => null);
         const registration = await Promise.race([
           navigator.serviceWorker.ready,
-          new Promise(resolve => setTimeout(() => resolve(null), 25000))
+          new Promise(resolve => setTimeout(() => resolve(null), 90000))
         ]);
         const reg = registration || await navigator.serviceWorker.getRegistration().catch(() => null);
         const keys = await caches.keys();
