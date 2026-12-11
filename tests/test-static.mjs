@@ -28,7 +28,7 @@ check('2.19.20 device list only returns unrevoked sessions with recent heartbeat
 check('2.19.20 device cards expose IP, full session ID, OS and browser on click',sessionCore.includes('IP آدرس')&&sessionCore.includes('شناسه نشست')&&sessionCore.includes('سیستم‌عامل')&&sessionCore.includes('مرورگر / برنامه')&&sessionCore.includes("aria-expanded"));
 check('2.19.20 current device is separated from other active sessions and supports bulk revocation',sessionCore.includes('این دستگاه')&&sessionCore.includes('نشست‌های فعال')&&sessionCore.includes('limo_revoke_other_device_sessions')&&sessionCore.includes('پایان دادن به تمامی نشست‌های دیگر'));
 check('2.19.20 explicit and idle logout mark the current device session as ended',sessionCore.includes('async function revokeCurrentDeviceSession')&&sessionCore.includes('await revokeCurrentDeviceSession();'));
-check('2.22.40 session screen styling adapts to the app theme tokens',sessionHtml.includes('.device-session-card')&&sessionHtml.includes('var(--panel)')&&sessionHtml.includes('var(--primary-soft)')&&sessionHtml.includes('22400-national-network-r2'));
+check('2.22.40 session screen styling adapts to the app theme tokens',sessionHtml.includes('.device-session-card')&&sessionHtml.includes('var(--panel)')&&sessionHtml.includes('var(--primary-soft)')&&sessionHtml.includes('22401-offline-first-r1'));
 check('2.19.20 session IP is obtained from the trusted Cloudflare client-IP header only',sessionManagerEdge.includes('cf-connecting-ip')&&!sessionManagerEdge.includes('x-forwarded-for')&&sessionManagerEdge.includes('ip_address:ip'));
 check('2.19.20 Edge Function authenticates the user and registers only their owned device session',sessionManagerEdge.includes('auth.getUser()')&&sessionManagerEdge.includes('limo_register_device_session')&&sessionManagerEdge.includes('.eq("user_id",user.id)'));
 check('2.19.20 service worker cache is refreshed for device session UI and IP capture',read('sw.js').includes('limo-chat-v2.22.35-username-auth-r2')&&read('sw.js').includes('limo-static-v1'));
@@ -382,7 +382,7 @@ check('2.17.5 visible Settings version is current while document title is brand-
 
 check('2.17.6 mobile app shell fills the viewport without the 520px desktop cap',app.includes('@media(max-width:699px){html,body{width:100%;min-width:0;max-width:100%;overflow:hidden}')&&app.includes('#app{width:100%;max-width:none;min-width:0;height:100dvh;height:100svh;min-height:100%;border:0;border-radius:0;box-shadow:none}'));
 check('2.17.6 malformed literal backslash-n before head close is removed',!app.includes('content="strict-origin-when-cross-origin">\\n</head>'));
-check('2.22.41 settings version was incremented while browser title stayed LimoChat',app.includes('<title>LimoChat</title>')&&app.includes('name="limo-version" content="2.24.0"'));
+check('2.22.41 settings version was incremented while browser title stayed LimoChat',app.includes('<title>LimoChat</title>')&&app.includes('name="limo-version" content="2.24.1"'));
 check('2.17.6 service worker uses fresh full-screen fix cache keys',sw.includes('limo-chat-v2.22.35-auth-fallback-r1')&&sw.includes('limo-static-v1'));
 
 
@@ -760,7 +760,7 @@ check('2.20.7 service worker resolves every app-shell path to an absolute URL be
 check('2.20.7 service worker pre-caches the current HTML and core module before skipWaiting',read('sw.js').includes('appCache.match(INDEX_URL)')&&read('sw.js').includes('moduleCache.match(CORE_URL)')&&read('sw.js').includes('await self.skipWaiting()'));
 check('2.22.40 critical app/voice integrity failure rejects the update and keeps the previous worker',read('sw.js').includes('Critical Limo app shell files could not be cached')&&read('sw.js').includes('await caches.delete(CACHE_NAME)'));
 check('2.20.7 navigation and code offline fallbacks use a scope-resolved index URL',read('sw.js').includes('cache.match(INDEX_URL)')&&read('sw.js').includes('caches.match(INDEX_URL)')&&!read('sw.js').includes("cache.match('./index.html')"));
-check('2.22.40 current core and logger are included in warm-up with versioned modules stored separately',read('sw.js').includes("const CORE_ENTRY = './src/limo-core.js?build=22401-offline-first-r1'")&&read('sw.js').includes("'./src/limo-logger.js?build=21812-logger'")&&read('sw.js').includes('const targetCache = isVersionedJs ? moduleCache : appCache'));
+check('2.22.40 current core and logger are included in warm-up with versioned modules stored separately',read('sw.js').includes("const CORE_ENTRY = './src/limo-core.js?build=22401-offline-first-r1'")&&read('sw.js').includes("'./src/limo-logger.js?build=21812-logger'")&&read('sw.js').includes('absoluteUrl.origin !== self.location.origin')&&read('sw.js').includes('(isVersionedJs ? moduleCache : appCache)'));
 
 check('2.20.7 service worker classifies query-versioned JavaScript by URL without fragile escaping',read('sw.js').includes("absoluteUrl.includes('.js?build=')"));
 
