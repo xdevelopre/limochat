@@ -838,7 +838,7 @@ const spaceMessageMigration=read('supabase/migrations/20261207120500_limo_v2_22_
 check('2.22.4 Limo Space messages migration enforces member RLS and authenticated author identity',spaceMessageMigration.includes('enable row level security')&&spaceMessageMigration.includes('sender_id = (select auth.uid())')&&spaceMessageMigration.includes('limo_space_messages_set_sender_name'));
 check('2.22.4 Limo Space message migration enables Supabase Realtime without destructive schema changes',spaceMessageMigration.includes('alter publication supabase_realtime add table public.limo_space_messages')&&!/drop\s+table|truncate\s+/i.test(spaceMessageMigration));
 
-check('2.22.4 saved-session bootstrap never reveals welcome before Supabase INITIAL_SESSION',!read('index.html').includes('var welcomeTimer = window.setTimeout')&&read('index.html').includes('Keep the splash visible until Supabase INITIAL_SESSION')&&read('src/limo-core.js').includes("if (event === 'INITIAL_SESSION' && bootstrapPending) finishBootstrap(session)"));
+check('2.24.1 delayed saved-session bootstrap recovers INITIAL_SESSION after the watchdog',!read('index.html').includes('var welcomeTimer = window.setTimeout')&&read('index.html').includes('Keep the splash visible until Supabase INITIAL_SESSION')&&read('src/limo-core.js').includes("if (event === 'INITIAL_SESSION')")&&read('src/limo-core.js').includes('Late initial session restore:'));
 
 const appAdsMigration=read('supabase/migrations/20261207143000_limo_v2_22_5_app_ads.sql');
 const appAdsEditorMigration=read('supabase/migrations/20261208111500_limo_v2_22_7_app_ads_editor_orientation.sql');
@@ -927,7 +927,7 @@ check('2.22.40 updater verifies release asset digests using SHA-256 before activ
 check('2.22.40 user records are not deleted while previous shell copies are retained',limoVoiceSw.includes("key.startsWith('limo-chat-v')")&&limoVoiceSw.includes('previousAppCaches.slice(0, Math.max(0, previousAppCaches.length - 2))')&&!limoVoiceSw.includes('indexedDB.deleteDatabase')&&!limoVoiceSw.includes('localStorage.clear'));
 check('2.22.40 app shell text resources all carry SHA-256 integrity values',Object.entries(limoIntegrity.files).filter(([path])=>!path.endsWith('.png')).length>=20&&Object.values(limoIntegrity.files).every(hash=>/^[a-f0-9]{64}$/.test(hash)));
 check('2.22.40 local speech loading remains active while assistantSetBusy releases the microphone',limoVoiceCore.includes('limoAssistantSpeechPending&&!speaking')&&limoVoiceCore.includes('limoAssistantSpeechPending=true')&&limoVoiceCore.includes('limoAssistantSpeechPending=false'));
-check('2.22.40 integrity metadata covers the app shell and all critical voice modules',limoIntegrity.buildId==='22401-offline-first-r1'&&limoIntegrity.files['./index.html']&&limoIntegrity.files['./src/limo-core.js?build=22401-offline-first-r1']&&limoIntegrity.files['./src/limo-persian-tts.js?build=22401-offline-first-r1']&&limoIntegrity.files['./src/limo-persian-tts-worker.js?build=22400-national-network-r2']);
+check('2.22.40 integrity metadata covers the app shell and all critical voice modules',limoIntegrity.buildId==='22401-offline-first-r1'&&limoIntegrity.files['./index.html']&&limoIntegrity.files['./src/limo-core.js?build=22401-offline-first-r1']&&limoIntegrity.files['./src/limo-persian-tts.js?build=22401-offline-first-r1']&&limoIntegrity.files['./src/limo-persian-tts-worker.js?build=22401-offline-first-r1']);
 
 const voiceConsentCore=read('src/limo-core.js');
 const voiceConsentBridge=read('src/limo-persian-tts.js');
@@ -969,7 +969,7 @@ const offlineFirstCore=read('src/limo-core.js');
 const offlineFirstSw=read('sw.js');
 check('2.24.1 startup restores encrypted local profile and chats before network access',offlineFirstCore.includes("restoreCachedWorkspace(user, navigator.onLine ? 'startup' : 'offline')")&&offlineFirstCore.includes("getCachedProfile(user.id)")&&offlineFirstCore.includes("getCachedChatList(user.id)"));
 check('2.24.1 delayed INITIAL_SESSION is applied even after the splash watchdog fires',offlineFirstCore.includes('Late initial session restore:')&&offlineFirstCore.includes("if (event === 'INITIAL_SESSION')"));
-check('2.24.1 service worker pre-caches a pinned Supabase SDK copy for offline boot',offlineFirstSw.includes('...SUPABASE_SDK_URLS')&&offlineFirstSw.includes("if (!sdkCopies.some(Boolean))")&&offlineFirstSw.includes("await caches.open(STATIC_CACHE)"));
+check('2.24.1 pinned Supabase SDK copies are staged in static storage before activation',offlineFirstSw.includes('...SUPABASE_SDK_URLS')&&offlineFirstSw.includes("if (!sdkCopies.some(Boolean))")&&offlineFirstSw.includes("await caches.open(STATIC_CACHE)"));
 check('2.24.1 reconnect synchronizes profile, preferences, chat list, open messages and pending outbox',offlineFirstCore.includes('async function syncLimoOnlineData')&&offlineFirstCore.includes('await flushLimoOfflineOutbox()')&&offlineFirstCore.includes('await loadChatList()')&&offlineFirstCore.includes('ensureCurrentMessageChannel(chatId)'));
 check('2.24.1 offline text messages appear locally with pending state before upload',offlineFirstCore.includes('function renderOfflineQueuedMessage(payload)')&&offlineFirstCore.includes("mapped.status = 'pending'")&&offlineFirstCore.includes('renderOfflineQueuedMessage(payload)'));
 
