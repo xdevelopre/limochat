@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const baseURL = process.env.LIMO_TEST_URL || 'https://xdevelopre.github.io/limochat/';
 const artifactDir = path.resolve('browser-test-artifacts');
-const expectedRelease = '2.24.0';
+const expectedRelease = '2.24.1';
 fs.mkdirSync(artifactDir, { recursive: true });
 
 const scenarios = [
@@ -123,14 +123,21 @@ try {
         ]);
         const reg = registration || await navigator.serviceWorker.getRegistration().catch(() => null);
         const keys = await caches.keys();
-        const releaseCacheName = 'limo-chat-v2.24.0-national-network-r2';
+        const releaseCacheName = 'limo-chat-v2.24.1-offline-first-r1';
         const appCache = await caches.open(releaseCacheName);
         const integrityCacheResponse = await appCache.match(new URL('./release-integrity.json', location.href).href);
         const cachedIntegrity = integrityCacheResponse ? await integrityCacheResponse.json().catch(() => null) : null;
+        const sdkCache = await caches.open('limo-static-v1');
+        const sdkUrls = [
+          'https://limo-ai-cloudflare.limochat-ai.workers.dev/sdk/@supabase/supabase-js@2.120.0',
+          'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0',
+          'https://unpkg.com/@supabase/supabase-js@2.120.0'
+        ];
+        const sdkCached = (await Promise.all(sdkUrls.map(async url => !!(await sdkCache.match(url))))).some(Boolean);
         const moduleCache = await caches.open('limo-modules-v1');
-        const core = await moduleCache.match(new URL('./src/limo-core.js?build=22400-national-network-r2', location.href).href);
-        const voice = await moduleCache.match(new URL('./src/limo-persian-tts.js?build=22400-national-network-r2', location.href).href);
-        const worker = await moduleCache.match(new URL('./src/limo-persian-tts-worker.js?build=22400-national-network-r2', location.href).href);
+        const core = await moduleCache.match(new URL('./src/limo-core.js?build=22401-offline-first-r1', location.href).href);
+        const voice = await moduleCache.match(new URL('./src/limo-persian-tts.js?build=22401-offline-first-r1', location.href).href);
+        const worker = await moduleCache.match(new URL('./src/limo-persian-tts-worker.js?build=22401-offline-first-r1', location.href).href);
         return {
           active: reg?.active?.state === 'activated',
           controller: !!navigator.serviceWorker.controller,
@@ -149,14 +156,15 @@ try {
           integrityMismatches
         };
       });
-      check('2.24.0 deployed app assets match the release SHA-256 manifest',
+      check('2.24.1 deployed app assets match the release SHA-256 manifest',
         verifiedWorker.networkIntegrityEntries >= 21 && verifiedWorker.integrityMismatches.length === 0,
         JSON.stringify({entries:verifiedWorker.networkIntegrityEntries,mismatches:verifiedWorker.integrityMismatches}));
-      check('2.24.0 service worker activates with the core and local voice modules cached',
+      check('2.24.1 service worker activates with the core and local voice modules cached',
         verifiedWorker.active && verifiedWorker.appShellCache &&
-        verifiedWorker.integrityBuild === '22400-national-network-r2' &&
+        verifiedWorker.integrityBuild === '22401-offline-first-r1' &&
         verifiedWorker.integrityEntries >= 21 && verifiedWorker.core && verifiedWorker.voice && verifiedWorker.worker,
         JSON.stringify({...verifiedWorker,workerConsole:pageConsoleMessages}));
+      check('2.24.1 Supabase SDK is stored locally for offline startup', verifiedWorker.sdkCached, JSON.stringify(verifiedWorker));
       check('Limo AI action router is available after the app core boots', boot.assistantActionCount >= 25, String(boot.assistantActionCount));
       check('Limo AI exposes the profile photo picker action', boot.assistantHasAvatarPicker, String(boot.assistantHasAvatarPicker));
       const actionGuards = await page.evaluate(async () => {
@@ -314,6 +322,44 @@ try {
           }
         }
       }
+
+      // Reboot the installed PWA with the network disabled. The shell, core and
+      // Supabase UMD SDK must all be available from their verified local caches.
+      await context.setOffline(true);
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 }).catch(error => {
+        console.warn('Offline navigation fallback:', error?.message || String(error));
+      });
+      const offlineReady = await page.waitForFunction(
+        () => window.__limoBootReady === true && !!window.LimoCore?.supabase?.auth,
+        null,
+        { timeout: 40000 }
+      ).then(() => true).catch(() => false);
+      const offlineBoot = await page.evaluate(() => ({
+        ready: window.__limoBootReady === true,
+        core: !!window.LimoCore,
+        auth: !!window.LimoCore?.supabase?.auth,
+        welcome: !!document.querySelector('#screen-welcome.active'),
+        splash: !!document.querySelector('#screen-splash.active'),
+        controller: !!navigator.serviceWorker?.controller
+      }));
+      check('2.24.1 installed app starts without an internet connection', offlineReady && offlineBoot.ready && offlineBoot.core && offlineBoot.auth && offlineBoot.controller,
+        JSON.stringify(offlineBoot));
+      await page.evaluate(() => {
+        window.__limoReconnectProbe = 'alive';
+        window.__limoReconnectWake = false;
+        window.addEventListener('limo:online', () => { window.__limoReconnectWake = true; }, { once: true });
+      });
+      await context.setOffline(false);
+      const reconnectWake = await page.waitForFunction(() => window.__limoReconnectWake === true, null, { timeout: 12000 })
+        .then(() => true).catch(() => false);
+      const reconnectState = await page.evaluate(() => ({
+        probe: window.__limoReconnectProbe,
+        core: !!window.LimoCore,
+        ready: window.__limoBootReady === true
+      }));
+      check('2.24.1 internet restoration wakes synchronization without reloading the app',
+        reconnectWake && reconnectState.probe === 'alive' && reconnectState.core && reconnectState.ready,
+        JSON.stringify({reconnectWake,reconnectState}));
 
       await page.screenshot({ path: path.join(artifactDir, `${scenario.name}-startup.png`), fullPage: true }).catch(() => {});
       await page.locator('#welcome-login').click({ timeout: 15000 });
