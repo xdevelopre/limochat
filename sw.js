@@ -1,17 +1,22 @@
-// Limo Chat 2.24.0: verified assistant orb, SVG launcher and persistent TTS cache.
+// Limo Chat 2.24.1: verified assistant orb, SVG launcher and persistent TTS cache.
 // Regression suite aligns current release IDs and theme tokens.
-// Final 2.24.0 regression includes deferred voice return and microphone recovery.
+// Final 2.24.1 regression includes deferred voice return and microphone recovery.
 // Voice defer/return path preserves an enabled mic without reopening the modal.
 // register() checks and installs the worker; do not call update() before its script URL is established.
-const RELEASE_BUILD_ID = '22400-national-network-r2';
-const RELEASE_INTEGRITY_SHA256 = 'bee1b7195195942e7099b5be5ff3dbe02bf3ce05b6341d19c29dc94b1b825936';
-const CACHE_NAME = 'limo-chat-v2.24.0-national-network-r2';
+const RELEASE_BUILD_ID = '22401-offline-first-r1';
+const RELEASE_INTEGRITY_SHA256 = '8e27aad0b100f756d3a8fb66337b8281440d3299f2438015711b734b54ff2775';
+const CACHE_NAME = 'limo-chat-v2.24.1-national-network-r2';
 const STATIC_CACHE = 'limo-static-v1';
 const MODULE_CACHE = 'limo-modules-v1';
-const CORE_ENTRY = './src/limo-core.js?build=22400-national-network-r2';
-const VOICE_ENTRY = './src/limo-persian-tts.js?build=22400-national-network-r2';
-const VOICE_WORKER_ENTRY = './src/limo-persian-tts-worker.js?build=22400-national-network-r2';
+const CORE_ENTRY = './src/limo-core.js?build=22401-offline-first-r1';
+const VOICE_ENTRY = './src/limo-persian-tts.js?build=22401-offline-first-r1';
+const VOICE_WORKER_ENTRY = './src/limo-persian-tts-worker.js?build=22401-offline-first-r1';
 const RELEASE_INTEGRITY_ENTRY = './release-integrity.json';
+const SUPABASE_SDK_URLS = [
+  'https://limo-ai-cloudflare.limochat-ai.workers.dev/sdk/@supabase/supabase-js@2.120.0',
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0',
+  'https://unpkg.com/@supabase/supabase-js@2.120.0'
+];
 
 async function sha256Hex(buffer) {
   const digest = await crypto.subtle.digest('SHA-256', buffer);
@@ -26,6 +31,7 @@ const APP_SHELL = [
   './reset-password.html',
   './offline.html',
   './src/offline.js',
+  ...SUPABASE_SDK_URLS,
   './src/limo-app-ads.js?build=22209-apps-tab-ads',
   './src/limo-app-ads.css?build=22210-apps-ads-16-9',
   CORE_ENTRY,
@@ -49,7 +55,8 @@ const STATIC_HOSTS = new Set([
   'cdn.jsdelivr.net',
   'fastly.jsdelivr.net',
   'unpkg.com',
-  'esm.sh'
+  'esm.sh',
+  'limo-ai-cloudflare.limochat-ai.workers.dev'
 ]);
 
 self.addEventListener('install', event => {
@@ -69,7 +76,9 @@ self.addEventListener('install', event => {
     await Promise.all(APP_SHELL.map(async path => {
       const absoluteUrl = new URL(path, self.registration.scope).href;
       const isVersionedJs = absoluteUrl.includes('.js?build=');
-      const targetCache = isVersionedJs ? moduleCache : appCache;
+      const targetCache = absoluteUrl.origin !== self.location.origin
+        ? await caches.open(STATIC_CACHE)
+        : (isVersionedJs ? moduleCache : appCache);
       const request = new Request(absoluteUrl);
       const expectedHash = integrity.files[path] || null;
       if (path === RELEASE_INTEGRITY_ENTRY) { await appCache.put(request, integrityResponse.clone()); return; }
@@ -106,6 +115,10 @@ self.addEventListener('install', event => {
         if (expectedHash || path === CORE_ENTRY || path === VOICE_ENTRY || path === VOICE_WORKER_ENTRY || path === './index.html' || path === './' || path === RELEASE_INTEGRITY_ENTRY) throw error;
       } finally { clearTimeout(timeout); }
     }));
+
+    const sdkCache = await caches.open(STATIC_CACHE);
+    const sdkCopies = await Promise.all(SUPABASE_SDK_URLS.map(url => sdkCache.match(url)));
+    if (!sdkCopies.some(Boolean)) throw new Error('No offline Supabase SDK copy could be cached; keeping the previous worker active.');
 
     const [cachedIndex, cachedCore, cachedVoice, cachedVoiceWorker] = await Promise.all([
       appCache.match(INDEX_URL),

@@ -206,7 +206,7 @@ let previewObjectUrl = null, imageQualityTimer = null, imageQualitySeq = 0;
 const $ = id => document.getElementById(id);
 const safe = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
-const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.24.0', buildId: '22400-national-network-r2' }) });
+const limoLogger = installLimoLogger({ supabase, getContext: () => ({ userId: currentUserData?.uid || null, appVersion: '2.24.1', buildId: '22401-offline-first-r1' }) });
 window.LimoLogger = limoLogger;
 
 async function limoAIStream(messages, options = {}) {
@@ -552,7 +552,7 @@ function stopLimoAssistantRemoteAudio(){
 async function loadLimoAssistantLocalTTSModule(){
   if(limoAssistantLocalTTSModule)return limoAssistantLocalTTSModule;
   if(!limoAssistantLocalTTSPromise){
-    limoAssistantLocalTTSPromise=import('./limo-persian-tts.js?build=22400-national-network-r2').then(module=>{
+    limoAssistantLocalTTSPromise=import('./limo-persian-tts.js?build=22401-offline-first-r1').then(module=>{
       if(!module||typeof module.speak!=='function'||typeof module.unlock!=='function'||typeof module.stop!=='function'||typeof module.checkCache!=='function'||typeof module.prepare!=='function')throw new Error('ماژول گفتار فارسی داخلی ناقص است.');
       limoAssistantLocalTTSModule=module;return module;
     }).catch(error=>{limoAssistantLocalTTSPromise=null;throw error;});
@@ -2579,8 +2579,8 @@ function finishBootstrap(session) {
 bootstrapTimer = setTimeout(() => {
   if (bootstrapPending) {
     bootstrapPending = false;
-    console.warn('Supabase INITIAL_SESSION event did not arrive before bootstrap deadline.');
-    showToast('بازیابی نشست انجام نشد؛ دوباره وارد شوید.');
+    console.warn('Supabase INITIAL_SESSION event is delayed; the welcome screen remains available.');
+    showToast('اتصال به سرویس ورود طول کشیده است؛ برنامه در صورت وجود اطلاعات محلی آن‌ها را بازیابی می‌کند.');
     openAuth();
   }
 }, 9500);
@@ -2890,21 +2890,62 @@ async function restoreCachedWorkspace(user, reason = 'offline') {
     } catch {}
     userPrefs.theme = ['carbon','dark'].includes(userPrefs.theme) ? 'carbon' : 'aero';
     document.documentElement.dataset.theme = userPrefs.theme;
+    document.documentElement.lang = userPrefs.locale || 'fa';
+    document.documentElement.dir = userPrefs.direction || (userPrefs.locale === 'en' ? 'ltr' : 'rtl');
+    document.documentElement.classList.toggle('limo-reduced-motion', !!userPrefs.reduceMotion);
     applyAccent(userPrefs.primary || DEFAULT_ACCENT);
+    applyTextScale(Number(userPrefs.textScale || 1));
+    document.documentElement.style.setProperty('--limo-font-family', userPrefs.fontFamily || 'Vazirmatn');
 
     renderProfile();
     window.navigateTo('main');
     const cachedChats = await window.LimoOffline.getCachedChatList(user.id);
     renderChatList(Array.isArray(cachedChats) ? cachedChats : []);
-    showToast(reason === 'network'
-      ? 'اتصال به سرور برقرار نیست؛ اطلاعات ذخیره‌شده روی این دستگاه نمایش داده می‌شود.'
-      : 'حالت آفلاین فعال شد؛ اطلاعات ذخیره‌شده روی این دستگاه نمایش داده می‌شوند.');
+    window.dispatchEvent(new Event('limo:session-ready'));
+    if (reason === 'network') showToast('اتصال به سرور برقرار نیست؛ اطلاعات ذخیره‌شده روی این دستگاه نمایش داده می‌شود.');
+    else if (reason === 'offline') showToast('حالت آفلاین فعال شد؛ اطلاعات ذخیره‌شده روی این دستگاه نمایش داده می‌شوند.');
     console.info('Restored encrypted local workspace:', reason);
     return true;
   } catch (cacheError) {
     console.warn('Encrypted local workspace restore failed:', cacheError);
     return false;
   }
+}
+let onlineSyncPromise = null;
+let lastOnlineSyncAt = 0;
+async function syncLimoOnlineData(reason = 'reconnect') {
+  if (!navigator.onLine || !currentUserData?.uid) return false;
+  if (onlineSyncPromise) return onlineSyncPromise;
+  if (Date.now() - lastOnlineSyncAt < 2500) return false;
+  lastOnlineSyncAt = Date.now();
+  const owner = currentUserData.uid;
+  onlineSyncPromise = (async () => {
+    try {
+      // navigator.onLine is only a hint; confirm connectivity with an authenticated read.
+      const { data: profile, error } = await supabase.from('profiles').select('*').eq('id', owner).maybeSingle();
+      if (error) throw error;
+      if (!profile || profile.id !== owner || currentUserData?.uid !== owner) return false;
+      currentUserData = mapProfile(profile);
+      if (window.LimoOffline) void window.LimoOffline.cacheProfile(owner, profile);
+      renderProfile();
+      await Promise.allSettled([loadPrefs(), loadChatStates(), loadBlockedUsers()]);
+      await flushLimoOfflineOutbox();
+      if (currentUserData?.uid !== owner) return false;
+      await loadChatList();
+      if (currentChatId) {
+        const chatId = currentChatId;
+        await renderMessagesFromServer(chatId);
+        ensureCurrentMessageChannel(chatId);
+      }
+      void registerLimoDeviceSession().catch(error => console.warn('Device session refresh:', error));
+      if (reason !== 'startup') console.info('Limo workspace synchronized after connectivity returned.');
+      return true;
+    } catch (error) {
+      if (!isNetworkBootstrapFailure(error)) console.warn('Limo background synchronization:', error);
+      return false;
+    }
+  })().finally(() => { onlineSyncPromise = null; });
+  return onlineSyncPromise;
 }
 function isNetworkBootstrapFailure(error) {
   const message = String(error?.message || error || '');
@@ -2936,8 +2977,21 @@ async function initializeSession(session) {
     if (incomingCallChannel) removeChannel(incomingCallChannel); incomingCallChannel = null;
     cleanupCall(false); currentChatId = null; currentChatParticipants = [];
   }
-  if (!navigator.onLine && session?.user?.id) {
-    if (await restoreCachedWorkspace(user, 'offline')) return true;
+  if (user?.id) {
+    // Restore the encrypted local workspace before attempting any network request.
+    // navigator.onLine can be true even when the internet route is unavailable.
+    const restored = await restoreCachedWorkspace(user, navigator.onLine ? 'startup' : 'offline');
+    if (restored) {
+      if (navigator.onLine) void syncLimoOnlineData('startup');
+      return true;
+    }
+    if (!navigator.onLine) {
+      currentSessionUid = user.id;
+      currentAuthUser = user;
+      openAuth();
+      showToast('اطلاعات قبلی این حساب روی این دستگاه ذخیره نشده است؛ برای نخستین بازیابی به اینترنت نیاز است.');
+      return false;
+    }
   }
   if (currentSessionUid === user.id && currentUserData) { currentAuthUser = user; return; }
   currentSessionUid = user.id; currentAuthUser = user; lastChatListSig = ''; chatListAnimated = false;
@@ -3110,8 +3164,10 @@ function getLimoOAuthRedirect(){
 supabase.auth.onAuthStateChange((event, session) => {
   // Persist each signed-in identity in a separate local account slot. Passwords are never stored.
   if(session && ['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)) void rememberCurrentAccount(session);
-  if (event === 'INITIAL_SESSION' && bootstrapPending) finishBootstrap(session);
-  else if (['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED', 'TOKEN_REFRESHED'].includes(event)) setTimeout(async () => {
+  if (event === 'INITIAL_SESSION') {
+    if (bootstrapPending) finishBootstrap(session);
+    else setTimeout(() => { void applySession(session).catch(error => console.error('Late initial session restore:', error)); }, 0);
+  } else if (['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED', 'TOKEN_REFRESHED'].includes(event)) setTimeout(async () => {
     try { const ready=await applySession(session); if(ready&&session) await rememberCurrentAccount(session); }
     catch(error){console.error('Auth state update:',error);}
   }, 0);
@@ -4059,6 +4115,23 @@ function applyMessages(rows) {
   messagesInitialRender = false;
   requestAnimationFrame(updateLimoScrollBottomButton);
 }
+function ensureCurrentMessageChannel(chatId) {
+  if (!navigator.onLine || !chatId || currentChatId !== chatId || messageChannel) return;
+  const table = messageTable();
+  const options = table === 'global_messages'
+    ? { event: '*', schema: 'public', table }
+    : { event: '*', schema: 'public', table, filter: `chat_id=eq.${chatId}` };
+  const channel = supabase.channel(uniqueTopic('messages-' + (currentChatType === 'global' ? 'global' : chatId)));
+  channel.on('postgres_changes', options, () => scheduleMessageRefresh(chatId));
+  messageChannel = channel.subscribe(status => {
+    if (currentChatId !== chatId) return;
+    if (status === 'SUBSCRIBED') scheduleMessageRefresh(chatId);
+    else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+      console.warn('Message Realtime channel status:', status);
+      scheduleMessageRefresh(chatId);
+    }
+  });
+}
 async function loadMessages(chatId) {
   resetMessageView();
   setMessagesPlaceholder('در حال بارگذاری پیام‌ها…');
@@ -4066,21 +4139,7 @@ async function loadMessages(chatId) {
   try {
     await renderMessagesFromServer(chatId);
     if (currentChatId !== chatId || !navigator.onLine) return;
-    const table = messageTable();
-    const options = table === 'global_messages'
-      ? { event: '*', schema: 'public', table }
-      : { event: '*', schema: 'public', table, filter: `chat_id=eq.${chatId}` };
-    const channel = supabase.channel(uniqueTopic('messages-' + (currentChatType === 'global' ? 'global' : chatId)));
-    channel.on('postgres_changes', options, () => scheduleMessageRefresh(chatId));
-    messageChannel = channel.subscribe(status => {
-      if (currentChatId !== chatId) return;
-      if (status === 'SUBSCRIBED') scheduleMessageRefresh(chatId);
-      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-        console.warn('Message Realtime channel status:', status);
-        // Realtime is supplementary: keep REST-based messaging usable and refresh once.
-        scheduleMessageRefresh(chatId);
-      }
-    });
+    ensureCurrentMessageChannel(chatId);
     if (currentChatType === 'private' && userPrefs.readReceipts) supabase.rpc('mark_chat_messages_read', { target_chat: chatId }).then(({ error }) => { if (error) console.warn('Read receipts:', error.message); });
   } catch (error) {
     console.error('Messages:', error);
@@ -4321,6 +4380,28 @@ document.addEventListener('pointerdown', event => {
   if (menu && !menu.hidden && !event.target.closest('#expiry-popover') && !event.target.closest('#message-send-button')) window.closeExpiryMenu();
 }, { passive: true });
 
+function renderOfflineQueuedMessage(payload) {
+  if (!currentUserData?.uid || !payload?.client_message_id) return;
+  const localId = 'local-' + payload.client_message_id;
+  const row = {
+    ...payload,
+    id: localId,
+    chat_id: currentChatType === 'private' ? currentChatId : (payload.chat_id || null),
+    created_at: new Date().toISOString(),
+    status: 'pending'
+  };
+  const mapped = mapMessage(row, {
+    username: currentUserData.username,
+    display_name: currentUserData.displayName,
+    avatar_url: currentUserData.avatar || null
+  });
+  mapped.status = 'pending';
+  loadedMessages.set(localId, mapped);
+  const visible = [...loadedMessages.values()].sort((a,b) =>
+    String(a.createdAt).localeCompare(String(b.createdAt)) || String(a.id).localeCompare(String(b.id))
+  );
+  applyMessages(visible);
+}
 async function flushLimoOfflineOutbox() {
   if (!currentUserData?.uid || !navigator.onLine || !window.LimoOffline) return;
   const owner = currentUserData.uid;
@@ -4334,9 +4415,14 @@ async function flushLimoOfflineOutbox() {
     // The database message trigger updates the owning chat preview atomically.
   });
   if (result.sent) showToast(result.sent + ' پیام در صف آفلاین ارسال شد.');
+  return result;
 }
-window.addEventListener('limo:online', () => { void flushLimoOfflineOutbox().catch(error => console.warn('Offline outbox sync:', error)); });
-navigator.serviceWorker?.addEventListener('message',event=>{if(event.data?.type==='LIMO_OUTBOX_SYNC')void flushLimoOfflineOutbox().catch(error=>console.warn('Background outbox sync:',error));});
+window.addEventListener('limo:online', () => {
+  void syncLimoOnlineData('reconnect').catch(error => console.warn('Limo reconnect sync:', error));
+});
+navigator.serviceWorker?.addEventListener('message',event=>{
+  if(event.data?.type==='LIMO_OUTBOX_SYNC') void syncLimoOnlineData('background-sync').catch(error=>console.warn('Background sync:',error));
+});
 async function registerLimoBackgroundSync(){try{const registration=await navigator.serviceWorker?.ready;if(registration?.sync?.register)await registration.sync.register('limo-outbox');}catch(error){console.debug('Background Sync unavailable; online event remains active.',error);}}
 
 window.sendMessage = async () => {
@@ -4378,6 +4464,7 @@ window.sendMessage = async () => {
   try {
     if (!navigator.onLine) {
       await window.LimoOffline.enqueue({ ownerId: currentUserData.uid, table: messageTable(), payload });
+      renderOfflineQueuedMessage(payload);
       void registerLimoBackgroundSync();
       window.resetMessageComposer(input);
       window.clearReply();
@@ -4432,6 +4519,7 @@ window.sendMessage = async () => {
     if (window.LimoOffline && (!navigator.onLine || /network|fetch|failed to fetch|load failed|connection|timeout/i.test(String(error?.message || '')))) {
       try {
         await window.LimoOffline.enqueue({ ownerId: currentUserData.uid, table: messageTable(), payload });
+        renderOfflineQueuedMessage(payload);
         window.resetMessageComposer(input);
         window.clearReply();
       settleSentMessageViewport(shouldStickToBottomAfterSend);

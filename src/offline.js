@@ -23,5 +23,5 @@ window.LimoOffline={
  getCachedMessages(owner,chatKey){return secureGet('messages:'+owner+':'+chatKey)}
 };
 const wake=()=>{if(navigator.onLine)window.dispatchEvent(new CustomEvent('limo:online'));};
-window.addEventListener('online',wake);window.addEventListener('focus',wake);document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake();});
+window.addEventListener('online',wake);window.addEventListener('focus',wake);window.addEventListener('pageshow',wake);document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake();});
 })();
