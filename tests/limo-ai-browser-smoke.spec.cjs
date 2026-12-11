@@ -140,7 +140,7 @@ for (const device of [
       await expect(page.locator('#app')).toBeVisible();
       await page.evaluate(async () => {
         window.__limoVoiceProgress = [];
-        window.__limoVoice = await import('./src/limo-persian-tts.js?build=22400-national-network-r2');
+        window.__limoVoice = await import('./src/limo-persian-tts.js?build=22401-offline-first-r1');
         const unlocker = document.createElement('button');
         unlocker.id = 'limo-voice-test-unlock';
         unlocker.textContent = 'enable audio';
